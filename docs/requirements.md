@@ -88,6 +88,8 @@ is unrelated to "Speaker 1" in another).
 | FR-40 | Jobs can be listed with status, stage and progress; a failed, cancelled or finished job can be re-run; a queued or running job can be cancelled; a job can be deleted. |
 | FR-41 | A web page shows the queue and worker state, accepts uploads and recordings, and shows and downloads transcripts. |
 | FR-42 | A health endpoint reports whether the database is reachable, the number of jobs per status, and the state of every worker. |
+| FR-43 | The web page keeps itself up to date without getting in the user's way: a refresh replaces only the jobs that changed, a button the user has focused keeps its focus, and nothing is fetched while the page is hidden. |
+| FR-44 | The web page reports a problem on the page itself, in a place that is announced to screen readers and can be dismissed, instead of in a pop-up; a server that cannot be reached is reported as such. Only deleting a job asks for confirmation in a dialog. |
 
 ## 3. Quality requirements
 
@@ -102,6 +104,7 @@ is unrelated to "Speaker 1" in another).
 | QR-05 | **Maintainability:** business rules do not depend on frameworks, the database or the speech models; these sit behind interfaces and can be replaced. |
 | QR-06 | **Testability:** all behaviour above is covered by automated tests that run without downloading any model. |
 | QR-07 | **Observability:** every component logs to standard output; failures are visible in the web page and on disk. |
+| QR-10 | **Accessibility:** the web page can be used with a keyboard and a screen reader. Banners and the recording state are announced when they change; every button and column says what it is for, including which file a button in the job list acts on; text, buttons and speaker names have a contrast of at least 4.5:1 in the light and the dark theme. |
 
 ## 4. Constraints
 

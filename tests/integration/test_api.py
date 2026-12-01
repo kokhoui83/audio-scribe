@@ -13,6 +13,7 @@ from scribe.application.processing import Engines
 from scribe.application.worker import Worker
 from scribe.domain.job import RetryPolicy
 from scribe.entrypoints.api import create_app
+from tests import webpage
 from tests.fakes import NOT_AUDIO, FakeClock, FakeDecoder, FakeDiarizer, FakeRecognizer, recording
 
 AUDIO = recording(("anna", "Hello Ben."), ("ben", "Hello Anna.")).encode()
@@ -335,14 +336,21 @@ def test_the_web_page_is_served(api):
     assert "Audio Scribe" in response.text
 
 
+def test_the_pages_style_sheet_and_scripts_are_revalidated_on_every_load(api):
+    page = webpage.load(api.http)
+    assert len(page.files) > 1
+    for path in page.files:
+        assert api.http.get(path).headers["cache-control"] == "no-cache", path
+
+
 def test_the_web_page_can_record(api):
-    page = api.http.get("/").text
+    page = webpage.load(api.http).source
     assert 'id="record"' in page and "/api/recordings" in page
 
 
 @pytest.mark.__getattr__("FR-59")
 def test_the_web_page_can_record_other_sources_than_the_default_microphone(api):
-    page = api.http.get("/").text
+    page = webpage.load(api.http).source
     assert 'id="source"' in page and 'id="source-mic"' in page
     assert "getDisplayMedia" in page and "deviceId" in page and "enumerateDevices" in page
     assert 'id="source-mic-unlock"' in page and 'method: "DELETE"' in page

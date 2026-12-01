@@ -60,6 +60,7 @@ Making `ci` a required status check for `main` is a repository setting
 | Use another diarizer | A new adapter implementing `Diarizer`; same place. |
 | Store jobs elsewhere | A new `JobRepository`; add it to the `stores` fixture in `tests/contract/test_job_repository.py` so it must pass the same contract. |
 | Change how a recording in progress is cut into pieces | `Draft.extended` in `domain/draft.py`; `tests/unit/test_draft.py` and `recording.feature`. |
+| Change the web page | The markup in `static/index.html`, styles in `static/app.css`, behaviour in the module under `static/js/` that owns it (see [design](../design.md#the-web-page)); scenarios in `tests/features/web_page.feature`. Open it in a browser too: the tests only read the files. |
 | Add an API endpoint | A method on `JobService` (with a scenario), then a route in `entrypoints/api.py` and a test in `tests/integration/test_api.py`. |
 
 ## Conventions

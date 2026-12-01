@@ -227,6 +227,43 @@ piece (job cancelled or deleted) or stays unreachable.
 | Browser closed, connection lost | Recording ended after the idle time and transcribed. |
 | Job cancelled or deleted while recording | Further pieces are refused; the page offers its copy as a download. |
 
+## The web page
+
+The page is plain HTML, one style sheet and ES modules, served by the API from
+`scribe/entrypoints/static/`. There is no build step and no framework.
+
+| File | Role |
+| --- | --- |
+| `index.html` | The markup only. |
+| `app.css` | Styles, light and dark theme, one set of colour variables. |
+| `js/main.js` | Wires the parts to their elements and starts refreshing. |
+| `js/refresh.js` | The refresh loop; parts register a task. |
+| `js/status.js`, `js/jobs.js` | Worker state and banners; the table of jobs. |
+| `js/upload.js` | Files chosen or dropped. |
+| `js/source.js`, `js/recorder.js` | The audio source picker; recording and sending pieces. |
+| `js/viewer.js` | The transcript dialog and speaker names. |
+| `js/problems.js`, `js/dom.js` | Problem messages; small helpers. |
+
+**Refreshing.** Every two seconds, and only while the page is visible, the
+page asks for the health report and the job list. A table row is kept as long
+as its job (compared as JSON) has not changed; only changed rows are replaced,
+and if the replaced row held the keyboard focus, focus goes to the same button
+in the new row, or to the first button when that action no longer exists.
+Banners are only touched when their text changes, because a live region
+announces whatever is put into it.
+
+**Problems** are shown in a region with `role="alert"` and stay until the user
+dismisses them; one raised inside the transcript dialog is shown inside it,
+since a modal dialog makes the rest of the page inert. The only dialog the page
+opens is the confirmation before a job is deleted. A server that cannot be
+reached is a banner of its own, separate from a database that cannot be.
+
+**Colours** are variables; text and button colours are checked for a contrast
+of 4.5:1 in both themes by `tests/acceptance/test_web_page.py`.
+
+**Caching.** The page and its files are sent with `Cache-Control: no-cache`, so
+an upgraded system is not hidden behind a cached script.
+
 ## Testing strategy
 
 | Level | Where | What it proves | Needs |
@@ -234,6 +271,7 @@ piece (job cancelled or deleted) or stays unreachable.
 | Acceptance (Gherkin) | `tests/features`, steps in `tests/acceptance` | Each requirement, through the real use cases and a real data folder | fake clock, fake speech models, in-memory queue |
 | Unit | `tests/unit` | Domain rules, settings, adapter translation logic, the dependency rule | nothing |
 | Contract | `tests/contract` | In-memory and PostgreSQL repositories behave identically | PostgreSQL for one of the two runs |
+| Web page | `tests/features/web_page.feature` | What can be read from the served markup, style sheet and script: roles and labels, colour contrast, the mechanisms for refreshing in place and for pausing while hidden | nothing; no browser runs |
 | Integration | `tests/integration` | HTTP API, file-store safety, ffmpeg decoding of real files, the command-line contract with whisper.cpp (against a stand-in program) | ffmpeg |
 
 The speech models are never loaded in tests; they sit behind ports and are
@@ -243,6 +281,9 @@ contract tests as the real one.
 
 ## Known limitations
 
+- What the page does in a browser (focus, announcements, recording from a real
+  microphone or a shared tab) is not covered by the automated tests; see the
+  note at the end of [the web page plan](plans/web-page-usability.md).
 - A whole recording is decoded into memory (about 230 MB per hour of audio).
 - Live recording: every pass decodes the file from the beginning to reach
   its start position (cheap next to recognition, but it grows with the
