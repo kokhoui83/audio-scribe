@@ -102,7 +102,7 @@ is unrelated to "Speaker 1" in another).
 | QR-03 | **Privacy:** after the one-time model download the system works with no network access. |
 | QR-04 | **Security:** the web page and API are reachable from the local machine only, unless the operator opts in to exposing them. |
 | QR-05 | **Maintainability:** business rules do not depend on frameworks, the database or the speech models; these sit behind interfaces and can be replaced. |
-| QR-06 | **Testability:** all behaviour above is covered by automated tests that run without downloading any model. |
+| QR-06 | **Testability:** all behaviour above is covered by automated tests that run without downloading any model. The main journeys through the web page are also run in a real browser against the real API (`./e2e.sh`). |
 | QR-07 | **Observability:** every component logs to standard output; failures are visible in the web page and on disk. |
 | QR-10 | **Accessibility:** the web page can be used with a keyboard and a screen reader. Banners and the recording state are announced when they change; every button and column says what it is for, including which file a button in the job list acts on; text, buttons and speaker names have a contrast of at least 4.5:1 in the light and the dark theme. |
 

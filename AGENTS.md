@@ -10,10 +10,12 @@ The longer explanations are in [docs/how-to/development.md](docs/how-to/developm
 ./t.sh                          # format check, lint and every test (in Docker, with PostgreSQL)
 ./t.sh tests/unit -x            # a subset; arguments go to pytest
 ./t.sh -m FR-34                 # the scenarios that verify one requirement
+./e2e.sh                        # the web page in a real browser (Chromium, in Docker)
 docker compose up -d --build    # run the system at http://localhost:8090
 ```
 
-A change is finished when `./t.sh` passes. After changing
+A change is finished when `./t.sh` passes; a change to the web page also needs
+`./e2e.sh`. After changing
 `requirements/*.txt` or the `Dockerfile`, add `--build`:
 `docker compose -f compose.test.yaml run --rm --build test`.
 

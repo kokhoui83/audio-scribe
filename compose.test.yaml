@@ -1,5 +1,7 @@
 # Runs lint + the whole test suite, including the PostgreSQL contract tests:
 #   docker compose -f compose.test.yaml run --rm --build test
+# and, in a real browser, the end-to-end tests (./e2e.sh):
+#   docker compose -f compose.test.yaml run --rm --build e2e
 name: audio-scribe-test
 services:
   testdb:
@@ -28,3 +30,11 @@ services:
       - ./pyproject.toml:/app/pyproject.toml:ro
     depends_on:
       testdb: { condition: service_healthy }
+  e2e:
+    build: { context: ., target: e2e }
+    image: audio-scribe-e2e
+    init: true  # reaps the browser processes
+    volumes:
+      - ./scribe:/app/scribe:ro
+      - ./tests:/app/tests:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro

@@ -1,0 +1,8 @@
+{
+  "name": "audio-scribe-web-tests",
+  "private": true,
+  "description": "Test tooling for the web page's scripts. Nothing here is shipped.",
+  "type": "module",
+  "scripts": { "test": "node --test \"tests/js/*.test.mjs\"" },
+  "devDependencies": { "jsdom": "31.0.1" }
+}

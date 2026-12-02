@@ -6,3 +6,4 @@ data
 models
 .venv-worker
 .host-worker
+node_modules

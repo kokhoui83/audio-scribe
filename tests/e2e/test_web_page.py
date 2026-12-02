@@ -1,0 +1,202 @@
+"""Step definitions for tests/features/e2e/web_page.feature.
+
+What a person does is done with Playwright's locators, by role and accessible name where the page has
+them (so the names the page gives its buttons are tested too). What the speech models do is faked."""
+
+from __future__ import annotations
+
+from playwright.sync_api import expect
+from pytest_bdd import given, parsers, scenarios, then, when
+
+from tests.fakes import recording
+
+scenarios("e2e/web_page.feature")
+
+DEFAULT_SPEECH = recording(("anna", "Hello there."))
+
+
+def _speech(datatable) -> str:
+    header, *rows = datatable
+    return recording(*(tuple(row) for row in rows if header == ["voice", "says"]))
+
+
+def _row(ui, name: str):
+    return ui.page.locator("tr[data-job-id]", has_text=name)
+
+
+def _button(ui, label: str, name: str):
+    return ui.page.get_by_role("button", name=f"{label} {name}", exact=True)
+
+
+def _upload(ui, name: str, content: str) -> None:
+    ui.page.locator("#file").set_input_files(
+        files=[{"name": name, "mimeType": "audio/mpeg", "buffer": content.encode()}]
+    )
+
+
+def _status(row):
+    return row.locator("span[class^='status-']").first
+
+
+# ------------------------------------------------------------------ set-up
+
+
+@given("a worker is running")
+def _(world):
+    world.worker.tick()  # takes no job; it makes itself known
+
+
+@given("the user opens the web page")
+def _(ui, server):
+    ui.page.goto(server)
+    expect(ui.page.locator("#workers .chip")).to_be_visible()
+
+
+@given(parsers.parse('"{name}" has been uploaded'))
+def _(ui, name):
+    _upload(ui, name, DEFAULT_SPEECH)
+    expect(_row(ui, name)).to_be_visible()
+
+
+@given(parsers.parse('"{name}" has been uploaded and transcribed'))
+def _(ui, world, name):
+    _upload(ui, name, DEFAULT_SPEECH)
+    expect(_row(ui, name)).to_be_visible()
+    world.work()
+    expect(_status(_row(ui, name))).to_have_text("done")
+
+
+# ---------------------------------------------------------------- the user
+
+
+@when(parsers.parse('the user uploads "{name}" containing:'))
+def _(ui, name, datatable):
+    _upload(ui, name, _speech(datatable))
+
+
+@when(parsers.parse('the user uploads an empty file "{name}"'))
+def _(ui, name):
+    _upload(ui, name, "")
+
+
+@when(parsers.parse('the user views "{name}"'))
+def _(ui, name):
+    _button(ui, "View", name).click()
+    expect(ui.page.locator("dialog[open] .turn").first).to_be_visible()
+
+
+@when("the user views the recording")
+def _(ui):
+    row = ui.page.locator("tr[data-job-id]", has_text="Recording ")
+    row.get_by_role("button", name="View").click()
+    expect(ui.page.locator("dialog[open] .turn").first).to_be_visible()
+
+
+@when(parsers.parse('the user names "{label}" as "{name}" and saves'))
+def _(ui, label, name):
+    ui.page.locator(f"#viewer-speakers input[placeholder='{label}']").fill(name)
+    ui.page.get_by_role("button", name="Save names").click()
+
+
+@when(parsers.parse('the user presses "{label}" for "{name}"'))
+def _(ui, label, name):
+    _button(ui, label, name).click()
+
+
+@when(parsers.re(r'the user presses "(?P<label>.+)" for "(?P<name>.+)" and says (?P<answer>yes|no)'))
+def _(ui, label, name, answer):
+    ui.answer = answer
+    _button(ui, label, name).click()
+
+
+@given(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
+def _(ui, label, name):
+    _button(ui, label, name).focus()
+    expect(_button(ui, label, name)).to_be_focused()
+
+
+@when("the user dismisses the problem")
+def _(ui):
+    ui.page.locator("#problems").get_by_role("button", name="Dismiss").click()
+
+
+@when(parsers.parse("the user records with the microphone for {seconds:d} seconds"))
+def _(ui, seconds):
+    record = ui.page.locator("#record")
+    record.click()
+    expect(record).to_have_text("Stop")
+    ui.page.wait_for_timeout(seconds * 1000)
+    record.click()
+    expect(ui.page.locator("#record-note")).to_contain_text("is recorded")
+
+
+# ------------------------------------------------------------ the system
+
+
+@when("the worker processes the queue")
+def _(world):
+    world.work()
+
+
+@when("the server cannot be reached")
+def _(ui):
+    ui.page.route("**/api/**", lambda route: route.abort())
+
+
+@when("the server can be reached again")
+def _(ui):
+    ui.page.unroute("**/api/**")
+
+
+# ------------------------------------------------------------ what is seen
+
+
+@then(parsers.parse('"{name}" is listed as "{status}"'))
+def _(ui, name, status):
+    expect(_status(_row(ui, name))).to_have_text(status)
+
+
+@then(parsers.parse('a recording is listed as "{status}"'))
+def _(ui, status):
+    expect(_status(ui.page.locator("tr[data-job-id]", has_text="Recording "))).to_have_text(status)
+
+
+@then(parsers.parse('"{name}" is no longer listed'))
+def _(ui, name):
+    expect(_row(ui, name)).to_have_count(0)
+
+
+@then(parsers.parse('the transcript shows "{speaker}" saying "{words}"'))
+def _(ui, speaker, words):
+    turns = ui.page.locator("dialog[open] .turn").filter(has_text=speaker).filter(has_text=words)
+    expect(turns).to_have_count(1)
+
+
+@then(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
+def _(ui, label, name):
+    expect(_button(ui, label, name)).to_be_focused()
+
+
+@then(parsers.parse('the page shows a problem mentioning "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("#problems .problem").filter(has_text=text)).to_have_count(1)
+
+
+@then("the page shows no problem")
+def _(ui):
+    expect(ui.page.locator("#problems .problem")).to_have_count(0)
+
+
+@then("no pop-up was opened")
+def _(ui):
+    assert ui.opened == []
+
+
+@then("the page says that it cannot reach the server")
+def _(ui):
+    expect(ui.page.locator("#banners .banner")).to_contain_text("cannot reach the server")
+
+
+@then("the page says that nothing is wrong")
+def _(ui):
+    expect(ui.page.locator("#banners .banner")).to_have_count(0)

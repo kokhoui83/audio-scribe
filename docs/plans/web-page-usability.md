@@ -24,7 +24,7 @@ not in pop-ups), QR-10 (accessibility); splitting the page into files.
 
 Out: a Content-Security-Policy header (the split makes it possible, nothing
 asks for it yet); replacing the delete confirmation by an in-page dialog; a
-JavaScript test runner; a framework or bundler.
+framework or bundler; automated tests of the recorder and the source picker.
 
 ## Decisions
 
@@ -47,15 +47,24 @@ so it stays. Everything that used `alert()` now uses `showProblem`.
 JavaScript tooling; modules need none. A cycle between the job table and the
 refresh loop is avoided by letting parts register a refresh task.
 
-**5. The tests read the files; they do not run them.** The test image has no
-browser. The scenarios therefore check what can be read: markup roles and
-labels by parsing, contrast by parsing the colour variables, and for behaviour
-only that the mechanism is present. `tests/webpage.py` follows `<link>`,
-`<script src>` and `import` so that the split does not hide anything from them.
-Considered and rejected: adding a browser to the test image (hundreds of MB for
-a few checks).
+**5. Two kinds of test, neither in a browser.** The scenarios read the served
+files: markup roles and labels by parsing, contrast by parsing the colour
+variables, and for behaviour only that the mechanism is present.
+`tests/webpage.py` follows `<link>`, `<script src>` and `import` so that the
+split does not hide anything from them. The script tests (`tests/js`) run the
+real modules against the real markup in jsdom and cover what broke before:
+rows, focus, one refresh at a time, banners, problems. Considered and
+rejected: adding a browser to the test image (hundreds of MB for a few
+checks), and testing the recorder and picker with mocked `MediaRecorder` and
+`getUserMedia`, which would test the mocks.
 
-**6. Speaker colours became variables** with lighter values in the dark theme,
+**6. Node only in the test image.** A `webtests` build stage runs `npm ci` on
+`node:24-slim`; the `test` stage copies `node` and `node_modules` from it. The
+api and worker images are untouched (checked: no `node`, no `node_modules`).
+The tests are started by a pytest test, so `./t.sh` and CI run them without a
+change to either; with no Node installed that test is skipped.
+
+**7. Speaker colours became variables** with lighter values in the dark theme,
 so they are covered by the contrast scenario.
 
 ## Steps
@@ -72,6 +81,8 @@ so they are covered by the contrast scenario.
       assignment, object URL released, no inline style strings, theme-aware
       speaker colours); static route with `Cache-Control: no-cache`.
 - [x] 6. Documentation: design, development guide, this plan.
+- [x] 7. Script tests: `tests/js` (42), jsdom in a `webtests` stage, started
+      from `tests/integration/test_web_scripts.py`.
 
 ## Risks
 
@@ -83,7 +94,13 @@ so they are covered by the contrast scenario.
 
 ## Verification
 
-`./t.sh` passes. In addition, with Chromium (Playwright) against a stand-in
+`./t.sh` passes. The script tests were checked for teeth by breaking the code
+six ways, each of which fails at least one test: rebuilding the table on every
+refresh (the original bug, six failures), dropping the focus restore, rebuilding
+unchanged banners, removing the one-refresh-at-a-time guard, refreshing a hidden
+page, and showing a repeated problem twice. (One of them first slipped through:
+the timer test let the first refresh absorb the others; it now waits for each
+refresh to finish.) In addition, with Chromium (Playwright) against a stand-in
 server that serves the real files and a fake API, and Chromium's fake
 microphone:
 
@@ -98,7 +115,8 @@ microphone:
 - recording from the (fake) default microphone: the job is created, pieces
   are sent, the text so far appears, Stop finishes it, buttons toggle.
 
-Not verified: any screen reader (announcements were checked as attributes, not
-heard); recording a shared tab or screen, or mixing it with the microphone;
+Not verified: the recorder and source picker beyond that one manual run; any
+screen reader (announcements were checked as attributes, not heard);
+recording a shared tab or screen, or mixing it with the microphone;
 Firefox and Safari; the light-theme appearance beyond the contrast numbers;
 the stand-in script is not part of the repository.

@@ -1,5 +1,6 @@
 # Format check, lint and every test, exactly as ./t.sh runs them: in the
-# `test` image, with PostgreSQL for the contract tests.
+# `test` image, with PostgreSQL for the contract tests; and the end-to-end
+# tests of the web page, exactly as ./e2e.sh runs them.
 name: CI
 
 on:
@@ -38,3 +39,25 @@ jobs:
 
       - name: Lint and test
         run: docker compose -f compose.test.yaml run --rm test
+
+  # The web page in a real browser; a separate job because the image is twice as large.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the end-to-end image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: e2e
+          tags: audio-scribe-e2e
+          load: true
+          cache-from: type=gha,scope=e2e
+          cache-to: type=gha,scope=e2e,mode=max
+
+      - name: End-to-end tests
+        run: docker compose -f compose.test.yaml run --rm e2e
