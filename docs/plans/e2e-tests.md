@@ -55,7 +55,17 @@ Playwright to import there. Considered and rejected: putting the browser into
 the `test` image (every test run pays for it), and a pytest marker that skips
 the journeys without a browser (they would be skipped without anyone noticing).
 
-**6. Buttons are found by role and accessible name** (`View interview.mp3`), so
+**6. Results are files, and only failures leave evidence.** A failed scenario
+leaves a screenshot and a Playwright trace (screenshots, DOM snapshots, network,
+console; `playwright show-trace`); a passing one leaves nothing, so the folder is
+the list of what to look at. A trace is recorded for every scenario and thrown
+away when it passes, because the cost is small (the whole run still takes about
+20 s) and a failure cannot be repeated to record one. `junit.xml` is written for
+every run. Considered and rejected: an HTML report (`pytest-html`: one more
+dependency for something the terminal and the traces already show), and video
+(larger than a trace and less useful).
+
+**7. Buttons are found by role and accessible name** (`View interview.mp3`), so
 the labels added for QR-10 are exercised too.
 
 ## Steps
@@ -69,6 +79,8 @@ the labels added for QR-10 are exercised too.
       test can replace what is "heard".
 - [x] 5. Green, then checked for teeth (below).
 - [x] 6. CI job, `AGENTS.md`, development guide, design, this plan.
+- [x] 7. Results: `junit.xml` for every run; a screenshot and a trace for each
+      failed scenario, written to `test-results/` and attached to the CI run.
 
 ## Risks
 
@@ -89,5 +101,13 @@ scenario), removing the buttons' accessible names (five scenarios, which also
 shows that they are looked up by name), and never finishing a recording (the
 recording scenario).
 
-Not verified: the GitHub Actions job (the same commands run locally);
+The results were checked by breaking the page on purpose (removing the buttons'
+names): before the change the failure left no files; after it, `junit.xml`
+(1 failure), a screenshot showing the page as the user would have seen it, and a
+trace with 23 screencast frames and the DOM snapshots; a passing run leaves only
+`junit.xml`.
+
+Not verified: opening a trace in the `show-trace` viewer (the zip was inspected,
+not viewed); the GitHub Actions job and its artifact upload (the same commands
+run locally);
 Firefox and WebKit; recording a shared tab or screen; screen readers.

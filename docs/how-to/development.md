@@ -24,6 +24,19 @@ the test image plus Chromium, about 1.5 GB more), so that `./t.sh` stays
 small and fast. They run the real page against the real API with fake speech
 models and a fake microphone. CI runs them in a separate job.
 
+**Results.** Each run empties and fills `test-results/` (not committed):
+
+| File | What it is |
+| --- | --- |
+| `junit.xml` | One entry per scenario, for tools that read JUnit. |
+| `<scenario>.png` | A screenshot of the page at the moment a scenario failed. |
+| `<scenario>.zip` | A Playwright trace of a failed scenario: every step, the page as it was before and after it, the network calls and the console. |
+
+Passing scenarios leave only `junit.xml`. Open a trace with
+`npx playwright show-trace test-results/<scenario>.zip` (any machine with
+Node; the browser it opens is Playwright's own). In CI the same folder is
+attached to the run as the `e2e-results` artifact, kept for 14 days.
+
 `./t.sh` stops the PostgreSQL container when it ends. If you run
 `docker compose -f compose.test.yaml run --rm --build test` yourself (needed
 after changing `requirements/*.txt` or the `Dockerfile`), the database keeps

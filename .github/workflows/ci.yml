@@ -60,4 +60,14 @@ jobs:
           cache-to: type=gha,scope=e2e,mode=max
 
       - name: End-to-end tests
-        run: docker compose -f compose.test.yaml run --rm e2e
+        run: mkdir test-results && docker compose -f compose.test.yaml run --rm e2e
+
+      # Screenshots and traces of failed scenarios, and junit.xml; download them from the run's page.
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -34,7 +34,10 @@ services:
     build: { context: ., target: e2e }
     image: audio-scribe-e2e
     init: true  # reaps the browser processes
+    # junit.xml for every run; for each failed scenario a screenshot and a trace (see docs/how-to/development.md)
+    command: ["pytest", "tests/e2e", "--junitxml=test-results/junit.xml"]
     volumes:
       - ./scribe:/app/scribe:ro
       - ./tests:/app/tests:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./test-results:/app/test-results
