@@ -32,14 +32,23 @@ class JobRepository(Protocol):
         """``with_transcript`` also loads the draft of a recording."""
         ...
 
-    def list(self, status: JobStatus | None = None, limit: int = 100, offset: int = 0) -> list[Job]:
-        """Newest first, without transcripts and drafts."""
+    def list(
+        self, status: JobStatus | None = None, limit: int = 100, offset: int = 0, archived: bool = False
+    ) -> list[Job]:
+        """Newest first, without transcripts and drafts. Archived jobs are only listed when asked for,
+        and then they are the only ones."""
         ...
 
     def ids(self) -> set[str]: ...
 
     def counts(self) -> dict[str, int]:
-        """Number of jobs per status (every status present)."""
+        """Number of jobs per status (every status present); archived jobs are not counted."""
+        ...
+
+    def waiting_ids(self) -> list[str]:
+        """Ids of the jobs that wait for a worker, in the order workers will take
+        them. A recording that is still going on is not among them: it does not
+        occupy a worker."""
         ...
 
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
@@ -126,6 +135,11 @@ class FileStore(Protocol):
 
     def discard(self, job: Job) -> None:
         """Remove whatever is still staged for the job."""
+        ...
+
+    def erase(self, job: Job) -> None:
+        """Remove everything the job has on disk: its audio (wherever it is now), the note that
+        explains a failure, its transcripts and whatever is staged. Missing files are no error."""
         ...
 
     def recover_orphans(self, known_job_ids: set[str]) -> list[str]:

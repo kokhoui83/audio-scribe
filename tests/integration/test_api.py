@@ -112,6 +112,28 @@ class TestListing:
         done = api.http.get("/api/jobs", params={"status": "done"}).json()["jobs"]
         assert [j["filename"] for j in done] == ["a.mp3"]
 
+    def test_a_queued_job_says_how_many_jobs_are_ahead_of_it(self, api):
+        api.upload("a.mp3")
+        api.clock.advance(1)
+        api.upload("b.mp3")
+        places = {j["filename"]: j["queue_position"] for j in api.http.get("/api/jobs").json()["jobs"]}
+        assert places == {"a.mp3": 1, "b.mp3": 2}
+
+    def test_only_a_job_that_waits_has_a_place_in_the_queue(self, api):
+        done = api.finished(name="a.mp3")
+        assert done["queue_position"] is None
+        api.clock.advance(1)
+        waiting = api.upload("b.mp3")
+        assert api.http.get(f"/api/jobs/{waiting['id']}").json()["queue_position"] == 1
+
+    def test_a_recording_that_is_going_on_holds_no_place(self, api):
+        recording = api.http.post("/api/recordings", data={"filename": "talk.webm"}).json()
+        api.clock.advance(1)
+        api.upload("b.mp3")
+        places = {j["filename"]: j["queue_position"] for j in api.http.get("/api/jobs").json()["jobs"]}
+        assert places == {"talk.webm": None, "b.mp3": 1}
+        assert recording["queue_position"] is None
+
     def test_an_unknown_status_filter_is_rejected(self, api):
         assert api.http.get("/api/jobs", params={"status": "weird"}).status_code == 422
 
@@ -189,6 +211,29 @@ class TestActions:
         assert api.http.post(url + "/retry").status_code == 409
         assert api.http.delete(url).status_code == 204
         assert api.http.get(url).status_code == 404
+
+    def test_archive_restore_and_delete_for_good(self, api):
+        job = api.finished()
+        url = f"/api/jobs/{job['id']}"
+        assert api.http.post(url + "/archive").json()["archived_at"] is not None
+        assert api.http.get("/api/jobs").json()["jobs"] == []
+        assert [j["id"] for j in api.http.get("/api/jobs?archived=true").json()["jobs"]] == [job["id"]]
+        assert api.http.post(url + "/retry").status_code == 409
+        assert api.http.post(url + "/restore").json()["archived_at"] is None
+        assert api.http.get("/api/jobs?archived=true").json()["jobs"] == []
+        api.http.post(url + "/archive")
+        assert api.http.delete(url).status_code == 204
+        assert not api.files.local_path(job["stored_path"]).exists()
+        assert not api.files.local_path(job["outputs"][0]).exists()
+
+    def test_a_job_that_is_waiting_cannot_be_archived(self, api):
+        job = api.upload()
+        response = api.http.post(f"/api/jobs/{job['id']}/archive")
+        assert response.status_code == 409 and "queued" in response.json()["detail"]
+
+    def test_archiving_or_restoring_an_unknown_job_is_404(self, api):
+        assert api.http.post(MISSING + "/archive").status_code == 404
+        assert api.http.post(MISSING + "/restore").status_code == 404
 
     def test_a_failed_job_shows_its_error(self, api):
         job = api.finished(content=NOT_AUDIO.encode())
@@ -351,6 +396,6 @@ def test_the_web_page_can_record(api):
 @pytest.mark.__getattr__("FR-59")
 def test_the_web_page_can_record_other_sources_than_the_default_microphone(api):
     page = webpage.load(api.http).source
-    assert 'id="source"' in page and 'id="source-mic"' in page
+    assert 'name="source"' in page and 'id="source-mic"' in page
     assert "getDisplayMedia" in page and "deviceId" in page and "enumerateDevices" in page
     assert 'id="source-mic-unlock"' in page and 'method: "DELETE"' in page

@@ -2,8 +2,15 @@
 
 export const $ = (id) => document.getElementById(id);
 
+// role, aria-* and data-* are attributes; everything else is set as a property (className, title, onclick, …).
+const ATTRIBUTE = /^(role$|aria-|data-)/;
+
 export const el = (tag, props = {}, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(props)) {
+    if (ATTRIBUTE.test(name)) node.setAttribute(name, value);
+    else node[name] = value;
+  }
   node.append(...children);
   return node;
 };

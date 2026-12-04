@@ -23,9 +23,10 @@ export const freshModule = (name) => import(`${pathToFileURL(path.join(STATIC, "
 export function serve(routes) {
   const requests = [];
   globalThis.fetch = async (url, options = {}) => {
-    const path = new URL(url, "http://localhost").pathname;
+    const { pathname: path, search } = new URL(url, "http://localhost");
     requests.push(`${options.method || "GET"} ${path}`);
-    const route = typeof routes[path] === "function" ? routes[path]() : routes[path];
+    const key = search.includes("archived=true") ? `${path}?archived=true` : path;  // the archive has an answer of its own
+    const route = typeof routes[key] === "function" ? routes[key]() : routes[key];
     if (route instanceof Error) throw route;
     const { status = 200, body } = route && typeof route === "object" && typeof route.status === "number" ? route : { body: route };
     return new Response(status === 204 ? null : JSON.stringify(body), { status });
@@ -35,8 +36,8 @@ export function serve(routes) {
 
 export const job = (id, fields = {}) => ({
   id, filename: `${id}.mp3`, source: "upload", folder: "", size_bytes: 1048576, status: "done",
-  progress: 0, stage: null, attempts: 0, max_attempts: 3, recording: false, duration_s: 60,
-  language: "en", num_speakers: 2, created_at: "2026-01-01T10:00:00Z", error: null, ...fields,
+  progress: 0, stage: null, attempts: 0, max_attempts: 3, recording: false, queue_position: null, duration_s: 60,
+  language: "en", num_speakers: 2, created_at: "2026-01-01T10:00:00Z", error: null, outputs: ["output/a.md"], archived_at: null, ...fields,
 });
 
 export const rowOf = (id) => document.querySelector(`tr[data-job-id="${id}"]`);

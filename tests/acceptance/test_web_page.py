@@ -31,7 +31,25 @@ TEXT_ON = {
     "accent": ("panel",),
     "on-accent": ("accent",),  # text of a primary button
     "on-bad": ("bad",),  # text of the Stop button
-    **{f"speaker-{n}": ("panel",) for n in range(1, 9)},  # names in the transcript
+    # the recording deck: dark in both themes, so its colours do not change with the theme
+    "deck-text": ("deck-panel", "deck-strip"),
+    "deck-muted": ("deck-panel", "deck-strip"),
+    "deck-plate-text": ("deck-face",),
+    "deck-ok": ("deck-ok-bg",),
+    "deck-warn": ("deck-warn-bg",),
+    "deck-bad": ("deck-bad-bg",),
+    "deck-idle": ("deck-idle-bg",),
+    "deck-led": ("deck-display",),
+    "deck-key-text": ("deck-key",),  # text of the Record key
+    "deck-run": ("deck-run-bg",),  # the badge of a job being processed
+    # the job list: tapes with paper labels, index tabs and filter chips
+    "tape-ink": ("tape-paper",),
+    "tape-muted": ("tape-paper",),
+    "tape-stripe-text": ("tape-blue", "tape-green", "tape-amber", "tape-red", "tape-grey"),
+    "tab-ink": ("tab-selected",),
+    "tab-muted": ("tab",),
+    "chip-ink": ("chip-on",),
+    **{f"deck-speaker-{n}": ("deck-panel", "deck-strip") for n in range(1, 9)},  # names in the transcript
 }
 
 
@@ -148,6 +166,119 @@ def _(served, theme):
             if ratio < MINIMUM_CONTRAST:
                 too_low[f"{text} on {background}"] = round(ratio, 2)
     assert too_low == {}
+
+
+# ------------------------------------------------------------- the deck
+
+
+@then("the page has a strip for the recorded inputs and a clock for the recording")
+def _(served):
+    page = Page(served.html)
+    assert page.by_id("channels")
+    assert page.by_id("record-clock")["attrs"].get("role") == "timer"
+
+
+@then("the signal of the recorded inputs is announced politely")
+def _(served):
+    assert Page(served.html).by_id("signal-hint")["attrs"].get("role") == "status"
+
+
+@then("the page has a key that tests the input and says whether a test is running")
+def _(served):
+    key = Page(served.html).by_id("test")
+    assert key["tag"] == "button" and key["attrs"].get("aria-pressed") == "false"
+
+
+@then("the source is chosen with a labelled group of radio buttons")
+def _(served):
+    page = Page(served.html)
+    group = next(e for e in page.elements if e["attrs"].get("role") == "radiogroup")
+    assert page.by_id(group["attrs"]["aria-labelledby"])["text"].strip()
+    radios = [
+        e for e in page.elements if e["attrs"].get("type") == "radio" and e["attrs"].get("name") == "source"
+    ]
+    assert [r["attrs"]["value"] for r in radios] == ["mic", "shared"]
+
+
+# ------------------------------------------------------------ the job list
+
+
+@then("the job list has tabs for today, yesterday, last week, last month, older and the archive")
+def _(served):
+    page = Page(served.html)
+    assert page.by_id("tabs")["attrs"].get("role") == "tablist"
+    tabs = [e for e in page.elements if e["attrs"].get("role") == "tab"]
+    assert [t["attrs"].get("data-period") for t in tabs] == [
+        "today",
+        "yesterday",
+        "lastweek",
+        "lastmonth",
+        "older",
+        "archive",
+    ]
+    assert all(t["attrs"].get("id") and t["text"].strip() for t in tabs)
+
+
+@then("the transcript dialog has a tape label, keys for the formats and a place for the speakers")
+def _(served):
+    page = Page(served.html)
+    dialog = page.by_id("viewer")
+    assert dialog["tag"] == "dialog" and page.by_id(dialog["attrs"]["aria-labelledby"]) is not None
+    for part in (
+        "viewer-kind",
+        "viewer-title",
+        "viewer-specs",
+        "downloads",
+        "viewer-speakers",
+        "viewer-text",
+    ):
+        assert page.by_id(part), part
+    assert page.by_id("viewer-close")["text"].strip() == "Close"
+
+
+@then("the page names an icon that the server provides")
+def _(served, world):
+    icon = next(e for e in Page(served.html).all("link") if e["attrs"].get("rel") == "icon")
+    response = TestClient(create_app(world.service)).get(icon["attrs"]["href"])
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    assert "<svg" in response.text
+
+
+@then("the page holds a dialog that asks before a job is deleted for good")
+def _(served):
+    page = Page(served.html)
+    dialog = page.by_id("erase")
+    assert dialog["tag"] == "dialog"
+    assert page.by_id(dialog["attrs"]["aria-labelledby"]) is not None
+    assert page.by_id("erase-cancel")["text"].strip() == "Cancel"
+    assert page.by_id("erase-confirm")["text"].strip() == "Delete permanently"
+
+
+@then("the tabs hold a panel that they label")
+def _(served):
+    assert Page(served.html).by_id("drawer")["attrs"].get("role") == "tabpanel"
+
+
+@then("the job list has filters for all, active, done and failed jobs")
+def _(served):
+    page = Page(served.html)
+    chips = [e for e in page.elements if "data-chip" in e["attrs"]]
+    assert [c["attrs"]["data-chip"] for c in chips] == ["all", "active", "done", "failed"]
+    assert all(c["attrs"].get("aria-pressed") in ("true", "false") for c in chips)
+
+
+@then("the totals of the job list are announced politely")
+def _(served):
+    assert Page(served.html).by_id("library-total")["attrs"].get("role") == "status"
+
+
+@then("the job list has the roles of a table, its rows and its cells")
+def _(served):
+    # Rows laid out as cards stop being table rows for a browser; the roles say again that they are.
+    assert Page(served.html).by_id("jobs-table")["attrs"].get("role") == "table"
+    assert re.search(r'role: "row"|role="row"', served.source)
+    assert re.search(r'role: "cell"|role="cell"', served.source)
 
 
 # --------------------------------------------------------------- refreshing

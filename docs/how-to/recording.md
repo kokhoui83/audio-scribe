@@ -11,13 +11,16 @@ seconds and speaker identification are left.
    recording as they do to an upload.
 3. Choose what to record (see [Choose what to record](#choose-what-to-record);
    the default is the microphone), click **Record** and allow what the browser asks.
-4. The recording appears in the job list as *recording*. After half a minute
+4. The deck shows what is being recorded: the reels turn, the counter runs,
+   and every input (the microphone, the shared audio) has a strip with a meter,
+   a waveform and a badge; see [Is sound arriving?](#is-sound-arriving).
+   The recording appears in the job list as *recording*. After half a minute
    or so the text so far appears under the button and keeps growing. The
    newest five to ten seconds are always missing: they are transcribed again
    once more has been said.
 5. Click **Stop**. The job changes to *processing*: the rest is transcribed,
    then speakers are identified. After that it is a job like any other:
-   view, download, name the speakers, re-run.
+   view, download, name the speakers, re-run. Find it in the *Tape library*, under the tab of the day it was made.
 
 The transcript is written to `data/output/Recording <date> <time>.md` and the
 audio is kept in `data/archive/`.
@@ -26,13 +29,49 @@ Keep the tab open while recording. If you close it, or the connection is lost
 for more than two minutes (`RECORDING_IDLE_SECONDS`), the recording is ended
 and what arrived is transcribed.
 
+## Is sound arriving?
+
+Every input that is recorded has its own strip, so in a meeting you see the
+shared audio and your microphone separately. The badge says it in words:
+
+| Badge | Meaning |
+| --- | --- |
+| RECEIVING | Sound arrived in the last second and a half. |
+| QUIET | A pause: sound was last heard 1.5 to 5 seconds ago. |
+| WAITING | Nothing yet, for less than 5 seconds. |
+| NO SIGNAL | Nothing for 5 seconds or more (amber). The deck says which input to check; the recording goes on. |
+| TOO LOUD | The signal reached full scale in the last second (red). Move back or lower the input level. |
+| NO INPUT | Not recording. The strips preview what the chosen source will record. |
+
+### Test the input first
+
+Press **Test** to try the chosen input without recording. The deck shows the
+same strips, with TESTING in the title and the Test key lit; nothing is
+recorded or sent to the server. Press **Test** again to stop.
+
+- **Record during a test** records from the input that is already open, so a
+  shared tab or screen does not have to be chosen a second time.
+- **Changing the microphone** during a test tries the new one at once. Changing
+  to or from a meeting stops the test, because it would ask you to choose the
+  tab or screen again; press **Test** to start again.
+- **Ending the share** from the browser's own bar ends a test, as it ends a recording.
+- The browser's "microphone in use" sign stays on while a test runs. **Test** is
+  off while a recording is going on.
+
+Look at the strips in the first seconds: a flat waveform on the shared audio
+means the meeting is muted or the wrong tab is shared, and it is cheaper to
+find out then than from an empty transcript. If you only listen for a while,
+your microphone turns amber; that is expected and harmless.
+
 ## Choose what to record
+
+*Also record my microphone* belongs to a meeting. With **Microphone** as the source it is shown ticked and locked, because the microphone is recorded anyway; your choice for meetings is kept.
 
 The page records one of these. Pick the first that works for you:
 
 | I want to record | Use | Install |
 | --- | --- | --- |
-| My own voice | **a microphone**, the default or one from the list | nothing |
+| My own voice | **Microphone**, the default or one from the list | nothing |
 | A call in a browser tab (Teams, Slack, Meet, Zoom on the web) | **a meeting**, then choose the tab and tick *Share tab audio* | nothing (Chrome or Edge) |
 | A call in a desktop app, on Windows | **a meeting**, then choose *Entire screen* and tick *Share system audio* | nothing (Chrome or Edge) |
 | A call in a desktop app, on a Mac | a **loopback device** chosen in the microphone list | BlackHole, see below |
@@ -74,7 +113,7 @@ desktop app on a Mac without system-audio sharing, and it works with any browser
    correction* for BlackHole. This lets you hear the call while it is copied.
 3. In *System Settings → Sound → Output* select the Multi-Output Device (or
    select it only in the call app's audio settings).
-4. In the page choose *a microphone* and select **BlackHole 2ch**.
+4. In the page choose **Microphone** and select **BlackHole 2ch**.
 5. To record your own voice too, create an *Aggregate Device* in Audio MIDI
    Setup that contains BlackHole 2ch and your microphone, and select that.
    (Or use a meeting share, which mixes the microphone in itself.)
@@ -90,7 +129,7 @@ no volume control.
 3. To hear the call too: *Sound settings → More sound settings → Recording →
    CABLE Output → Properties → Listen*, tick *Listen to this device* and
    choose your speakers.
-4. In the page choose *a microphone* and select **CABLE Output**.
+4. In the page choose **Microphone** and select **CABLE Output**.
 
 On Windows, sharing the entire screen with system audio needs none of this.
 
@@ -117,7 +156,7 @@ audio of one application only, or a mix of several sources.
 3. In the mixer, open each source's *Advanced Audio Properties* and set
    *Audio Monitoring* to **Monitor and Output** (OBS's own recording and stream
    keep working) or **Monitor Only**.
-4. In the page choose *a microphone* and select the loopback device
+4. In the page choose **Microphone** and select the loopback device
    (*CABLE Output* or *BlackHole 2ch*).
 
 The page does not need OBS to be recording or streaming; it only needs OBS
@@ -178,8 +217,8 @@ transcribed later; nothing is lost.
 | --- | --- | --- |
 | "The audio cannot be recorded: The microphone…" | The browser or the operating system denied access to the input. | Allow the microphone for the page in the browser's site settings. On macOS also check *System Settings → Privacy & Security → Microphone*. |
 | "Sharing was not started" | The share dialog was cancelled or blocked. | Click **Record** again and choose a tab or screen. |
-| "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device. |
-| The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Play a sound and watch the level in the system's sound settings; check the call app's speaker setting. |
+| "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. **Firefox and Safari cannot capture the audio of a tab or screen at all**; the page then says so, in the note next to the Record and Test keys and at the top. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device with the microphone. |
+| The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Watch the strips of the deck: the input that says NO SIGNAL is the one to check. Check the call app's speaker setting. |
 | "This browser cannot record here" | The page is not on `localhost` or HTTPS. | See above. |
 | "The server no longer accepts this recording", with a *Save the recording* link | The job was cancelled or deleted, or the server considered the recording ended. | Save the recording with the link and upload it as a file. |
 | "The server cannot be reached", with the same link | The API did not answer five times in a row. | Save the recording; check `docker compose ps`; upload the file when the service is back. |

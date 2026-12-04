@@ -3,16 +3,26 @@
   --bg: #f6f7f9; --panel: #fff; --text: #1c2330; --muted: #667085; --line: #e3e6eb;
   --accent: #2f6fed; --ok: #17804d; --warn: #b26a00; --bad: #c0362c; --chip: #eef1f5;
   --on-accent: #fff; --on-bad: #fff;
-  /* names in a transcript: one colour per speaker, lighter in the dark theme */
-  --speaker-1: #2f6fed; --speaker-2: #c2410c; --speaker-3: #17804d; --speaker-4: #9333ea;
-  --speaker-5: #b45309; --speaker-6: #0e7490; --speaker-7: #be185d; --speaker-8: #4d7c0f;
+  /* the recording deck is dark in both themes, so these do not change with the theme */
+  --deck-face: #4a4d51; --deck-panel: #16130f; --deck-strip: #0c0a08; --deck-text: #e9e0cf; --deck-muted: #9a917e;
+  --deck-plate-text: #d9d3c4; --deck-led: #ff4a3a; --deck-display: #0a0302; --deck-key: #a8231d; --deck-key-text: #fff4e6; --deck-danger-text: #ff8f86;
+  --deck-ok: #4cc38a; --deck-ok-bg: #143a28; --deck-warn: #f0b354; --deck-warn-bg: #3d2d0c;
+  --deck-bad: #ff7b72; --deck-bad-bg: #4a1612; --deck-idle: #a39b88; --deck-idle-bg: #26231f;
+  --deck-run: #8fb4ff; --deck-run-bg: #16264a; --deck-lamp: #ffcf6b;
+  /* the reels: moulded cream plastic */
+  --reel-hi: #f4ecd0; --reel-lo: #d6c89f; --reel-edge: #9b8c66;
+  /* the job list: tapes with paper labels, index tabs, filter chips */
+  --tape-paper: #f9f3df; --tape-ink: #2a241c; --tape-muted: #4a402e; --tape-stripe-text: #fff;
+  --tape-blue: #2456c4; --tape-green: #17704a; --tape-amber: #8a5200; --tape-red: #a8231d; --tape-grey: #5a5448;
+  --tab: #34302b; --tab-muted: #a39b88; --tab-selected: #cfc3a4; --tab-ink: #2a241c; --chip-on: #e9e0cf; --chip-ink: #16130f;
+  /* names in a transcript, which is dark in both themes: one colour per speaker */
+  --deck-speaker-1: #6b9bff; --deck-speaker-2: #fb923c; --deck-speaker-3: #4cc38a; --deck-speaker-4: #c084fc;
+  --deck-speaker-5: #fbbf24; --deck-speaker-6: #22d3ee; --deck-speaker-7: #f472b6; --deck-speaker-8: #a3e635;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #12151b; --panel: #1b1f27; --text: #e7eaf0; --muted: #98a2b3; --line: #2b313c;
           --accent: #6b9bff; --ok: #4cc38a; --warn: #f0b354; --bad: #ff7b72; --chip: #262c37;
-          --on-accent: #0b1220; --on-bad: #0b1220;
-          --speaker-1: #6b9bff; --speaker-2: #fb923c; --speaker-3: #4cc38a; --speaker-4: #c084fc;
-          --speaker-5: #fbbf24; --speaker-6: #22d3ee; --speaker-7: #f472b6; --speaker-8: #a3e635; }
+          --on-accent: #0b1220; --on-bad: #0b1220; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -31,8 +41,6 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 .problem { display: flex; align-items: flex-start; gap: 12px; border-left: 4px solid var(--bad); padding: 10px 14px;
            background: var(--panel); border-radius: 6px; margin-bottom: 16px; overflow-wrap: anywhere; }
 .problem span { flex: 1; white-space: pre-wrap; }
-.drop { border: 2px dashed var(--line); border-radius: 10px; padding: 22px; text-align: center; color: var(--muted); cursor: pointer; }
-.drop.over { border-color: var(--accent); color: var(--accent); }
 .options { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; align-items: end; }
 label { font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
 label.inline { flex-direction: row; align-items: center; gap: 6px; padding-bottom: 6px; }
@@ -47,39 +55,18 @@ button, a.button { font: inherit; font-size: 13px; color: var(--text); backgroun
 button:hover, a.button:hover { border-color: var(--accent); }
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .scroll { overflow-x: auto; }
-table { width: 100%; border-collapse: collapse; }
-th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; }
-td.name { max-width: 300px; overflow-wrap: anywhere; }
-td.actions { white-space: nowrap; text-align: right; }
 .sub { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .error { color: var(--bad); }
 .status-done { color: var(--ok); } .status-failed { color: var(--bad); }
 .status-processing { color: var(--accent); } .status-cancelled { color: var(--muted); }
-progress { width: 120px; height: 6px; vertical-align: middle; accent-color: var(--accent); }
 .empty { color: var(--muted); text-align: center; padding: 28px; }
 dialog { width: min(860px, 94vw); max-height: 90vh; border: 1px solid var(--line); border-radius: 12px; padding: 0;
          background: var(--panel); color: var(--text); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
-.dialog-head { position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line);
-               padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.dialog-head h2 { flex: 1; margin: 0; overflow-wrap: anywhere; }
-.dialog-body { padding: 16px 18px 24px; }
-.speakers { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 16px; }
-.turn { margin: 0 0 14px; }
-.turn .who { font-weight: 600; margin-right: 8px; }
-.turn .at { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.turn p { margin: 2px 0 0; }
-.record { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
-.record button { font-size: 15px; padding: 7px 16px; }
-.source { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-bottom: 12px; }
-.source [hidden] { display: none; }
-button.stop { background: var(--bad); border-color: var(--bad); color: var(--on-bad); }
-.live { color: var(--bad); font-variant-numeric: tabular-nums; }
-.live .dot, .status-recording .dot { display: inline-block; margin-right: 6px; background: var(--bad);
+.status-recording .dot { display: inline-block; margin-right: 6px; background: var(--bad);
         animation: pulse 1.2s ease-in-out infinite; }
 .status-recording { color: var(--bad); }
 @keyframes pulse { 50% { opacity: .25; } }
-@media (prefers-reduced-motion: reduce) { .live .dot, .status-recording .dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .status-recording .dot { animation: none; } }
 .so-far { max-height: 180px; overflow-y: auto; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line);
           border-radius: 8px; background: var(--bg); white-space: pre-wrap; }

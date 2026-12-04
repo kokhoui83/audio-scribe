@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio Scribe</title>
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/deck.css">
+<link rel="stylesheet" href="/static/library.css">
+<link rel="stylesheet" href="/static/viewer.css">
 <script type="module" src="/static/js/main.js"></script>
 </head>
 <body>
@@ -17,61 +21,167 @@
   <div id="banners" role="alert"></div>
   <div id="problems" role="alert"></div>
 
-  <section class="panel">
-    <h2>Record or transcribe a file</h2>
-    <div class="record">
-      <button id="record" class="primary">Record</button>
-      <span id="record-time" class="live" hidden><span class="dot"></span><span id="record-clock">00:00:00</span></span>
-      <span id="record-note" class="sub" role="status">Transcription starts while you record; speakers are identified when you stop.</span>
+  <section class="deck" id="deck" aria-labelledby="deck-title">
+    <i class="screw s1" aria-hidden="true"></i><i class="screw s2" aria-hidden="true"></i>
+    <i class="screw s3" aria-hidden="true"></i><i class="screw s4" aria-hidden="true"></i>
+    <div class="face">
+      <h2 class="plate" id="deck-title">Recorder</h2>
+      <div class="state"><span class="led" id="rec-led" aria-hidden="true"></span><span id="state-text">READY</span></div>
+      <div class="top">
+        <div class="tapeline" aria-hidden="true"></div>
+        <div class="reel" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false">
+        <defs><mask id="reel-mask-l"><rect width="100" height="100" fill="#fff"/><path d="M85.51 70.50 A41 41 0 0 1 50.00 91.00 L50.00 75.00 A25 25 0 0 0 71.65 62.50Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/><path d="M14.49 70.50 A41 41 0 0 1 14.49 29.50 L28.35 37.50 A25 25 0 0 0 28.35 62.50Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/><path d="M50.00 9.00 A41 41 0 0 1 85.51 29.50 L71.65 37.50 A25 25 0 0 0 50.00 25.00Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/></mask>
+        <radialGradient id="reel-body-l" cx=".35" cy=".3"><stop offset="0" class="reel-hi"/><stop offset="1" class="reel-lo"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="40" fill="#2a1b10"/><circle cx="50" cy="50" r="40" fill="none" stroke="#6a4a2d" stroke-width="1.2" opacity=".7"/>
+        <g class="spin"><circle cx="50" cy="50" r="48" fill="url(#reel-body-l)" mask="url(#reel-mask-l)"/>
+        <circle cx="50" cy="50" r="47.2" fill="none" class="reel-edge" stroke-width="1.6" mask="url(#reel-mask-l)"/>
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6" mask="url(#reel-mask-l)"/>
+        <circle cx="50" cy="50" r="22" fill="#1b1a18" stroke="#000"/><circle cx="50.00" cy="36.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/><circle cx="62.12" cy="57.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/><circle cx="37.88" cy="57.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/>
+        <circle cx="50" cy="50" r="6.5" fill="#b9bcbe" stroke="#555" stroke-width=".8"/><circle cx="50" cy="50" r="2" fill="#333"/></g></svg></div>
+        <div class="head">
+          <span class="roller" aria-hidden="true"></span>
+          <div class="block"><div class="lab" aria-hidden="true">TAPE TIME</div>
+            <div id="record-clock" class="counter" role="timer" aria-label="Recording time">00:00:00</div></div>
+          <span class="roller" aria-hidden="true"></span>
+        </div>
+        <div class="reel take" aria-hidden="true"><svg viewBox="0 0 100 100" focusable="false">
+        <defs><mask id="reel-mask-r"><rect width="100" height="100" fill="#fff"/><path d="M85.51 70.50 A41 41 0 0 1 50.00 91.00 L50.00 75.00 A25 25 0 0 0 71.65 62.50Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/><path d="M14.49 70.50 A41 41 0 0 1 14.49 29.50 L28.35 37.50 A25 25 0 0 0 28.35 62.50Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/><path d="M50.00 9.00 A41 41 0 0 1 85.51 29.50 L71.65 37.50 A25 25 0 0 0 50.00 25.00Z" fill="#000" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/></mask>
+        <radialGradient id="reel-body-r" cx=".35" cy=".3"><stop offset="0" class="reel-hi"/><stop offset="1" class="reel-lo"/></radialGradient></defs>
+        <circle cx="50" cy="50" r="31" fill="#2a1b10"/><circle cx="50" cy="50" r="31" fill="none" stroke="#6a4a2d" stroke-width="1.2" opacity=".7"/>
+        <g class="spin"><circle cx="50" cy="50" r="48" fill="url(#reel-body-r)" mask="url(#reel-mask-r)"/>
+        <circle cx="50" cy="50" r="47.2" fill="none" class="reel-edge" stroke-width="1.6" mask="url(#reel-mask-r)"/>
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width=".6" mask="url(#reel-mask-r)"/>
+        <circle cx="50" cy="50" r="22" fill="#1b1a18" stroke="#000"/><circle cx="50.00" cy="36.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/><circle cx="62.12" cy="57.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/><circle cx="37.88" cy="57.00" r="3.4" fill="#3a3834" stroke="#000" stroke-width=".6"/>
+        <circle cx="50" cy="50" r="6.5" fill="#b9bcbe" stroke="#555" stroke-width=".8"/><circle cx="50" cy="50" r="2" fill="#333"/></g></svg></div>
+      </div>
     </div>
-    <div class="source">
-      <label>Record
-        <select id="source">
-          <option value="mic">a microphone</option>
-          <option value="shared" id="source-shared">a meeting: audio of a shared tab or screen</option>
-        </select>
-      </label>
-      <label id="source-mic-label">Microphone
-        <select id="source-mic"><option value="">Default</option></select>
-      </label>
-      <button type="button" id="source-mic-unlock" hidden>Show all inputs</button>
-      <label id="source-with-mic-label" class="inline" hidden><input type="checkbox" id="source-with-mic" checked> Also record my microphone</label>
-    </div>
-    <div id="so-far" class="so-far" hidden></div>
-    <div id="drop" class="drop" tabindex="0" role="button">
-      Drop audio or video files here, or click to choose.<br>
-      <span class="sub">Files placed in the <code>inbox</code> folder are picked up automatically.</span>
-    </div>
-    <input id="file" type="file" multiple hidden>
-    <div class="options">
-      <label>Language <input id="language" type="text" placeholder="auto-detect" maxlength="8"></label>
-      <label>Number of speakers <input id="speakers" type="number" min="1" max="50" placeholder="auto"></label>
-      <label class="inline"><input id="diarize" type="checkbox" checked> Identify speakers</label>
-      <span id="uploading" class="sub"></span>
+    <div class="controls">
+      <div id="channels" class="channels"></div>
+      <div class="transport">
+        <div class="pair">
+          <button id="record" class="key" aria-pressed="false">Record</button>
+          <button id="test" type="button" class="key test" aria-pressed="false">Test</button>
+        </div>
+        <div class="hints">
+          <p id="record-note" class="hint" role="status">Transcription starts while you record; speakers are identified when you stop.</p>
+          <p id="signal-hint" class="hint warning" role="status"></p>
+        </div>
+      </div>
+      <div class="transport source">
+        <div class="field" role="radiogroup" aria-labelledby="source-label">
+          <span id="source-label">Record</span>
+          <div class="switch">
+            <label><input type="radio" name="source" value="mic" checked> Microphone</label>
+            <label><input type="radio" name="source" value="shared"> Meeting: shared audio</label>
+          </div>
+        </div>
+        <label class="field" id="source-mic-label">Microphone
+          <select id="source-mic" class="deckselect"><option value="">Default</option></select>
+        </label>
+        <button type="button" id="source-mic-unlock" class="small" hidden>Show all inputs</button>
+        <label id="source-with-mic-label" class="toggle"><input type="checkbox" id="source-with-mic" checked> Also record my microphone</label>
+      </div>
     </div>
   </section>
 
-  <section class="panel">
-    <h2>Jobs</h2>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>File</th><th>Status</th><th>Length</th><th>Language</th><th>Speakers</th><th>Added</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
-        <tbody id="jobs"></tbody>
-      </table>
+  <div id="so-far" class="so-far" hidden></div>
+
+  <section class="loader" aria-labelledby="loader-title">
+    <h2 id="loader-title">Transcribe a file</h2>
+    <div class="loader-grid">
+      <div class="bay">
+        <span class="bay-label" aria-hidden="true">Tape in</span>
+        <div id="drop" class="slot" tabindex="0" role="button" aria-label="Drop audio or video files here, or click to choose">
+          <div class="tapeclip" aria-hidden="true"><div class="slot-tape"><svg viewBox="0 0 210 96" focusable="false">
+          <rect x="1" y="1" width="208" height="94" rx="8" fill="#e4dac0" stroke="#6b5f45" stroke-width="2"/>
+          <rect x="14" y="10" width="182" height="46" rx="4" fill="#f6efd8" stroke="#6b5f45"/>
+          <rect x="14" y="10" width="182" height="12" rx="3" fill="#8a5a3c"/>
+          <text x="105" y="19.5" text-anchor="middle" font-size="8" font-family="Georgia,serif" letter-spacing="3" fill="#f6efd8">AUDIO · VIDEO</text>
+          <line x1="22" y1="38" x2="188" y2="38" stroke="#b9ad90"/><line x1="22" y1="47" x2="188" y2="47" stroke="#b9ad90"/>
+          <path d="M40 60 H170 L180 94 H30Z" fill="#2a2622" stroke="#6b5f45"/>
+          <rect x="70" y="66" width="70" height="20" rx="10" fill="#0d0b09"/>
+          <circle cx="88" cy="76" r="7" fill="#e4dac0"/><circle cx="122" cy="76" r="7" fill="#e4dac0"/>
+          <circle cx="88" cy="76" r="2.5" fill="#222"/><circle cx="122" cy="76" r="2.5" fill="#222"/></svg></div></div>
+          <div class="bezel" aria-hidden="true"><div class="mouth"><strong><b class="arrow">▼</b> Insert tape <b class="arrow">▼</b></strong><small>drop audio or video files, or click to choose</small></div></div>
+        </div>
+      </div>
+      <div class="side">
+        <span class="side-label">Options</span>
+        <div class="options">
+          <label>Language <input id="language" class="deckinput" type="text" placeholder="auto-detect" maxlength="8"></label>
+          <label>Number of speakers <input id="speakers" class="deckinput" type="number" min="1" max="50" placeholder="auto"></label>
+          <label class="toggle"><input id="diarize" type="checkbox" checked> Identify speakers</label>
+        </div>
+        <p class="sub">Files placed in the <code>inbox</code> folder are picked up automatically.</p>
+        <span id="uploading" class="sub" role="status"></span>
+      </div>
     </div>
-    <div id="empty" class="empty" hidden>No jobs yet.</div>
+    <input id="file" type="file" multiple hidden>
+  </section>
+
+  <section class="library" aria-labelledby="library-title">
+    <h2 id="library-title">Tape library</h2>
+    <div id="tabs" class="tabs" role="tablist" aria-label="When the job was added">
+      <button type="button" role="tab" id="tab-today" data-period="today" aria-selected="false" aria-controls="drawer" tabindex="-1">Today <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-yesterday" data-period="yesterday" aria-selected="false" aria-controls="drawer" tabindex="-1">Yesterday <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-lastweek" data-period="lastweek" aria-selected="false" aria-controls="drawer" tabindex="-1">Last week <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-lastmonth" data-period="lastmonth" aria-selected="false" aria-controls="drawer" tabindex="-1">Last month <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-older" data-period="older" aria-selected="false" aria-controls="drawer" tabindex="-1">Older <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-archive" class="archive-tab" data-period="archive" aria-selected="false" aria-controls="drawer" tabindex="-1">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="3" rx=".6"/><path d="M3 6v6.5h10V6M6.5 9h3"/></svg>
+        Archive <span class="count">0</span></button>
+    </div>
+    <div id="drawer" class="drawer" role="tabpanel">
+      <div class="bar">
+        <div id="chips" class="filters" role="group" aria-label="Show jobs">
+          <button type="button" class="filter" data-chip="all" aria-pressed="true">All <span class="count">0</span></button>
+          <button type="button" class="filter" data-chip="active" aria-pressed="false">Active <span class="count">0</span></button>
+          <button type="button" class="filter" data-chip="done" aria-pressed="false">Done <span class="count">0</span></button>
+          <button type="button" class="filter" data-chip="failed" aria-pressed="false">Failed <span class="count">0</span></button>
+        </div>
+        <span id="library-total" class="total" role="status"></span>
+      </div>
+      <p id="range" class="range"></p>
+      <div class="scroll">
+        <table id="jobs-table" role="table" aria-labelledby="library-title">
+          <thead class="visually-hidden" role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Tape</th><th role="columnheader" scope="col">State</th><th role="columnheader" scope="col">Actions</th></tr></thead>
+          <tbody id="jobs" role="rowgroup"></tbody>
+        </table>
+      </div>
+      <div id="empty" class="empty" hidden>No jobs yet.</div>
+    </div>
   </section>
 </main>
 
-<dialog id="viewer">
-  <div class="dialog-head">
-    <h2 id="viewer-title"></h2>
-    <span id="downloads"></span>
-    <button id="viewer-close">Close</button>
+<dialog id="erase" class="confirm" aria-labelledby="erase-title">
+  <h2 id="erase-title"></h2>
+  <p>This erases from the disk:</p>
+  <ul id="erase-list"></ul>
+  <p><strong>This cannot be undone.</strong></p>
+  <div class="confirm-keys">
+    <button id="erase-cancel" type="button">Cancel</button>
+    <button id="erase-confirm" type="button" class="danger">Delete permanently</button>
   </div>
-  <div class="dialog-body">
-    <div id="viewer-problems" role="alert"></div>
+</dialog>
+
+<dialog id="viewer" class="viewer" aria-labelledby="viewer-title">
+  <div class="v-head">
+    <div class="v-tape">
+      <div id="viewer-kind" class="v-kind"></div>
+      <h2 id="viewer-title" class="v-name"></h2>
+      <div id="viewer-specs" class="v-specs"></div>
+    </div>
+    <div class="v-keys">
+      <span id="downloads"></span>
+      <button id="viewer-close" type="button" class="light">Close</button>
+    </div>
+  </div>
+  <div class="v-names">
+    <span class="v-label">Speakers</span>
     <div id="viewer-speakers" class="speakers"></div>
+  </div>
+  <div class="v-body">
+    <div id="viewer-problems" role="alert"></div>
     <div id="viewer-text"></div>
   </div>
 </dialog>

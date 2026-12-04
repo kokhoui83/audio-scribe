@@ -49,3 +49,49 @@ Feature: The web page
   @FR-44
   Scenario: A server that cannot be reached is reported as such
     Then the page tells the user when it cannot reach the server
+
+  @FR-60
+  Scenario: The recorded inputs have a place on the page
+    Then the page has a strip for the recorded inputs and a clock for the recording
+
+  @FR-60
+  Scenario: A silent or distorting input is announced politely
+    Then the signal of the recorded inputs is announced politely
+
+  @FR-61
+  Scenario: The job list has a tab for each period
+    Then the job list has tabs for today, yesterday, last week, last month, older and the archive
+    And the tabs hold a panel that they label
+
+  @FR-68
+  Scenario: The transcript is shown under the tape label of its job
+    Then the transcript dialog has a tape label, keys for the formats and a place for the speakers
+
+  @FR-67
+  Scenario: The page has an icon for the browser tab
+    Then the page names an icon that the server provides
+
+  @FR-66
+  Scenario: A job is only deleted for good after a question that can be answered no
+    Then the page holds a dialog that asks before a job is deleted for good
+
+  @FR-61
+  Scenario: The jobs of a tab can be narrowed by state
+    Then the job list has filters for all, active, done and failed jobs
+
+  @FR-61
+  Scenario: The totals of the job list are announced politely
+    Then the totals of the job list are announced politely
+
+  @FR-63
+  Scenario: The job list is still a table with headers that can be read aloud
+    Then the job list has the roles of a table, its rows and its cells
+
+  @FR-64
+  Scenario: The input can be tested without recording
+    Then the page has a key that tests the input and says whether a test is running
+
+  @QR-10
+  Scenario: What to record is chosen with a labelled group of keys
+    Then the source is chosen with a labelled group of radio buttons
+

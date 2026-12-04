@@ -35,6 +35,17 @@ applied, and it is saved. `SKIP LOCKED` makes concurrent workers pick
 different rows without waiting. A contract test starts four threads against
 real PostgreSQL and asserts twenty jobs are claimed exactly once each.
 
+### The place in the queue
+
+`JobRepository.waiting_ids()` lists the jobs that wait for a worker in the order
+they will be claimed (`created_at, id`, the order of the query above), without
+a recording that is still going on, which does not occupy a worker. The API
+numbers them from 1 (`queue_position`) and the page says "Next in line" or
+"2 jobs ahead of this one". The place is a snapshot: a job that is waiting for
+its retry delay keeps its place in the list even though a later job may be
+taken first. A contract test checks that the list is in the order in which
+`claim_next` hands the jobs out.
+
 ### Atomic updates
 
 `JobRepository.update(job_id, mutate)` is the only way state changes:
@@ -235,12 +246,16 @@ The page is plain HTML, one style sheet and ES modules, served by the API from
 | File | Role |
 | --- | --- |
 | `index.html` | The markup only. |
-| `app.css` | Styles, light and dark theme, one set of colour variables. |
+| `app.css` | Styles, light and dark theme, one set of colour variables (the `--deck-*` ones do not change with the theme). |
+| `deck.css`, `library.css` | The recorder (tape deck) and the cassette slot for files; the job list (tabs, tapes). |
 | `js/main.js` | Wires the parts to their elements and starts refreshing. |
 | `js/refresh.js` | The refresh loop; parts register a task. |
-| `js/status.js`, `js/jobs.js` | Worker state and banners; the table of jobs. |
+| `js/status.js`, `js/jobs.js` | Worker state and banners; the rows of the job list (a tape per job). |
 | `js/upload.js` | Files chosen or dropped. |
-| `js/source.js`, `js/recorder.js` | The audio source picker; recording and sending pieces. |
+| `js/source.js`, `js/recorder.js` | The audio source picker, which also names the separate inputs; recording and sending pieces. |
+| `js/library.js`, `js/periods.js` | The job list as a library: tabs, filters, totals; which tab a date belongs under. |
+| `js/inputtest.js` | Trying the input without recording: the Test key. |
+| `js/signal.js`, `js/levels.js`, `js/meters.js`, `js/deck.js` | Is sound arriving: the rules; reading a level; the frame loop; drawing the strips. |
 | `js/viewer.js` | The transcript dialog and speaker names. |
 | `js/problems.js`, `js/dom.js` | Problem messages; small helpers. |
 
@@ -255,8 +270,70 @@ announces whatever is put into it.
 **Problems** are shown in a region with `role="alert"` and stay until the user
 dismisses them; one raised inside the transcript dialog is shown inside it,
 since a modal dialog makes the rest of the page inert. The only dialog the page
-opens is the confirmation before a job is deleted. A server that cannot be
+opens besides the transcript is the question before a job is deleted for good (`erase.js`). A server that cannot be
 reached is a banner of its own, separate from a database that cannot be.
+
+**The transcript dialog** (`viewer.js`, `viewer.css`) is dark like the deck in
+both themes. The header is the tape label of the job (`format.js` writes the
+kind, the length and the number of speakers the way the job list does), the
+download formats and Close are keys; every speaker is a channel with a lamp, a
+field for the name and one colour (`--deck-speaker-1` to `-8`, checked for
+contrast on the dark panel), which is also the edge and the name of the speaker's
+turns; every turn carries the time it starts in the red display of the deck.
+The colour never carries the meaning alone: the name is always written.
+
+**The icon.** `static/icon.svg` (a cream reel on the dark of the deck) is the icon of the tab and of bookmarks, named by a `<link rel="icon">` in `index.html`; it is a vector, so one file serves every size. Without it browsers ask for `/favicon.ico` and get a 404.
+
+**The archive of jobs.** A job that has ended (done, failed or cancelled) can
+be archived: `Job.archive` sets `archived_at`, and nothing else changes, so its
+audio and transcripts stay where they are. The repository lists archived jobs
+only when asked (`archived=True`) and then only those, and `counts()` leaves
+them out, so the list, the health report and the queue never see them. The
+page shows them under the *Archive* tab, without the filters, with the size
+they take on disk; a job can be restored there or deleted for good.
+Deleting for good (`JobService.delete`) removes the record and then asks the
+`FileStore` to `erase` the job: the audio at its stored path (in `archive/`,
+`failed/` or staging), the failure note, every transcript in `job.outputs` and
+the folders that this leaves empty. Only paths inside the data folder are
+touched. This is separate from `data/archive/`, which keeps the originals of
+all transcribed files. A queued or running job cannot be archived; it is
+cancelled first, so that a worker never loses its file.
+
+**The deck.** While recording, `meters.js` reads the level of every input once
+per animation frame (an `AnalyserNode` on the stream that is recorded; for a
+meeting the shared audio and the microphone are read before they are mixed)
+and `signal.js` turns the level and the time into one of `waiting`,
+`receiving`, `quiet`, `no-signal` and `too-loud`. `deck.js` draws it: a needle,
+a peak bar, a waveform, and a badge with the state in words. An input that
+has been silent for 5 seconds or that reached full scale in the last second
+changes the title of the deck and puts a sentence in a status region; the
+recording is not touched. Frames stop in a background tab, so a gap of more
+than a second is skipped instead of counted as silence. Before and after a
+recording the strips are dimmed previews of the chosen source.
+
+**Testing the input.** The Test key opens the chosen source and runs the same
+meters with the title TESTING, without a job or a recorder. `inputtest.js` takes
+what needs a browser (opening, reading a level, releasing) as arguments, so its
+rules are tested without one. A recording that starts during a test takes over
+the open input (`adopt`), so a shared tab is not asked for twice. Changing the
+microphone restarts the test; changing to or from a meeting stops it, because
+opening a share needs the user's attention again. Ending the share, leaving the
+page and starting a recording all end the test.
+
+**The library.** `library.js` fetches up to 500 jobs, puts each under a tab by
+the calendar day it was added (`periods.js`: today; yesterday; 2 to 7, 8 to 30
+and more than 30 days ago) and shows the rows of the selected tab that match
+the filter (all, active, done, failed; a cancelled job counts as failed). The
+newest tab that holds a job is shown until the user opens one; opening a tab
+resets the filter. Counts, the lamp on a tab with a job being processed, the
+totals and the empty message are updated in place and only when their text
+changes, so that keyboard focus and screen readers are left alone. The rows
+are still a table: they are laid out as cards, which makes browsers forget that
+they are table rows, so the roles are set in the markup. Each row shows a tape
+whose label carries what is known about the file (name, size, language,
+speakers: "detecting…" until the job is done); state, progress, length, time,
+queue place and failure reason are beside it; the actions have three fixed
+places. The older tabs are only as complete as the 500 newest jobs.
 
 **Colours** are variables; text and button colours are checked for a contrast
 of 4.5:1 in both themes by `tests/acceptance/test_web_page.py`.
@@ -276,8 +353,8 @@ an upgraded system is not hidden behind a cached script.
 | Unit | `tests/unit` | Domain rules, settings, adapter translation logic, the dependency rule | nothing |
 | Contract | `tests/contract` | In-memory and PostgreSQL repositories behave identically | PostgreSQL for one of the two runs |
 | Web page, served files | `tests/features/web_page.feature` | What can be read from the served markup, style sheet and script: roles and labels, colour contrast, that the mechanisms for refreshing in place and for pausing while hidden are there | nothing |
-| Web page, scripts | `tests/js`, started by `tests/integration/test_web_scripts.py` | What the scripts do to the page's real markup in jsdom: rows kept or replaced, keyboard focus, one refresh at a time, banners and problems, the call to the server. Not the recorder or the source picker, which need a real browser | node and jsdom (the `test` image has them) |
-| End to end | `tests/features/e2e`, steps in `tests/e2e`, run by `./e2e.sh` | The main journeys of the web page in Chromium: upload, transcript, speaker names, cancel, delete, keyboard focus across refreshes, problems, an unreachable server, recording with the default microphone | the `e2e` image (a browser); the real API in a thread, fake models, a fake microphone |
+| Web page, scripts | `tests/js`, started by `tests/integration/test_web_scripts.py` | What the scripts do to the page's real markup in jsdom: rows kept or replaced, keyboard focus, one refresh at a time, banners and problems, the call to the server. The strips of the deck and the rules for sound, with a hand-turned clock and fake levels. Not the recorder or the source picker, which need a real browser | node and jsdom (the `test` image has them) |
+| End to end | `tests/features/e2e`, steps in `tests/e2e`, run by `./e2e.sh` | The main journeys of the web page in Chromium: upload, transcript, speaker names, cancel, archive and delete for good, keyboard focus across refreshes, problems, an unreachable server, recording with the default microphone and that its strip hears sound | the `e2e` image (a browser); the real API in a thread, fake models, a fake microphone |
 | Integration | `tests/integration` | HTTP API, file-store safety, ffmpeg decoding of real files, the command-line contract with whisper.cpp (against a stand-in program) | ffmpeg |
 
 The speech models are never loaded in tests; they sit behind ports and are

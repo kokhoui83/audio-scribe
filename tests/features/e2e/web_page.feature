@@ -20,6 +20,7 @@ Feature: The web page in a browser
     When the user views "interview.mp3"
     Then the transcript shows "Speaker 1" saying "Good morning Ben."
     And the transcript shows "Speaker 2" saying "Morning. Shall we start?"
+    And the tape label of the transcript says "2 speakers"
 
   @FR-25 @FR-41
   Scenario: Speakers are given names
@@ -36,22 +37,38 @@ Feature: The web page in a browser
     When the user presses "Retry" for "memo.mp3"
     Then "memo.mp3" is listed as "queued"
 
-  @FR-40
-  Scenario: A job is only deleted after the user has agreed
-    Given "memo.mp3" has been uploaded
-    When the user presses "Delete" for "memo.mp3" and says no
-    Then "memo.mp3" is listed as "queued"
-    When the user presses "Delete" for "memo.mp3" and says yes
+  @FR-65
+  Scenario: A finished job is archived without being asked, and put back
+    Given "memo.mp3" has been uploaded and transcribed
+    When the user presses "Archive" for "memo.mp3"
     Then "memo.mp3" is no longer listed
+    When the user opens the "Archive" tab
+    Then "memo.mp3" is listed as "done"
+    When the user presses "Restore" for "memo.mp3"
+    Then "memo.mp3" is no longer listed
+    When the user opens the "Older" tab
+    Then "memo.mp3" is listed as "done"
 
-  @FR-43
-  Scenario: A refresh does not take the keyboard focus away
-    Given "first.mp3" has been uploaded
-    And "second.mp3" has been uploaded
-    And the keyboard focus is on "Delete" for "first.mp3"
-    When the worker processes the queue
-    Then "second.mp3" is listed as "done"
-    And the keyboard focus is on "Delete" for "first.mp3"
+  @FR-65
+  Scenario: A job that is waiting cannot be archived from the page
+    Given "memo.mp3" has been uploaded
+    Then "Archive" is not offered for "memo.mp3"
+
+  @FR-66
+  Scenario: An archived job is only deleted for good after the user has agreed
+    Given "memo.mp3" has been uploaded and transcribed
+    And "memo.mp3" has been archived
+    When the user asks to delete "memo.mp3" permanently
+    Then the question says "memo.mp3"
+    And the question says "memo.md"
+    And the question says "cannot be undone"
+    When the user answers "Cancel"
+    Then "memo.mp3" is listed as "done"
+    And the audio and the transcripts of "memo.mp3" are still there
+    When the user asks to delete "memo.mp3" permanently
+    And the user answers "Delete permanently"
+    Then "memo.mp3" is no longer listed
+    And the audio and the transcripts of "memo.mp3" are gone
 
   @FR-44
   Scenario: A problem is shown on the page and can be dismissed
@@ -76,3 +93,82 @@ Feature: The web page in a browser
     Then a recording is listed as "done"
     When the user views the recording
     Then the transcript shows "Speaker 1" saying "Hello from the microphone."
+
+  @FR-69
+  Scenario: A share without audio is explained next to the keys
+    Given the browser shares tabs without their audio
+    When the user chooses to record a meeting
+    And the user tries to test the input
+    Then the note next to the keys says "has no audio"
+    And the input is no longer being tested
+
+  @FR-60
+  Scenario: The deck shows that the microphone is receiving sound
+    Then the "Microphone" input says "NO INPUT"
+    When the user starts recording with the microphone
+    Then the "Microphone" input hears sound
+    When the user stops recording
+    Then the "Microphone" input says "NO INPUT"
+
+  @FR-61
+  Scenario: Jobs are found under the tab of their period
+    Given "memo.mp3" has been uploaded
+    Then the "Older" tab is selected and holds 1 job
+    When the user opens the "Today" tab
+    Then "memo.mp3" is no longer listed
+    And the page says that nothing is there from today
+    When the user opens the "Older" tab
+    Then "memo.mp3" is listed as "queued"
+
+  @FR-61
+  Scenario: The jobs of a tab are narrowed by state
+    Given "call.mp3" has been uploaded and transcribed
+    And "memo.mp3" has been uploaded
+    When the user filters the jobs by "Done"
+    Then "call.mp3" is listed as "done"
+    And "memo.mp3" is no longer listed
+    When the user filters the jobs by "Active"
+    Then "memo.mp3" is listed as "queued"
+    And "call.mp3" is no longer listed
+
+  @FR-62
+  Scenario: Waiting jobs say their place in the queue
+    Given "first.mp3" has been uploaded
+    And "second.mp3" has been uploaded
+    Then "first.mp3" says "Next in line"
+    And "second.mp3" says "1 job ahead of this one"
+
+  @FR-63
+  Scenario: The tape of a finished job carries its details
+    Given "call.mp3" has been uploaded and transcribed
+    Then the tape of "call.mp3" shows "EN"
+    And the tape of "call.mp3" shows "1 speaker"
+
+  @FR-64
+  Scenario: The microphone is tested without a recording
+    When the user starts testing the input
+    Then the "Microphone" input hears sound
+    And no job is listed
+    When the user stops testing the input
+    Then the "Microphone" input says "NO INPUT"
+
+  @FR-64
+  Scenario: Recording starts from a running test
+    When the user starts testing the input
+    And the user records with the microphone for 2 seconds
+    Then the input is no longer being tested
+    And a recording is listed as "queued"
+
+  @FR-59
+  Scenario: The option to also record the microphone stays in place and is locked for a microphone
+    Given the height of the source controls is noted
+    Then the option to also record the microphone is shown, ticked and locked
+    When the user chooses to record a meeting
+    Then the option to also record the microphone can be changed
+    When the user unticks the option to also record the microphone
+    And the user chooses to record the microphone
+    Then the option to also record the microphone is shown, ticked and locked
+    When the user chooses to record a meeting
+    Then the option to also record the microphone is shown unticked
+    And the source controls have kept their height
+

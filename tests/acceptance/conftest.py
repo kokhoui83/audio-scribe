@@ -154,7 +154,9 @@ class World:
         assert self.job(name).status == "processing"
 
     def job(self, name: str) -> Job:
-        matches = [j for j in self.jobs.list() if j.filename == Path(name).name]
+        matches = [
+            j for j in self.jobs.list() + self.jobs.list(archived=True) if j.filename == Path(name).name
+        ]
         assert matches, f"no job for {name}"
         return matches[0]  # newest
 

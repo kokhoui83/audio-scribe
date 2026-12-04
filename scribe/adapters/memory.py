@@ -32,9 +32,12 @@ class InMemoryJobRepository:
             job = self._jobs.get(job_id)
             return None if job is None else self._copy(job, with_transcript)
 
-    def list(self, status: JobStatus | None = None, limit: int = 100, offset: int = 0) -> list[Job]:
+    def list(
+        self, status: JobStatus | None = None, limit: int = 100, offset: int = 0, archived: bool = False
+    ) -> list[Job]:
         with self._lock:
             jobs = sorted(self._jobs.values(), key=lambda j: (j.created_at, j.id), reverse=True)
+            jobs = [j for j in jobs if (j.archived_at is not None) is archived]
             if status is not None:
                 jobs = [j for j in jobs if j.status is status]
             return [self._copy(j, False) for j in jobs[offset : offset + limit]]
@@ -47,8 +50,14 @@ class InMemoryJobRepository:
         with self._lock:
             result = {s.value: 0 for s in JobStatus}
             for job in self._jobs.values():
-                result[job.status.value] += 1
+                if job.archived_at is None:
+                    result[job.status.value] += 1
             return result
+
+    def waiting_ids(self) -> list[str]:
+        with self._lock:
+            waiting = [j for j in self._jobs.values() if j.status is JobStatus.QUEUED and j.audio_complete]
+            return [j.id for j in sorted(waiting, key=lambda j: (j.created_at, j.id))]
 
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
         with self._lock:

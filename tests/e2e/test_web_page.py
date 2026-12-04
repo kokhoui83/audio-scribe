@@ -5,6 +5,9 @@ them (so the names the page gives its buttons are tested too). What the speech m
 
 from __future__ import annotations
 
+import re
+
+import pytest
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -53,7 +56,10 @@ def _(ui, server):
 
 
 @given(parsers.parse('"{name}" has been uploaded'))
-def _(ui, name):
+def _(ui, world, name):
+    world.clock.advance(
+        1
+    )  # the fake clock stands still; jobs added at the same moment are queued in no set order
     _upload(ui, name, DEFAULT_SPEECH)
     expect(_row(ui, name)).to_be_visible()
 
@@ -103,16 +109,49 @@ def _(ui, label, name):
     _button(ui, label, name).click()
 
 
-@when(parsers.re(r'the user presses "(?P<label>.+)" for "(?P<name>.+)" and says (?P<answer>yes|no)'))
-def _(ui, label, name, answer):
-    ui.answer = answer
-    _button(ui, label, name).click()
-
-
 @given(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
 def _(ui, label, name):
     _button(ui, label, name).focus()
     expect(_button(ui, label, name)).to_be_focused()
+
+
+@given(parsers.parse('"{name}" has been archived'))
+def _(ui, name):
+    _button(ui, "Archive", name).click()
+    expect(_row(ui, name)).to_have_count(0)
+    ui.page.get_by_role("tab", name=re.compile("^Archive")).click()
+    expect(_row(ui, name)).to_be_visible()
+
+
+@then(parsers.parse('"{label}" is not offered for "{name}"'))
+def _(ui, label, name):
+    expect(ui.page.get_by_role("button", name=f"{label} {name}", exact=True)).to_have_count(0)
+
+
+@when(parsers.parse('the user asks to delete "{name}" permanently'))
+def _(ui, name):
+    ui.page.get_by_role("button", name=f"Delete {name} permanently", exact=True).click()
+
+
+@then(parsers.parse('the question says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("dialog#erase[open]")).to_contain_text(text)
+
+
+@when(parsers.parse('the user answers "{answer}"'))
+def _(ui, answer):
+    ui.page.locator("dialog#erase[open]").get_by_role("button", name=answer, exact=True).click()
+    expect(ui.page.locator("dialog#erase[open]")).to_have_count(0)
+
+
+@then(parsers.parse('the audio and the transcripts of "{name}" are still there'))
+def _(world, name):
+    assert world.folder("archive") == [name] and world.folder("output") == [name.replace(".mp3", ".md")]
+
+
+@then(parsers.parse('the audio and the transcripts of "{name}" are gone'))
+def _(world, name):
+    assert world.folder("archive") == [] and world.folder("output") == []
 
 
 @when("the user dismisses the problem")
@@ -200,3 +239,171 @@ def _(ui):
 @then("the page says that nothing is wrong")
 def _(ui):
     expect(ui.page.locator("#banners .banner")).to_have_count(0)
+
+
+@when("the user starts recording with the microphone")
+def _(ui):
+    ui.page.locator("#record").click()
+    expect(ui.page.locator("#record")).to_have_text("Stop")
+
+
+@when("the user stops recording")
+def _(ui):
+    ui.page.locator("#record").click()
+    expect(ui.page.locator("#record-note")).to_contain_text("is recorded")
+
+
+def _badge(ui, name: str):
+    return ui.page.locator(".strip", has=ui.page.get_by_text(name, exact=True)).locator(".sig")
+
+
+@then(parsers.parse('the "{name}" input says "{signal}"'))
+def _(ui, name, signal):
+    expect(_badge(ui, name)).to_have_text(signal)
+
+
+@then(parsers.parse('the "{name}" input hears sound'))
+def _(ui, name):
+    # Chromium's fake microphone beeps at full scale, which the page rightly calls too loud; a real
+    # microphone is heard as "receiving". Either way sound arrives.
+    expect(_badge(ui, name)).to_have_text(re.compile("RECEIVING|TOO LOUD"))
+
+
+@then(parsers.parse('the "{label}" tab is selected and holds {count:d} job'))
+def _(ui, label, count):
+    tab = ui.page.get_by_role("tab", name=re.compile(rf"^{label}"))
+    expect(tab).to_have_attribute("aria-selected", "true")
+    expect(tab.locator(".count")).to_have_text(str(count))
+
+
+@when(parsers.parse('the user opens the "{label}" tab'))
+def _(ui, label):
+    ui.page.get_by_role("tab", name=re.compile(rf"^{label}")).click()
+
+
+@when(parsers.parse('the user filters the jobs by "{label}"'))
+def _(ui, label):
+    ui.page.locator("#chips").get_by_role("button", name=re.compile(rf"^{label}")).click()
+
+
+@then("the page says that nothing is there from today")
+def _(ui):
+    expect(ui.page.locator("#empty")).to_contain_text("today")
+
+
+@then(parsers.parse('"{name}" says "{text}"'))
+def _(ui, name, text):
+    expect(_row(ui, name).locator(".info")).to_contain_text(text)
+
+
+@then(parsers.parse('the tape of "{name}" shows "{text}"'))
+def _(ui, name, text):
+    expect(_row(ui, name).locator(".tape-specs")).to_contain_text(text)
+
+
+@then(parsers.parse('the tape label of the transcript says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("dialog[open] #viewer-specs")).to_contain_text(text)
+
+
+SHARE_WITHOUT_AUDIO = """
+navigator.mediaDevices.getDisplayMedia = async () => {
+  const canvas = document.createElement("canvas");
+  return canvas.captureStream();
+};
+"""
+
+
+@given("the browser shares tabs without their audio")
+def _(ui, server):
+    ui.page.add_init_script(SHARE_WITHOUT_AUDIO)
+    ui.page.goto(server)
+    expect(ui.page.locator("#workers .chip")).to_be_visible()
+
+
+@when("the user tries to test the input")
+def _(ui):
+    ui.page.locator("#test").click()
+
+
+@then(parsers.parse('the note next to the keys says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("#record-note")).to_contain_text(text)
+
+
+@when("the user starts testing the input")
+def _(ui):
+    ui.page.locator("#test").click()
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "true")
+
+
+@when("the user stops testing the input")
+def _(ui):
+    ui.page.locator("#test").click()
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "false")
+
+
+@then("the input is no longer being tested")
+def _(ui):
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "false")
+
+
+@then("no job is listed")
+def _(ui):
+    expect(ui.page.locator("#jobs tr")).to_have_count(0)
+
+
+def _with_microphone(ui):
+    return ui.page.locator("#source-with-mic")
+
+
+@then("the option to also record the microphone is shown, ticked and locked")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_visible()
+    expect(_with_microphone(ui)).to_be_checked()
+    expect(_with_microphone(ui)).to_be_disabled()
+
+
+@then("the option to also record the microphone can be changed")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_enabled()
+
+
+@then("the option to also record the microphone is shown unticked")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_visible()
+    expect(_with_microphone(ui)).not_to_be_checked()
+
+
+@when("the user chooses to record a meeting")
+def _(ui):
+    ui.page.get_by_label("Meeting: shared audio").check(force=True)
+
+
+@when("the user chooses to record the microphone")
+def _(ui):
+    ui.page.get_by_label("Microphone", exact=True).first.check(force=True)
+
+
+@when("the user unticks the option to also record the microphone")
+def _(ui):
+    _with_microphone(ui).uncheck(force=True)
+
+
+@pytest.fixture
+def notes() -> dict:
+    return {}
+
+
+def _height(ui) -> float:
+    return ui.page.locator(".transport.source").bounding_box()["height"]
+
+
+@given("the height of the source controls is noted")
+def _(ui, notes):
+    notes["height"] = _height(ui)
+
+
+@then("the source controls have kept their height")
+def _(ui, notes):
+    assert _height(ui) == notes["height"]

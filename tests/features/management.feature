@@ -91,15 +91,62 @@ Feature: Managing jobs
     When the job for "call.mp3" is cancelled
     Then the request is refused because the job is done
 
-  @FR-40
-  Scenario: Deleting a job keeps its transcript but not its staged file
+  @FR-66
+  Scenario: Deleting a job erases its audio, its transcripts and its record
     Given a queued recording "a.mp3"
     And a finished recording "b.mp3"
     When the job for "a.mp3" is deleted
     And the job for "b.mp3" is deleted
     Then no job exists
     And no staged files remain
-    And the output folder contains "b.md"
+    And the output folder is empty
+    And the archive folder is empty
+
+  @FR-65
+  Scenario: An archived job leaves the list but keeps its files
+    Given a finished recording "call.mp3"
+    When the job for "call.mp3" is archived
+    Then the list of jobs is empty
+    And the archive holds the job for "call.mp3"
+    And the output folder contains "call.md"
+    And the archive folder contains "call.mp3"
+
+  @FR-65
+  Scenario: An archived job can be put back
+    Given a finished recording "call.mp3"
+    And the job for "call.mp3" is archived
+    When the job for "call.mp3" is restored
+    Then the list of jobs holds "call.mp3"
+    And the archive is empty
+
+  @FR-65
+  Scenario: A failed job can be archived
+    Given a queued file "call.mp3" that cannot be decoded
+    And the worker processes the queue
+    When the job for "call.mp3" is archived
+    Then the list of jobs is empty
+
+  @FR-65
+  Scenario: A job that is waiting or being transcribed cannot be archived
+    Given a queued recording "call.mp3"
+    When the job for "call.mp3" is archived
+    Then the request is refused because the job is queued
+
+  @FR-65
+  Scenario: An archived job cannot be run again
+    Given a finished recording "call.mp3"
+    And the job for "call.mp3" is archived
+    When the job for "call.mp3" is retried
+    Then the request is refused because the job is archived
+
+  @FR-66
+  Scenario: An archived job can be deleted permanently
+    Given a finished recording "call.mp3"
+    And the job for "call.mp3" is archived
+    When the job for "call.mp3" is deleted
+    Then the archive is empty
+    And the output folder is empty
+    And the archive folder is empty
 
   @FR-42
   Scenario: The health report counts jobs and lists workers
@@ -109,3 +156,13 @@ Feature: Managing jobs
     And the health report lists 1 worker that is alive
     When 60 seconds pass
     Then the health report lists 1 worker that is not alive
+
+  @FR-62
+  Scenario: A queued job knows its place in the queue
+    Given a queued recording "first.mp3"
+    And a queued recording "second.mp3"
+    Then the place of "first.mp3" in the queue is 1
+    And the place of "second.mp3" in the queue is 2
+    When the worker processes the queue
+    Then "first.mp3" has no place in the queue
+

@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS jobs (
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS audio_complete boolean NOT NULL DEFAULT true;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS audio_at timestamptz;
 ALTER TABLE jobs ADD COLUMN IF NOT EXISTS draft jsonb;
+ALTER TABLE jobs ADD COLUMN IF NOT EXISTS archived_at timestamptz;
 CREATE INDEX IF NOT EXISTS jobs_queue ON jobs (created_at, id) WHERE status = 'queued';
 CREATE INDEX IF NOT EXISTS jobs_newest ON jobs (created_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS jobs_leases ON jobs (heartbeat_at) WHERE status = 'processing';
@@ -80,7 +81,7 @@ _COLUMNS = (
     "id", "filename", "source", "stored_path", "size_bytes", "created_at", "run_after", "rel_dir",
     "options", "max_attempts", "status", "stage", "progress", "attempts", "locked_by", "heartbeat_at",
     "error", "speaker_names", "outputs", "duration_s", "language", "num_speakers", "started_at",
-    "finished_at", "audio_complete", "audio_at",
+    "finished_at", "audio_complete", "audio_at", "archived_at",
 )  # fmt: skip
 _SELECT = ", ".join(_COLUMNS)
 _TEXTS = ", transcript, draft"
@@ -176,8 +177,12 @@ class PostgresJobRepository:
         row = self._db.one(f"SELECT {columns} FROM jobs WHERE id = %s", (job_id,))
         return None if row is None else _job_from_row(row)
 
-    def list(self, status: JobStatus | None = None, limit: int = 100, offset: int = 0) -> builtins.list[Job]:
-        where = "WHERE status = %(status)s" if status is not None else ""
+    def list(
+        self, status: JobStatus | None = None, limit: int = 100, offset: int = 0, archived: bool = False
+    ) -> builtins.list[Job]:
+        where = "WHERE archived_at IS NOT NULL" if archived else "WHERE archived_at IS NULL"
+        if status is not None:
+            where += " AND status = %(status)s"
         rows = self._db.all(
             f"SELECT {_SELECT} FROM jobs {where} ORDER BY created_at DESC, id DESC "
             "LIMIT %(limit)s OFFSET %(offset)s",
@@ -190,9 +195,17 @@ class PostgresJobRepository:
 
     def counts(self) -> dict[str, int]:
         result = {s.value: 0 for s in JobStatus}
-        for row in self._db.all("SELECT status, count(*) AS n FROM jobs GROUP BY status"):
+        for row in self._db.all(
+            "SELECT status, count(*) AS n FROM jobs WHERE archived_at IS NULL GROUP BY status"
+        ):
             result[row["status"]] = row["n"]
         return result
+
+    def waiting_ids(self) -> builtins.list[str]:
+        rows = self._db.all(
+            "SELECT id FROM jobs WHERE status = 'queued' AND audio_complete ORDER BY created_at, id"
+        )
+        return [r["id"] for r in rows]
 
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
         with self._db.connection() as conn, conn.transaction():
