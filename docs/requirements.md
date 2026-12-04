@@ -60,6 +60,8 @@ is unrelated to "Speaker 1" in another).
 | FR-62 | A job that waits for a worker says its place in the queue: next in line, or how many jobs are ahead of it. A recording that is still going on holds no place, because it does not occupy a worker (FR-57). |
 | FR-63 | Each job is shown as a tape that carries its name, size, language and number of speakers (until they are known it says so). Its state, progress, length, time, reason for failing and queue place are shown beside the tape, and its actions are always in the same places. |
 | FR-64 | The chosen input can be tested without recording: the page shows the same strips as during a recording, sends nothing to the server, and a key switches the test on and off. Pressing Record during a test records from the input that is already open, without asking for the source again. |
+| FR-65 | A finished, failed or cancelled job can be archived: it leaves the list of jobs and is no longer counted, but its audio and transcripts stay where they are. All archived jobs are listed together, whatever their age, and each can be put back. An archived job cannot be run again until it has been put back. |
+| FR-66 | An archived job can be deleted permanently: its audio, its transcripts and its record are all removed. The web page first says what will be erased and that it cannot be undone. |
 
 ### Output
 
@@ -90,7 +92,7 @@ is unrelated to "Speaker 1" in another).
 
 | ID | Requirement |
 | --- | --- |
-| FR-40 | Jobs can be listed with status, stage and progress; a failed, cancelled or finished job can be re-run; a queued or running job can be cancelled; a job can be deleted. |
+| FR-40 | Jobs can be listed with status, stage and progress; a failed, cancelled or finished job can be re-run; a queued or running job can be cancelled; a job can be deleted for good, with its audio and its transcripts (FR-66). |
 | FR-41 | A web page shows the queue and worker state, accepts uploads and recordings, and shows and downloads transcripts. |
 | FR-42 | A health endpoint reports whether the database is reachable, the number of jobs per status, and the state of every worker. |
 | FR-43 | The web page keeps itself up to date without getting in the user's way: a refresh replaces only the jobs that changed, a button the user has focused keeps its focus, and nothing is fetched while the page is hidden. |

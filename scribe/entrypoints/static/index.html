@@ -125,6 +125,9 @@
       <button type="button" role="tab" id="tab-lastweek" data-period="lastweek" aria-selected="false" aria-controls="drawer" tabindex="-1">Last week <span class="count">0</span></button>
       <button type="button" role="tab" id="tab-lastmonth" data-period="lastmonth" aria-selected="false" aria-controls="drawer" tabindex="-1">Last month <span class="count">0</span></button>
       <button type="button" role="tab" id="tab-older" data-period="older" aria-selected="false" aria-controls="drawer" tabindex="-1">Older <span class="count">0</span></button>
+      <button type="button" role="tab" id="tab-archive" class="archive-tab" data-period="archive" aria-selected="false" aria-controls="drawer" tabindex="-1">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="3" rx=".6"/><path d="M3 6v6.5h10V6M6.5 9h3"/></svg>
+        Archive <span class="count">0</span></button>
     </div>
     <div id="drawer" class="drawer" role="tabpanel">
       <div class="bar">
@@ -147,6 +150,17 @@
     </div>
   </section>
 </main>
+
+<dialog id="erase" class="confirm" aria-labelledby="erase-title">
+  <h2 id="erase-title"></h2>
+  <p>This erases from the disk:</p>
+  <ul id="erase-list"></ul>
+  <p><strong>This cannot be undone.</strong></p>
+  <div class="confirm-keys">
+    <button id="erase-cancel" type="button">Cancel</button>
+    <button id="erase-confirm" type="button" class="danger">Delete permanently</button>
+  </div>
+</dialog>
 
 <dialog id="viewer">
   <div class="dialog-head">

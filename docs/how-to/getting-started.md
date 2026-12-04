@@ -73,6 +73,20 @@ ago) and **Older**. A lamp on a tab means that a job in it is being processed.
 The chips *All*, *Active*, *Done* and *Failed* narrow the tab (a cancelled job
 counts as failed). The page shows the 500 newest jobs.
 
+### Archive and delete
+
+The box button on a tape (for a done, failed or cancelled job) puts it in the
+**Archive**, the last tab, without asking: the tape leaves the list but its
+audio and transcripts stay on disk. A tape that waits or is being processed
+has no such button; cancel it first. In the Archive tab (all archived tapes,
+whatever their age, and the space they take) **Restore** puts a tape back, and
+the red bin **deletes it permanently**: after a question that names the audio
+and the transcripts that will be erased, and that this cannot be undone, the
+job, its audio and its transcripts are removed from the disk.
+
+(The page's Archive is not the folder `data/archive/`, which holds the
+originals of all transcribed files.)
+
 ## 5. Stop
 
 ```sh

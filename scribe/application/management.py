@@ -147,8 +147,10 @@ class JobService:
         draft = job.draft or Draft()
         return TextSoFar(draft.text, draft.position)
 
-    def list(self, status: JobStatus | None = None, limit: int = 100, offset: int = 0) -> list[Job]:
-        return self._jobs.list(status, limit, offset)
+    def list(
+        self, status: JobStatus | None = None, limit: int = 100, offset: int = 0, archived: bool = False
+    ) -> list[Job]:
+        return self._jobs.list(status, limit, offset, archived)
 
     def queue_positions(self) -> dict[str, int]:
         """Job id -> place in the queue, 1 being the job a worker takes next. Only jobs that wait have one."""
@@ -173,11 +175,17 @@ class JobService:
     def cancel(self, job_id: str) -> Job:
         return self._found(self._jobs.update(job_id, lambda j: j.cancel(self._clock.now())))
 
+    def archive(self, job_id: str) -> Job:
+        """Take a job that has ended out of the list; its files stay."""
+        return self._found(self._jobs.update(job_id, lambda j: j.archive(self._clock.now())))
+
+    def restore(self, job_id: str) -> Job:
+        return self._found(self._jobs.update(job_id, lambda j: j.restore()))
+
     def delete(self, job_id: str) -> None:
-        """Forget the job and its staged file. Transcripts and archived
-        originals stay on disk."""
+        """Delete the job for good: its record, its audio and its transcripts."""
         job = self._found(self._jobs.delete(job_id))
-        self._files.discard(job)
+        self._files.erase(job)
 
     def rename_speakers(self, job_id: str, names: dict[str, str]) -> Job:
         self._found(self._jobs.update(job_id, lambda j: j.rename_speakers(names)))

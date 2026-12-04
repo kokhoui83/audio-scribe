@@ -107,6 +107,8 @@ class Job:
     # False while a recording is still going on: more audio will arrive.
     audio_complete: bool = True
     audio_at: datetime | None = None  # when audio last arrived
+    # Set while the job is in the archive: out of the list, with its files kept.
+    archived_at: datetime | None = None
     # Only loaded when asked for; None in listings.
     transcript: Transcript | None = None
     # What has been transcribed of a recording so far. Loaded like the
@@ -288,6 +290,8 @@ class Job:
 
     def retry(self, now: datetime) -> None:
         self._require(JobStatus.FAILED, JobStatus.CANCELLED, JobStatus.DONE, action="retry")
+        if self.archived_at is not None:
+            raise InvalidTransition("cannot run an archived job again; put it back first")
         self.attempts = 0
         self.error = None
         self.finished_at = None
@@ -295,6 +299,15 @@ class Job:
             # Whatever was recorded is the recording; transcribe it afresh.
             self.audio_complete, self.draft = True, Draft()
         self._requeue(now)
+
+    def archive(self, now: datetime) -> None:
+        """Take a job that has ended out of the list. Nothing is deleted."""
+        self._require(JobStatus.DONE, JobStatus.FAILED, JobStatus.CANCELLED, action="archive")
+        if self.archived_at is None:
+            self.archived_at = now
+
+    def restore(self) -> None:
+        self.archived_at = None
 
     def relocate(self, stored_path: str) -> None:
         """The original file was moved (archived, or set aside as failed)."""

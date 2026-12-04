@@ -10,6 +10,7 @@ from scribe.domain.transcript import Word
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 POLICY = RetryPolicy(max_attempts=3, backoff_seconds=30)
+COMPLETION = dict(outputs=[], stored_path="x", duration_s=1, language="en", num_speakers=0)
 
 
 def new_job(**overrides) -> Job:
@@ -171,6 +172,35 @@ class TestOperatorActions:
         job.fail("w1", T0, "x", retryable=False, policy=POLICY)
         with pytest.raises(InvalidTransition):
             job.cancel(T0)
+
+    @pytest.mark.parametrize("end", ["done", "failed", "cancelled"])
+    def test_a_job_that_has_ended_can_be_archived_and_put_back(self, end):
+        job = started_job()
+        {
+            "done": lambda: job.complete("w1", T0, **COMPLETION),
+            "failed": lambda: job.fail("w1", T0, "x", retryable=False, policy=POLICY),
+            "cancelled": lambda: job.cancel(T0),
+        }[end]()
+        job.archive(T0)
+        assert job.archived_at == T0
+        job.restore()
+        assert job.archived_at is None
+
+    @pytest.mark.parametrize("make", [new_job, started_job])
+    def test_a_job_that_is_waiting_or_running_cannot_be_archived(self, make):
+        job = make()
+        with pytest.raises(InvalidTransition, match="archive a job that is"):
+            job.archive(T0)
+
+    def test_an_archived_job_cannot_be_run_again_until_it_is_put_back(self):
+        job = started_job()
+        job.cancel(T0)
+        job.archive(T0)
+        with pytest.raises(InvalidTransition, match="archived"):
+            job.retry(T0)
+        job.restore()
+        job.retry(T0)
+        assert job.status is JobStatus.QUEUED
 
     def test_retrying_resets_attempts_and_requeues(self):
         job = started_job()

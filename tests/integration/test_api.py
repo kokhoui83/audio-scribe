@@ -212,6 +212,29 @@ class TestActions:
         assert api.http.delete(url).status_code == 204
         assert api.http.get(url).status_code == 404
 
+    def test_archive_restore_and_delete_for_good(self, api):
+        job = api.finished()
+        url = f"/api/jobs/{job['id']}"
+        assert api.http.post(url + "/archive").json()["archived_at"] is not None
+        assert api.http.get("/api/jobs").json()["jobs"] == []
+        assert [j["id"] for j in api.http.get("/api/jobs?archived=true").json()["jobs"]] == [job["id"]]
+        assert api.http.post(url + "/retry").status_code == 409
+        assert api.http.post(url + "/restore").json()["archived_at"] is None
+        assert api.http.get("/api/jobs?archived=true").json()["jobs"] == []
+        api.http.post(url + "/archive")
+        assert api.http.delete(url).status_code == 204
+        assert not api.files.local_path(job["stored_path"]).exists()
+        assert not api.files.local_path(job["outputs"][0]).exists()
+
+    def test_a_job_that_is_waiting_cannot_be_archived(self, api):
+        job = api.upload()
+        response = api.http.post(f"/api/jobs/{job['id']}/archive")
+        assert response.status_code == 409 and "queued" in response.json()["detail"]
+
+    def test_archiving_or_restoring_an_unknown_job_is_404(self, api):
+        assert api.http.post(MISSING + "/archive").status_code == 404
+        assert api.http.post(MISSING + "/restore").status_code == 404
+
     def test_a_failed_job_shows_its_error(self, api):
         job = api.finished(content=NOT_AUDIO.encode())
         assert job["status"] == "failed" and "does not contain audio" in job["error"]

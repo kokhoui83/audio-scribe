@@ -42,7 +42,6 @@ class Ui:
     page: object
     opened: list[str] = field(default_factory=list)  # the pop-ups the page opened, as "type: message"
     errors: list[str] = field(default_factory=list)  # script errors the page raised
-    answer: str = "no"  # what to say to a confirmation
 
 
 @pytest.hookimpl(wrapper=True)
@@ -109,7 +108,7 @@ def ui(browser, server, request) -> Ui:
 
     def on_dialog(dialog):
         ui.opened.append(f"{dialog.type}: {dialog.message}")
-        dialog.accept() if ui.answer == "yes" else dialog.dismiss()
+        dialog.dismiss()
 
     page.on("dialog", on_dialog)
     page.on("pageerror", lambda error: ui.errors.append(str(error)))

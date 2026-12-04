@@ -8,6 +8,7 @@ import { PERIODS, audioLength, matchesFilter, periodOf } from "./periods.js";
 const FETCH_LIMIT = 500;  // the most the server gives; the older tabs need what the newest ones do not show
 
 let jobs = [];
+let archive = [];      // jobs that were archived, of any age
 let now = new Date();
 let chosen = null;     // the tab the user opened; until then the newest one that holds jobs is shown
 let filter = "all";
@@ -35,7 +36,11 @@ function selectedPeriod(byPeriod) {
   return (PERIODS.find((period) => byPeriod[period.id].length) || PERIODS[0]).id;
 }
 
+const ARCHIVE = "archive";
+const MB = 1048576;
+
 function emptyMessage(period) {
+  if (period === ARCHIVE) return "The archive is empty.";
   if (!jobs.length) return "No jobs yet.";
   const label = PERIODS.find((each) => each.id === period).label.toLowerCase();
   return filter === "all" ? `Nothing from ${label}.` : `Nothing from ${label} matches this filter.`;
@@ -45,8 +50,10 @@ function render() {
   const byPeriod = Object.fromEntries(PERIODS.map((period) => [period.id, []]));
   for (const job of jobs) byPeriod[periodOf(job.created_at, now)].push(job);
   const period = selectedPeriod(byPeriod);
-  const inTab = byPeriod[period];
+  const inArchive = period === ARCHIVE;
+  const inTab = inArchive ? archive : byPeriod[period];
   const shown = inTab.filter((job) => matchesFilter(job, filter));
+  byPeriod[ARCHIVE] = archive;
 
   for (const tab of tabs()) {
     const mine = byPeriod[tab.dataset.period];
@@ -61,20 +68,28 @@ function render() {
     setText(chip.querySelector(".count"), String(inTab.filter((job) => matchesFilter(job, chip.dataset.chip)).length));
     chip.setAttribute("aria-pressed", String(chip.dataset.chip === filter));
   }
+  $("chips").hidden = inArchive;  // the filters are about jobs that are still in play
 
-  const meta = PERIODS.find((each) => each.id === period);
   $("drawer").setAttribute("aria-labelledby", `tab-${period}`);
-  setText($("range"), `${meta.label} — ${meta.hint}`);
-  const done = shown.filter((job) => job.status === "done");
-  setText($("library-total"),
-          `${plural(done.length, "transcript")} · ${audioLength(done.reduce((sum, job) => sum + (job.duration_s || 0), 0))} of audio`);
+  if (inArchive) {
+    setText($("range"), "Archived tapes are out of the way, but nothing is erased. Delete permanently removes the audio and the transcripts from the disk.");
+    const size = (shown.reduce((sum, job) => sum + job.size_bytes, 0) / MB).toFixed(1);
+    setText($("library-total"), `${plural(shown.length, "tape")} · ${size} MB on disk`);
+  } else {
+    const meta = PERIODS.find((each) => each.id === period);
+    setText($("range"), `${meta.label} — ${meta.hint}`);
+    const done = shown.filter((job) => job.status === "done");
+    setText($("library-total"),
+            `${plural(done.length, "transcript")} · ${audioLength(done.reduce((sum, job) => sum + (job.duration_s || 0), 0))} of audio`);
+  }
   setText($("empty"), emptyMessage(period));
   $("empty").hidden = shown.length > 0;
-  syncJobRows(shown);
+  syncJobRows(shown, inArchive);
 }
 
-export function showLibrary(list, at = new Date()) {
+export function showLibrary(list, at = new Date(), archived = []) {
   jobs = list;
+  archive = archived;
   now = at;
   render();
 }
@@ -109,8 +124,11 @@ export function initLibrary() {
 }
 
 export async function refreshJobs() {
-  let list;
+  let list, archived;
   // Not reaching the server is reported by the health check; the page keeps what it shows.
-  try { list = (await (await api(`/api/jobs?limit=${FETCH_LIMIT}`)).json()).jobs; } catch (_) { return; }
-  showLibrary(list);
+  try {
+    [list, archived] = await Promise.all([`/api/jobs?limit=${FETCH_LIMIT}`, `/api/jobs?archived=true&limit=${FETCH_LIMIT}`]
+      .map(async (path) => (await (await api(path)).json()).jobs));
+  } catch (_) { return; }
+  showLibrary(list, new Date(), archived);
 }

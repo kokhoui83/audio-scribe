@@ -64,6 +64,7 @@ def job_view(job: Job, queue_position: int | None = None) -> dict[str, Any]:
         "created_at": job.created_at,
         "started_at": job.started_at,
         "finished_at": job.finished_at,
+        "archived_at": job.archived_at,
         "recording": job.is_live,
         "queue_position": queue_position,
     }
@@ -164,9 +165,11 @@ def create_app(service: JobService) -> FastAPI:
         status: JobStatus | None = None,
         limit: Annotated[int, Query(ge=1, le=500)] = 100,
         offset: Annotated[int, Query(ge=0)] = 0,
+        archived: bool = False,
     ):
         positions = service.queue_positions()
-        return {"jobs": [job_view(j, positions.get(j.id)) for j in service.list(status, limit, offset)]}
+        jobs = service.list(status, limit, offset, archived)
+        return {"jobs": [job_view(j, positions.get(j.id)) for j in jobs]}
 
     @app.post("/api/jobs", status_code=201)
     def upload(
@@ -231,6 +234,14 @@ def create_app(service: JobService) -> FastAPI:
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel(job_id: str):
         return view(service.cancel(job_id))
+
+    @app.post("/api/jobs/{job_id}/archive")
+    def archive(job_id: str):
+        return view(service.archive(job_id))
+
+    @app.post("/api/jobs/{job_id}/restore")
+    def restore(job_id: str):
+        return view(service.restore(job_id))
 
     @app.delete("/api/jobs/{job_id}", status_code=204)
     def delete(job_id: str):

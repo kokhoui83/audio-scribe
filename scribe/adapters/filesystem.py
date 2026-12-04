@@ -162,7 +162,27 @@ class LocalFileStore:
     def discard(self, job: Job) -> None:
         shutil.rmtree(self.work / job.id, ignore_errors=True)
 
+    def erase(self, job: Job) -> None:
+        for stored in [job.stored_path, *job.outputs]:
+            path = (self._root / stored).resolve()
+            # A stored path never leads out of the data folder; if it did, it would not be ours to remove.
+            if not path.is_relative_to(self._root.resolve()):
+                continue
+            path.unlink(missing_ok=True)
+            self._error_note(path).unlink(missing_ok=True)
+            self._prune(path.parent)
+        self.discard(job)
+
     # ------------------------------------------------------------ helpers
+
+    def _prune(self, folder: Path) -> None:
+        """Remove folders that the erased files left empty, up to (not including) the main folders."""
+        for kept in (self.output, self.archive, self.failed):
+            if kept in folder.parents:
+                while folder != kept and not any(folder.iterdir()):
+                    folder.rmdir()
+                    folder = folder.parent
+                return
 
     @staticmethod
     def _error_note(path: Path) -> Path:

@@ -25,7 +25,7 @@ describe("the tabs and filters of the job list", () => {
     it("has one tab for each period, as a tab list", () => {
       assert.equal(document.getElementById("tabs").getAttribute("role"), "tablist");
       assert.deepEqual([...document.querySelectorAll("#tabs [role=tab]")].map((t) => t.dataset.period),
-                       ["today", "yesterday", "lastweek", "lastmonth", "older"]);
+                       ["today", "yesterday", "lastweek", "lastmonth", "older", "archive"]);
     });
 
     it("counts the jobs of each period", () => {
@@ -80,11 +80,11 @@ describe("the tabs and filters of the job list", () => {
       assert.equal(tab("yesterday").getAttribute("aria-selected"), "true");
       assert.equal(document.activeElement, tab("yesterday"));
       press("End");
-      assert.equal(tab("older").getAttribute("aria-selected"), "true");
+      assert.equal(tab("archive").getAttribute("aria-selected"), "true");
       press("ArrowRight");
       assert.equal(tab("today").getAttribute("aria-selected"), "true");
       press("ArrowLeft");
-      assert.equal(tab("older").getAttribute("aria-selected"), "true");
+      assert.equal(tab("archive").getAttribute("aria-selected"), "true");
       press("Home");
       assert.equal(tab("today").getAttribute("aria-selected"), "true");
     });
@@ -105,6 +105,55 @@ describe("the tabs and filters of the job list", () => {
       show(made("a", 2));
       assert.match(text("range"), /Last week/);
       assert.match(text("range"), /2 to 7 days ago/);
+    });
+  });
+
+  describe("the archive tab", () => {
+    const archived = (id, days = 0, fields = {}) => made(id, days, { archived_at: at(0), size_bytes: 1048576 * 3, ...fields });
+    const show = (jobs, ...archive) => showLibrary(jobs, NOW, archive);
+
+    it("counts every archived job, whatever its age, and is never the tab shown by itself", () => {
+      show([made("a", 0)], archived("x", 0), archived("y", 90));
+      assert.equal(count(tab("archive")), "2");
+      assert.equal(tab("archive").getAttribute("aria-selected"), "false");
+      assert.deepEqual(order(), ["a"]);
+    });
+
+    it("lists the archived jobs together, with the size they take on disk", () => {
+      show([made("a", 0)], archived("x", 0), archived("y", 90));
+      tab("archive").click();
+      assert.deepEqual(order(), ["x", "y"]);
+      assert.equal(tab("archive").getAttribute("aria-selected"), "true");
+      assert.equal(text("library-total"), "2 tapes · 6.0 MB on disk");
+      assert.equal(document.getElementById("drawer").getAttribute("aria-labelledby"), "tab-archive");
+    });
+
+    it("hides the filters, which are about the list of the other tabs, and says what the archive is", () => {
+      show([made("a", 0)], archived("x"));
+      tab("archive").click();
+      assert.equal(document.getElementById("chips").hidden, true);
+      assert.match(text("range"), /nothing is erased/i);
+      tab("today").click();
+      assert.equal(document.getElementById("chips").hidden, false);
+    });
+
+    it("says when it is empty", () => {
+      show([made("a", 0)]);
+      tab("archive").click();
+      assert.equal(text("empty"), "The archive is empty.");
+      assert.equal(count(tab("archive")), "0");
+    });
+
+    it("is not about the jobs of the other tabs, which do not show an archived job", () => {
+      show([made("a", 0)], archived("x"));
+      assert.equal(count(tab("today")), "1");
+    });
+
+    it("asks the server for archived jobs as well when it refreshes", async () => {
+      const requests = serve({ "/api/jobs": { jobs: [made("a", 0)] }, "/api/jobs?archived=true": { jobs: [archived("x")] } });
+      await refreshJobs();
+      assert.equal(requests.length, 2);
+      assert.equal(count(tab("archive")), "1");
     });
   });
 
@@ -176,13 +225,13 @@ describe("the tabs and filters of the job list", () => {
 
   describe("fetching", () => {
     it("shows what the server lists", async () => {
-      serve({ "/api/jobs": { jobs: [made("a", 0)] } });
+      serve({ "/api/jobs": { jobs: [made("a", 0)] }, "/api/jobs?archived=true": { jobs: [] } });
       await refreshJobs();
       assert.deepEqual(order(), ["a"]);
     });
 
     it("asks for as many jobs as the server gives, because the older tabs need them", async () => {
-      const requests = serve({ "/api/jobs": { jobs: [] } });
+      const requests = serve({ "/api/jobs": { jobs: [] }, "/api/jobs?archived=true": { jobs: [] } });
       await refreshJobs();
       assert.ok(requests.includes("GET /api/jobs"));
     });

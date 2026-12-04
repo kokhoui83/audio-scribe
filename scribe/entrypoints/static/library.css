@@ -14,6 +14,7 @@
                    background: linear-gradient(var(--tab), #1d1a16); box-shadow: inset 0 1px 0 #ffffff1c; }
 .tabs [role=tab]:hover { color: var(--deck-text); border-color: #000; }
 .tabs [role=tab].vacant { opacity: .7; }
+.tabs .archive-tab { margin-left: auto; }
 .tabs [role=tab][aria-selected=true] { z-index: 1; opacity: 1; padding-top: 11px; color: var(--tab-ink);
                                        background: linear-gradient(#f0e7cf, var(--tab-selected)); box-shadow: inset 0 1px 0 #fff9, 0 -2px 5px #0006; }
 .count { min-width: 20px; padding: 0 6px; border-radius: 999px; text-align: center; background: var(--deck-strip); color: var(--deck-muted); font: 700 11px system-ui; letter-spacing: 0; }
@@ -24,6 +25,7 @@
 .drawer { padding: 14px 12px; border: 1px solid #000; border-top: 3px solid var(--tab-selected); border-radius: 0 0 10px 10px;
           background: #1c1814; box-shadow: inset 0 2px 10px #000a; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.filters[hidden] { display: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .filter { padding: 4px 12px; border: 1px solid #4a443c; border-radius: 999px; background: var(--deck-strip); color: var(--deck-text);
           font: 600 12px system-ui; letter-spacing: .04em; }
@@ -95,7 +97,8 @@
                            background: linear-gradient(#4a443c, #2a2622); box-shadow: 0 2px 0 #0a0908, inset 0 1px 0 #fff2; font: 600 13px system-ui; }
 .library .actions button:hover { border-color: var(--deck-muted); }
 .library .actions button.primary { color: var(--tape-ink); background: linear-gradient(#e8e0cc, #b9ad90); box-shadow: 0 2px 0 #6b5f45, inset 0 1px 0 #fff8; }
-.library .actions button[data-action=delete] { display: flex; align-items: center; justify-content: center; }
+.library .actions button[data-action=delete], .library .actions button[data-action=archive] { display: flex; align-items: center; justify-content: center; }
+.library .actions button[data-action=delete] { color: var(--deck-danger-text); }
 .library .actions button[data-action=delete]:hover { color: var(--deck-key-text); background: linear-gradient(#bd2c24, var(--deck-key)); }
 
 @media (prefers-reduced-motion: reduce) { .hub, .lamp, .sig .led { animation: none !important; } }
@@ -105,3 +108,12 @@
   .library td.info, .library td.actions { width: 100%; }
   .library td.actions { grid-template-columns: 1fr 1fr 44px; }
 }
+
+/* ---- the question before a job is deleted for good ---- */
+dialog.confirm { width: min(440px, 92vw); padding: 22px; background: var(--tab-selected); color: var(--tab-ink); border: 1px solid #000; }
+dialog.confirm h2 { margin: 0 0 8px; font-size: 17px; overflow-wrap: anywhere; }
+dialog.confirm p { margin: 0 0 8px; }
+dialog.confirm ul { margin: 0 0 12px 18px; padding: 0; overflow-wrap: anywhere; }
+.confirm-keys { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+.confirm-keys button { padding: 8px 16px; border: 1px solid #8a7d5c; border-radius: 6px; background: #fff8; color: var(--tab-ink); font-weight: 600; }
+.confirm-keys button.danger { border-color: #000; background: var(--deck-key); color: var(--deck-key-text); font-weight: 700; }

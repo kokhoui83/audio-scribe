@@ -36,22 +36,38 @@ Feature: The web page in a browser
     When the user presses "Retry" for "memo.mp3"
     Then "memo.mp3" is listed as "queued"
 
-  @FR-40
-  Scenario: A job is only deleted after the user has agreed
-    Given "memo.mp3" has been uploaded
-    When the user presses "Delete" for "memo.mp3" and says no
-    Then "memo.mp3" is listed as "queued"
-    When the user presses "Delete" for "memo.mp3" and says yes
+  @FR-65
+  Scenario: A finished job is archived without being asked, and put back
+    Given "memo.mp3" has been uploaded and transcribed
+    When the user presses "Archive" for "memo.mp3"
     Then "memo.mp3" is no longer listed
+    When the user opens the "Archive" tab
+    Then "memo.mp3" is listed as "done"
+    When the user presses "Restore" for "memo.mp3"
+    Then "memo.mp3" is no longer listed
+    When the user opens the "Older" tab
+    Then "memo.mp3" is listed as "done"
 
-  @FR-43
-  Scenario: A refresh does not take the keyboard focus away
-    Given "first.mp3" has been uploaded
-    And "second.mp3" has been uploaded
-    And the keyboard focus is on "Delete" for "first.mp3"
-    When the worker processes the queue
-    Then "second.mp3" is listed as "done"
-    And the keyboard focus is on "Delete" for "first.mp3"
+  @FR-65
+  Scenario: A job that is waiting cannot be archived from the page
+    Given "memo.mp3" has been uploaded
+    Then "Archive" is not offered for "memo.mp3"
+
+  @FR-66
+  Scenario: An archived job is only deleted for good after the user has agreed
+    Given "memo.mp3" has been uploaded and transcribed
+    And "memo.mp3" has been archived
+    When the user asks to delete "memo.mp3" permanently
+    Then the question says "memo.mp3"
+    And the question says "memo.md"
+    And the question says "cannot be undone"
+    When the user answers "Cancel"
+    Then "memo.mp3" is listed as "done"
+    And the audio and the transcripts of "memo.mp3" are still there
+    When the user asks to delete "memo.mp3" permanently
+    And the user answers "Delete permanently"
+    Then "memo.mp3" is no longer listed
+    And the audio and the transcripts of "memo.mp3" are gone
 
   @FR-44
   Scenario: A problem is shown on the page and can be dismissed

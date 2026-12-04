@@ -94,7 +94,7 @@ curl -X POST localhost:8090/api/recordings/$id/finish
 | Method | Path | Purpose | Errors |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | Database, job counts, workers | `503` database down |
-| `GET` | `/api/jobs?status=&limit=&offset=` | List, newest first (`limit` up to 500) | |
+| `GET` | `/api/jobs?status=&limit=&offset=&archived=` | List, newest first (`limit` up to 500). Archived jobs are left out unless `archived=true`, which lists only them | |
 | `POST` | `/api/jobs` | Upload | `400` empty file / bad option |
 | `GET` | `/api/jobs/{id}` | One job | `404` |
 | `GET` | `/api/jobs/{id}/transcript?format=&download=` | Transcript | `409` not done, `400` bad format |
@@ -105,7 +105,14 @@ curl -X POST localhost:8090/api/recordings/$id/finish
 | `PUT` | `/api/jobs/{id}/speakers` | Name speakers: `{"names": {"Speaker 1": "Anna"}}` | `404` |
 | `POST` | `/api/jobs/{id}/retry` | Run a failed, cancelled or finished job again | `409` in flight / original gone |
 | `POST` | `/api/jobs/{id}/cancel` | Cancel a queued or running job | `409` already finished |
-| `DELETE` | `/api/jobs/{id}` | Forget the job (files in `output/` and `archive/` stay) | `404` |
+| `POST` | `/api/jobs/{id}/archive` | Take a done, failed or cancelled job out of the list (sets `archived_at`; nothing is deleted) | `409` still queued or running, `404` |
+| `POST` | `/api/jobs/{id}/restore` | Put an archived job back | `404` |
+| `DELETE` | `/api/jobs/{id}` | Delete the job **for good**: its record, its audio (wherever it is) and its transcripts. This cannot be undone | `404` |
+
+A job's `archived_at` is `null` until it is archived. Archived jobs are not
+counted by `/api/health`, and an archived job cannot be retried (`409`) until it
+has been restored. The archive of jobs is not the folder `data/archive/`: that
+holds the originals of every transcribed file, archived job or not.
 
 ## Example: wait for a result in a script
 

@@ -1,6 +1,7 @@
 // The rows of the job list: a tape for every job, what is going on beside it, and the buttons.
 
 import { $, api, clock, el } from "./dom.js";
+import { askToErase } from "./erase.js";
 import { whenLabel } from "./periods.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
@@ -104,16 +105,20 @@ function infoCell(job) {
 const BIN = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" `
   + `stroke-width="1.5" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5"/></svg>`;
 
-// Three places, always the same: View, then the main action, then Delete. A place may be empty, but a
-// button never moves from one row to the next.
-function actionsCell(job) {
+const BOX = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" `
+  + `stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="12" height="3" rx=".6"/><path d="M3 6v6.5h10V6M6.5 9h3"/></svg>`;
+
+// Three places, always the same: View, then the main action, then the last one (Archive in the library,
+// Delete in the archive). A place may be empty, but a button never moves from one row to the next.
+function actionsCell(job, inArchive) {
   const slots = [el("div", { className: "place" }), el("div", { className: "place" }), el("div", { className: "place" })];
   // `action` identifies the button across refreshes, so that focus can be given back to it.
   const act = (slot, action, label, run, options = {}) => {
-    const button = el("button", { className: options.primary ? "primary" : "", title: options.icon ? label : "" }, options.icon ? "" : label);
+    const classes = [options.primary && "primary", options.danger && "danger"].filter(Boolean).join(" ");
+    const button = el("button", { className: classes, title: options.icon ? options.title || label : "" }, options.icon ? "" : label);
     if (options.icon) button.innerHTML = options.icon;
     button.dataset.action = action;
-    button.setAttribute("aria-label", `${label} ${job.filename}`);
+    button.setAttribute("aria-label", options.name || `${label} ${job.filename}`);
     button.onclick = async () => {
       try { await run(); } catch (error) { showProblem(`${label} ${job.filename}: ${error.message}`); }
       refresh();
@@ -122,18 +127,24 @@ function actionsCell(job) {
   };
   const url = `/api/jobs/${job.id}`;
   if (job.status === "done") act(0, "view", "View", () => openViewer(job), { primary: true });
+  if (inArchive) {
+    act(1, "restore", "Restore", () => api(`${url}/restore`, { method: "POST" }));
+    act(2, "delete", "Delete", async () => {
+      if (await askToErase(job)) await api(url, { method: "DELETE" });
+    }, { icon: BIN, title: "Delete permanently", danger: true, name: `Delete ${job.filename} permanently` });
+    return el("td", { role: "cell", className: "actions" }, ...slots);
+  }
   if (["queued", "processing"].includes(job.status)) act(1, "cancel", "Cancel", () => api(`${url}/cancel`, { method: "POST" }));
   if (["failed", "cancelled", "done"].includes(job.status)) {
     act(1, "retry", job.status === "done" ? "Re-run" : "Retry", () => api(`${url}/retry`, { method: "POST" }));
+    // Nothing is erased, so there is nothing to ask: the job can be put back from the archive.
+    act(2, "archive", "Archive", () => api(`${url}/archive`, { method: "POST" }), { icon: BOX });
   }
-  act(2, "delete", "Delete", async () => {
-    if (confirm(`Remove "${job.filename}" from the list? Transcript files on disk are kept.`)) await api(url, { method: "DELETE" });
-  }, { icon: BIN });
   return el("td", { role: "cell", className: "actions" }, ...slots);
 }
 
-function jobRow(job) {
-  const row = el("tr", { role: "row" }, tapeCell(job), infoCell(job), actionsCell(job));
+function jobRow(job, inArchive) {
+  const row = el("tr", { role: "row" }, tapeCell(job), infoCell(job), actionsCell(job, inArchive));
   row.dataset.jobId = job.id;
   return row;
 }
@@ -157,14 +168,14 @@ function restoreFocus(tbody, focus) {
   (buttons.find((button) => button.dataset.action === focus.action) || buttons[0])?.focus();
 }
 
-export function syncJobRows(jobs) {
+export function syncJobRows(jobs, inArchive = false) {
   const tbody = $("jobs");
   const focus = focusedAction(tbody);
   const wanted = jobs.map((job) => {
-    const signature = JSON.stringify(job);
+    const signature = JSON.stringify([job, inArchive]);
     let shown = shownRows.get(job.id);
     if (!shown || shown.signature !== signature) {
-      const row = jobRow(job);
+      const row = jobRow(job, inArchive);
       if (shown) shown.row.replaceWith(row);
       shown = { row, signature };
       shownRows.set(job.id, shown);

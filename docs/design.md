@@ -270,8 +270,23 @@ announces whatever is put into it.
 **Problems** are shown in a region with `role="alert"` and stay until the user
 dismisses them; one raised inside the transcript dialog is shown inside it,
 since a modal dialog makes the rest of the page inert. The only dialog the page
-opens is the confirmation before a job is deleted. A server that cannot be
+opens besides the transcript is the question before a job is deleted for good (`erase.js`). A server that cannot be
 reached is a banner of its own, separate from a database that cannot be.
+
+**The archive of jobs.** A job that has ended (done, failed or cancelled) can
+be archived: `Job.archive` sets `archived_at`, and nothing else changes, so its
+audio and transcripts stay where they are. The repository lists archived jobs
+only when asked (`archived=True`) and then only those, and `counts()` leaves
+them out, so the list, the health report and the queue never see them. The
+page shows them under the *Archive* tab, without the filters, with the size
+they take on disk; a job can be restored there or deleted for good.
+Deleting for good (`JobService.delete`) removes the record and then asks the
+`FileStore` to `erase` the job: the audio at its stored path (in `archive/`,
+`failed/` or staging), the failure note, every transcript in `job.outputs` and
+the folders that this leaves empty. Only paths inside the data folder are
+touched. This is separate from `data/archive/`, which keeps the originals of
+all transcribed files. A queued or running job cannot be archived; it is
+cancelled first, so that a worker never loses its file.
 
 **The deck.** While recording, `meters.js` reads the level of every input once
 per animation frame (an `AnalyserNode` on the stream that is recorded; for a
@@ -328,7 +343,7 @@ an upgraded system is not hidden behind a cached script.
 | Contract | `tests/contract` | In-memory and PostgreSQL repositories behave identically | PostgreSQL for one of the two runs |
 | Web page, served files | `tests/features/web_page.feature` | What can be read from the served markup, style sheet and script: roles and labels, colour contrast, that the mechanisms for refreshing in place and for pausing while hidden are there | nothing |
 | Web page, scripts | `tests/js`, started by `tests/integration/test_web_scripts.py` | What the scripts do to the page's real markup in jsdom: rows kept or replaced, keyboard focus, one refresh at a time, banners and problems, the call to the server. The strips of the deck and the rules for sound, with a hand-turned clock and fake levels. Not the recorder or the source picker, which need a real browser | node and jsdom (the `test` image has them) |
-| End to end | `tests/features/e2e`, steps in `tests/e2e`, run by `./e2e.sh` | The main journeys of the web page in Chromium: upload, transcript, speaker names, cancel, delete, keyboard focus across refreshes, problems, an unreachable server, recording with the default microphone and that its strip hears sound | the `e2e` image (a browser); the real API in a thread, fake models, a fake microphone |
+| End to end | `tests/features/e2e`, steps in `tests/e2e`, run by `./e2e.sh` | The main journeys of the web page in Chromium: upload, transcript, speaker names, cancel, archive and delete for good, keyboard focus across refreshes, problems, an unreachable server, recording with the default microphone and that its strip hears sound | the `e2e` image (a browser); the real API in a thread, fake models, a fake microphone |
 | Integration | `tests/integration` | HTTP API, file-store safety, ffmpeg decoding of real files, the command-line contract with whisper.cpp (against a stand-in program) | ffmpeg |
 
 The speech models are never loaded in tests; they sit behind ports and are

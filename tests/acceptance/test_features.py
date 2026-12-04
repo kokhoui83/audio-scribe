@@ -347,6 +347,17 @@ def _(world, name):
     world.service.delete(world.job(name).id)
 
 
+@given(parsers.parse('the job for "{name}" is archived'))
+@when(parsers.parse('the job for "{name}" is archived'))
+def _(world, name):
+    world.attempt(lambda: world.service.archive(world.job(name).id))
+
+
+@when(parsers.parse('the job for "{name}" is restored'))
+def _(world, name):
+    world.service.restore(world.job(name).id)
+
+
 # ------------------------------------------------------------------ outcomes
 
 
@@ -460,9 +471,30 @@ def _(world):
     assert isinstance(world.refusal, OriginalMissing)
 
 
-@then("the request is refused because the job is done")
-def _(world):
+@then(parsers.re("the request is refused because the job is (?P<state>done|queued|archived)"))
+def _(world, state):
     assert isinstance(world.refusal, InvalidTransition)
+    assert state in str(world.refusal)
+
+
+@then("the list of jobs is empty")
+def _(world):
+    assert world.service.list() == []
+
+
+@then(parsers.parse('the list of jobs holds "{name}"'))
+def _(world, name):
+    assert [job.filename for job in world.service.list()] == [name]
+
+
+@then("the archive is empty")
+def _(world):
+    assert world.service.list(archived=True) == []
+
+
+@then(parsers.parse('the archive holds the job for "{name}"'))
+def _(world, name):
+    assert [job.filename for job in world.service.list(archived=True)] == [name]
 
 
 @then(parsers.parse('the worker reports the error "{message}"'))

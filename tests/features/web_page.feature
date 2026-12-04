@@ -60,8 +60,12 @@ Feature: The web page
 
   @FR-61
   Scenario: The job list has a tab for each period
-    Then the job list has tabs for today, yesterday, last week, last month and older
+    Then the job list has tabs for today, yesterday, last week, last month, older and the archive
     And the tabs hold a panel that they label
+
+  @FR-66
+  Scenario: A job is only deleted for good after a question that can be answered no
+    Then the page holds a dialog that asks before a job is deleted for good
 
   @FR-61
   Scenario: The jobs of a tab can be narrowed by state

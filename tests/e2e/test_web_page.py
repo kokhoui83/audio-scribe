@@ -109,16 +109,49 @@ def _(ui, label, name):
     _button(ui, label, name).click()
 
 
-@when(parsers.re(r'the user presses "(?P<label>.+)" for "(?P<name>.+)" and says (?P<answer>yes|no)'))
-def _(ui, label, name, answer):
-    ui.answer = answer
-    _button(ui, label, name).click()
-
-
 @given(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
 def _(ui, label, name):
     _button(ui, label, name).focus()
     expect(_button(ui, label, name)).to_be_focused()
+
+
+@given(parsers.parse('"{name}" has been archived'))
+def _(ui, name):
+    _button(ui, "Archive", name).click()
+    expect(_row(ui, name)).to_have_count(0)
+    ui.page.get_by_role("tab", name=re.compile("^Archive")).click()
+    expect(_row(ui, name)).to_be_visible()
+
+
+@then(parsers.parse('"{label}" is not offered for "{name}"'))
+def _(ui, label, name):
+    expect(ui.page.get_by_role("button", name=f"{label} {name}", exact=True)).to_have_count(0)
+
+
+@when(parsers.parse('the user asks to delete "{name}" permanently'))
+def _(ui, name):
+    ui.page.get_by_role("button", name=f"Delete {name} permanently", exact=True).click()
+
+
+@then(parsers.parse('the question says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("dialog#erase[open]")).to_contain_text(text)
+
+
+@when(parsers.parse('the user answers "{answer}"'))
+def _(ui, answer):
+    ui.page.locator("dialog#erase[open]").get_by_role("button", name=answer, exact=True).click()
+    expect(ui.page.locator("dialog#erase[open]")).to_have_count(0)
+
+
+@then(parsers.parse('the audio and the transcripts of "{name}" are still there'))
+def _(world, name):
+    assert world.folder("archive") == [name] and world.folder("output") == [name.replace(".mp3", ".md")]
+
+
+@then(parsers.parse('the audio and the transcripts of "{name}" are gone'))
+def _(world, name):
+    assert world.folder("archive") == [] and world.folder("output") == []
 
 
 @when("the user dismisses the problem")

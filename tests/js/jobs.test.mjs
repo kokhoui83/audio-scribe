@@ -4,7 +4,7 @@ import { button, freshModule, job, openPage, order, rowOf, serve } from "./suppo
 
 describe("the table of jobs", () => {
   let refreshJobs;
-  const listed = (...list) => { serve({ "/api/jobs": { jobs: list } }); return refreshJobs(); };
+  const listed = (...list) => { serve({ "/api/jobs": { jobs: list }, "/api/jobs?archived=true": { jobs: [] } }); return refreshJobs(); };
 
   beforeEach(async () => {
     openPage();
@@ -65,7 +65,7 @@ describe("the table of jobs", () => {
   describe("keyboard focus", () => {
     it("stays on a button while another job changes", async () => {
       await listed(job("a", { status: "processing" }), job("b"));
-      button("b", "delete").focus();
+      button("b", "archive").focus();
       const focused = document.activeElement;
       await listed(job("a", { status: "processing", progress: 0.5 }), job("b"));
       assert.equal(document.activeElement, focused);
@@ -73,11 +73,11 @@ describe("the table of jobs", () => {
 
     it("returns to the same action when its own row is replaced", async () => {
       await listed(job("a"), job("b"));
-      button("b", "delete").focus();
+      button("b", "archive").focus();
       const old = document.activeElement;
       await listed(job("a"), job("b", { num_speakers: 3 }));
       assert.notEqual(document.activeElement, old);
-      assert.equal(document.activeElement, button("b", "delete"));
+      assert.equal(document.activeElement, button("b", "archive"));
     });
 
     it("goes to the first button of the row when the action no longer exists", async () => {
@@ -100,14 +100,14 @@ describe("the table of jobs", () => {
     it("are named after the file they act on", async () => {
       await listed(job("meeting", { filename: "meeting.mp3" }));
       const names = [...rowOf("meeting").querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
-      assert.deepEqual(names, ["View meeting.mp3", "Re-run meeting.mp3", "Delete meeting.mp3"]);
+      assert.deepEqual(names, ["View meeting.mp3", "Re-run meeting.mp3", "Archive meeting.mp3"]);
     });
 
     it("depend on the state of the job", async () => {
       await listed(job("q", { status: "queued" }), job("f", { status: "failed", error: "boom" }));
       const actions = (id) => [...rowOf(id).querySelectorAll("button")].map((b) => b.dataset.action);
-      assert.deepEqual(actions("q"), ["cancel", "delete"]);
-      assert.deepEqual(actions("f"), ["retry", "delete"]);
+      assert.deepEqual(actions("q"), ["cancel"]);
+      assert.deepEqual(actions("f"), ["retry", "archive"]);
     });
   });
 
@@ -230,18 +230,93 @@ describe("the table of jobs", () => {
     it("are always in the same three places, so that the buttons do not move from row to row", async () => {
       await listed(job("d", { status: "done" }), job("q", { status: "queued" }), job("f", { status: "failed", error: "x" }),
                    job("p", { status: "processing" }));
-      assert.deepEqual(slots("d"), ["view", "retry", "delete"]);
-      assert.deepEqual(slots("q"), [null, "cancel", "delete"]);
-      assert.deepEqual(slots("f"), [null, "retry", "delete"]);
-      assert.deepEqual(slots("p"), [null, "cancel", "delete"]);
+      assert.deepEqual(slots("d"), ["view", "retry", "archive"]);
+      assert.deepEqual(slots("q"), [null, "cancel", null]);
+      assert.deepEqual(slots("f"), [null, "retry", "archive"]);
+      assert.deepEqual(slots("p"), [null, "cancel", null]);
     });
 
-    it("show delete as an icon with the name of the file for its label", async () => {
+    it("show archive as an icon with the name of the file for its label", async () => {
       await listed(job("a", { filename: "meeting.mp3" }));
-      const bin = button("a", "delete");
-      assert.equal(bin.textContent.trim(), "");
-      assert.equal(bin.getAttribute("aria-label"), "Delete meeting.mp3");
-      assert.equal(bin.title, "Delete");
+      const box = button("a", "archive");
+      assert.equal(box.textContent.trim(), "");
+      assert.equal(box.getAttribute("aria-label"), "Archive meeting.mp3");
+      assert.equal(box.title, "Archive");
+    });
+
+    it("archive a job at once, without asking, because nothing is lost", async () => {
+      const requests = serve({ "/api/jobs": { jobs: [job("a")] }, "/api/jobs?archived=true": { jobs: [] }, "/api/jobs/a/archive": { body: {} } });
+      await refreshJobs();
+      globalThis.confirm = () => { throw new Error("must not ask"); };
+      button("a", "archive").click();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      assert.ok(requests.includes("POST /api/jobs/a/archive"), requests.join());
+    });
+  });
+
+  describe("in the archive", () => {
+    const slots = (id) => [...rowOf(id).querySelector(".actions").children].map((slot) => slot.querySelector("button")?.dataset.action ?? null);
+    const inArchive = async (...list) => {
+      const requests = serve({ "/api/jobs": { jobs: [] }, "/api/jobs?archived=true": { jobs: list },
+                               "/api/jobs/a/restore": { body: {} }, "/api/jobs/a": { status: 204 } });
+      await refreshJobs();
+      document.querySelector('#tabs [data-period="archive"]').click();
+      return requests;
+    };
+    const asked = () => document.getElementById("erase");
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+    it("every job has the same three places: view, restore and delete for good", async () => {
+      await inArchive(job("a", { archived_at: "2026-01-02T10:00:00Z" }), job("b", { status: "failed", archived_at: "2026-01-02T10:00:00Z" }));
+      assert.deepEqual(slots("a"), ["view", "restore", "delete"]);
+      assert.deepEqual(slots("b"), [null, "restore", "delete"]);
+    });
+
+    it("name the file in the labels of the buttons", async () => {
+      await inArchive(job("a", { filename: "meeting.mp3", archived_at: "2026-01-02T10:00:00Z" }));
+      assert.equal(button("a", "restore").getAttribute("aria-label"), "Restore meeting.mp3");
+      assert.equal(button("a", "delete").getAttribute("aria-label"), "Delete meeting.mp3 permanently");
+    });
+
+    it("put a job back with one press", async () => {
+      const requests = await inArchive(job("a", { archived_at: "2026-01-02T10:00:00Z" }));
+      button("a", "restore").click();
+      await wait();
+      assert.ok(requests.includes("POST /api/jobs/a/restore"), requests.join());
+    });
+
+    it("say what will be erased before deleting, and delete nothing when the user gives up", async () => {
+      const requests = await inArchive(job("a", { filename: "standup.mp3", size_bytes: 13002342, outputs: ["output/standup.md", "output/standup.txt"],
+                                                  archived_at: "2026-01-02T10:00:00Z" }));
+      button("a", "delete").click();
+      await wait();
+      assert.equal(asked().open, true);
+      assert.match(asked().textContent, /standup\.mp3/);
+      assert.match(asked().textContent, /12\.4 MB/);
+      assert.match(asked().textContent, /standup\.md, standup\.txt/);
+      assert.match(asked().textContent, /cannot be undone/);
+      document.getElementById("erase-cancel").click();
+      await wait();
+      assert.equal(asked().open, false);
+      assert.equal(requests.includes("DELETE /api/jobs/a"), false);
+    });
+
+    it("delete the job only after the user has agreed", async () => {
+      const requests = await inArchive(job("a", { archived_at: "2026-01-02T10:00:00Z" }));
+      button("a", "delete").click();
+      await wait();
+      assert.equal(requests.includes("DELETE /api/jobs/a"), false);
+      document.getElementById("erase-confirm").click();
+      await wait();
+      assert.ok(requests.includes("DELETE /api/jobs/a"), requests.join());
+      assert.equal(asked().open, false);
+    });
+
+    it("do not mention transcripts when a job has none", async () => {
+      await inArchive(job("a", { status: "failed", outputs: [], archived_at: "2026-01-02T10:00:00Z" }));
+      button("a", "delete").click();
+      await wait();
+      assert.doesNotMatch(asked().textContent, /transcript/);
     });
   });
 });

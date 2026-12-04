@@ -5,7 +5,7 @@
   --on-accent: #fff; --on-bad: #fff;
   /* the recording deck is dark in both themes, so these do not change with the theme */
   --deck-face: #4a4d51; --deck-panel: #16130f; --deck-strip: #0c0a08; --deck-text: #e9e0cf; --deck-muted: #9a917e;
-  --deck-plate-text: #d9d3c4; --deck-led: #ff4a3a; --deck-display: #0a0302; --deck-key: #a8231d; --deck-key-text: #fff4e6;
+  --deck-plate-text: #d9d3c4; --deck-led: #ff4a3a; --deck-display: #0a0302; --deck-key: #a8231d; --deck-key-text: #fff4e6; --deck-danger-text: #ff8f86;
   --deck-ok: #4cc38a; --deck-ok-bg: #143a28; --deck-warn: #f0b354; --deck-warn-bg: #3d2d0c;
   --deck-bad: #ff7b72; --deck-bad-bg: #4a1612; --deck-idle: #a39b88; --deck-idle-bg: #26231f;
   --deck-run: #8fb4ff; --deck-run-bg: #16264a; --deck-lamp: #ffcf6b;

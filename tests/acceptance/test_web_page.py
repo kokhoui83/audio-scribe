@@ -203,7 +203,7 @@ def _(served):
 # ------------------------------------------------------------ the job list
 
 
-@then("the job list has tabs for today, yesterday, last week, last month and older")
+@then("the job list has tabs for today, yesterday, last week, last month, older and the archive")
 def _(served):
     page = Page(served.html)
     assert page.by_id("tabs")["attrs"].get("role") == "tablist"
@@ -214,8 +214,19 @@ def _(served):
         "lastweek",
         "lastmonth",
         "older",
+        "archive",
     ]
     assert all(t["attrs"].get("id") and t["text"].strip() for t in tabs)
+
+
+@then("the page holds a dialog that asks before a job is deleted for good")
+def _(served):
+    page = Page(served.html)
+    dialog = page.by_id("erase")
+    assert dialog["tag"] == "dialog"
+    assert page.by_id(dialog["attrs"]["aria-labelledby"]) is not None
+    assert page.by_id("erase-cancel")["text"].strip() == "Cancel"
+    assert page.by_id("erase-confirm")["text"].strip() == "Delete permanently"
 
 
 @then("the tabs hold a panel that they label")
