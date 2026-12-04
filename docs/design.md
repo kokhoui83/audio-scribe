@@ -273,6 +273,8 @@ since a modal dialog makes the rest of the page inert. The only dialog the page
 opens besides the transcript is the question before a job is deleted for good (`erase.js`). A server that cannot be
 reached is a banner of its own, separate from a database that cannot be.
 
+**The icon.** `static/icon.svg` (a cream reel on the dark of the deck) is the icon of the tab and of bookmarks, named by a `<link rel="icon">` in `index.html`; it is a vector, so one file serves every size. Without it browsers ask for `/favicon.ico` and get a 404.
+
 **The archive of jobs.** A job that has ended (done, failed or cancelled) can
 be archived: `Job.archive` sets `archived_at`, and nothing else changes, so its
 audio and transcripts stay where they are. The repository lists archived jobs

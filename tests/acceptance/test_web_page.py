@@ -219,6 +219,15 @@ def _(served):
     assert all(t["attrs"].get("id") and t["text"].strip() for t in tabs)
 
 
+@then("the page names an icon that the server provides")
+def _(served, world):
+    icon = next(e for e in Page(served.html).all("link") if e["attrs"].get("rel") == "icon")
+    response = TestClient(create_app(world.service)).get(icon["attrs"]["href"])
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("image/svg+xml")
+    assert "<svg" in response.text
+
+
 @then("the page holds a dialog that asks before a job is deleted for good")
 def _(served):
     page = Page(served.html)

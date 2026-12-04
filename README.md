@@ -10,7 +10,11 @@ when. Runs entirely on your own machine with Docker Compose.
   audio track of mp4, mkv, mov, webm.
 - **Folder watching**, plus a web page and an HTTP API for uploads.
 - **Live recording** in the web page: speech is transcribed while you record,
-  so less is left to do when the meeting ends.
+  so less is left to do when the meeting ends. Level meters and a waveform
+  show, for each input, whether sound is arriving, and a **Test** key tries an
+  input without recording.
+- **A tape library** for your jobs: tabs by day, filters, queue place, and an
+  archive from which a job can be restored or deleted for good.
 - **Durable job queue** (PostgreSQL): automatic retries, recovery from worker
   crashes, nothing lost on restart.
 - **Output** as Markdown (default), plain text, JSON with word timings, SRT
@@ -34,6 +38,42 @@ docker compose up -d --build
 3. Transcripts appear in `data/output/`; originals move to `data/archive/`.
 4. Watch progress, upload files and read transcripts at
    <http://localhost:8090>.
+
+## Using the web page
+
+Open <http://localhost:8090>. The page is a tape recording deck.
+
+![The recorder: reels, a level meter and waveform for the microphone, and the Record and Test keys](docs/images/recorder.png)
+
+**Record a meeting or a call.** Choose *Microphone* or *Meeting: shared audio*
+(a browser tab or screen, with its sound; optionally with your microphone
+too). Press **Test** first to see that sound arrives (the meter and the word
+*RECEIVING* say so), then **Record**. The text is made while you record;
+speakers are identified when you press Stop.
+
+**Transcribe files.** Drop audio or video on *Insert tape*, or copy files
+into `data/inbox/`. Language and number of speakers can be set per upload.
+
+![The tape library: tabs by day, filters, and a tape for every job with its state and queue place](docs/images/library.png)
+
+**Follow your jobs in the tape library.** Every job is a tape with its name,
+size, language and speakers; beside it are its state, progress and, when it
+waits, its place in the queue. Tabs group tapes by *Today*, *Yesterday*,
+*Last week*, *Last month* and *Older*; the chips narrow them to active, done
+or failed jobs. **View** shows the transcript, lets you name the speakers and
+download Markdown, text, JSON, SRT or WebVTT.
+
+![The archive tab: archived tapes with Restore and a permanent delete](docs/images/archive.png)
+
+**Archive and delete.** The box button on a tape files it in the *Archive*
+tab; nothing is erased. From there **Restore** puts it back, and the red bin
+deletes it permanently, with its audio and transcripts, after a question that
+says what will go.
+
+More: [recording in detail](docs/how-to/recording.md),
+[getting started](docs/how-to/getting-started.md).
+
+## Other hardware
 
 With an NVIDIA GPU:
 

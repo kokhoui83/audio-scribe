@@ -63,6 +63,10 @@ Feature: The web page
     Then the job list has tabs for today, yesterday, last week, last month, older and the archive
     And the tabs hold a panel that they label
 
+  @FR-67
+  Scenario: The page has an icon for the browser tab
+    Then the page names an icon that the server provides
+
   @FR-66
   Scenario: A job is only deleted for good after a question that can be answered no
     Then the page holds a dialog that asks before a job is deleted for good

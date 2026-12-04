@@ -62,6 +62,7 @@ is unrelated to "Speaker 1" in another).
 | FR-64 | The chosen input can be tested without recording: the page shows the same strips as during a recording, sends nothing to the server, and a key switches the test on and off. Pressing Record during a test records from the input that is already open, without asking for the source again. |
 | FR-65 | A finished, failed or cancelled job can be archived: it leaves the list of jobs and is no longer counted, but its audio and transcripts stay where they are. All archived jobs are listed together, whatever their age, and each can be put back. An archived job cannot be run again until it has been put back. |
 | FR-66 | An archived job can be deleted permanently: its audio, its transcripts and its record are all removed. The web page first says what will be erased and that it cannot be undone. |
+| FR-67 | The web page has an icon of its own, a tape reel, for the browser tab and bookmarks. |
 
 ### Output
 
