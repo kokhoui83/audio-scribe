@@ -49,7 +49,7 @@ TEXT_ON = {
     "tab-ink": ("tab-selected",),
     "tab-muted": ("tab",),
     "chip-ink": ("chip-on",),
-    **{f"speaker-{n}": ("panel",) for n in range(1, 9)},  # names in the transcript
+    **{f"deck-speaker-{n}": ("deck-panel", "deck-strip") for n in range(1, 9)},  # names in the transcript
 }
 
 
@@ -217,6 +217,23 @@ def _(served):
         "archive",
     ]
     assert all(t["attrs"].get("id") and t["text"].strip() for t in tabs)
+
+
+@then("the transcript dialog has a tape label, keys for the formats and a place for the speakers")
+def _(served):
+    page = Page(served.html)
+    dialog = page.by_id("viewer")
+    assert dialog["tag"] == "dialog" and page.by_id(dialog["attrs"]["aria-labelledby"]) is not None
+    for part in (
+        "viewer-kind",
+        "viewer-title",
+        "viewer-specs",
+        "downloads",
+        "viewer-speakers",
+        "viewer-text",
+    ):
+        assert page.by_id(part), part
+    assert page.by_id("viewer-close")["text"].strip() == "Close"
 
 
 @then("the page names an icon that the server provides")

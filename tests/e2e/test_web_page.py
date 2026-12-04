@@ -301,6 +301,11 @@ def _(ui, name, text):
     expect(_row(ui, name).locator(".tape-specs")).to_contain_text(text)
 
 
+@then(parsers.parse('the tape label of the transcript says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("dialog[open] #viewer-specs")).to_contain_text(text)
+
+
 @when("the user starts testing the input")
 def _(ui):
     ui.page.locator("#test").click()

@@ -63,6 +63,10 @@ Feature: The web page
     Then the job list has tabs for today, yesterday, last week, last month, older and the archive
     And the tabs hold a panel that they label
 
+  @FR-68
+  Scenario: The transcript is shown under the tape label of its job
+    Then the transcript dialog has a tape label, keys for the formats and a place for the speakers
+
   @FR-67
   Scenario: The page has an icon for the browser tab
     Then the page names an icon that the server provides

@@ -20,6 +20,7 @@ Feature: The web page in a browser
     When the user views "interview.mp3"
     Then the transcript shows "Speaker 1" saying "Good morning Ben."
     And the transcript shows "Speaker 2" saying "Morning. Shall we start?"
+    And the tape label of the transcript says "2 speakers"
 
   @FR-25 @FR-41
   Scenario: Speakers are given names

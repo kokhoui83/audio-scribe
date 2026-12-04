@@ -273,6 +273,15 @@ since a modal dialog makes the rest of the page inert. The only dialog the page
 opens besides the transcript is the question before a job is deleted for good (`erase.js`). A server that cannot be
 reached is a banner of its own, separate from a database that cannot be.
 
+**The transcript dialog** (`viewer.js`, `viewer.css`) is dark like the deck in
+both themes. The header is the tape label of the job (`format.js` writes the
+kind, the length and the number of speakers the way the job list does), the
+download formats and Close are keys; every speaker is a channel with a lamp, a
+field for the name and one colour (`--deck-speaker-1` to `-8`, checked for
+contrast on the dark panel), which is also the edge and the name of the speaker's
+turns; every turn carries the time it starts in the red display of the deck.
+The colour never carries the meaning alone: the name is always written.
+
 **The icon.** `static/icon.svg` (a cream reel on the dark of the deck) is the icon of the tab and of bookmarks, named by a `<link rel="icon">` in `index.html`; it is a vector, so one file serves every size. Without it browsers ask for `/favicon.ico` and get a 404.
 
 **The archive of jobs.** A job that has ended (done, failed or cancelled) can

@@ -15,16 +15,14 @@
   --tape-paper: #f9f3df; --tape-ink: #2a241c; --tape-muted: #4a402e; --tape-stripe-text: #fff;
   --tape-blue: #2456c4; --tape-green: #17704a; --tape-amber: #8a5200; --tape-red: #a8231d; --tape-grey: #5a5448;
   --tab: #34302b; --tab-muted: #a39b88; --tab-selected: #cfc3a4; --tab-ink: #2a241c; --chip-on: #e9e0cf; --chip-ink: #16130f;
-  /* names in a transcript: one colour per speaker, lighter in the dark theme */
-  --speaker-1: #2f6fed; --speaker-2: #c2410c; --speaker-3: #17804d; --speaker-4: #9333ea;
-  --speaker-5: #b45309; --speaker-6: #0e7490; --speaker-7: #be185d; --speaker-8: #4d7c0f;
+  /* names in a transcript, which is dark in both themes: one colour per speaker */
+  --deck-speaker-1: #6b9bff; --deck-speaker-2: #fb923c; --deck-speaker-3: #4cc38a; --deck-speaker-4: #c084fc;
+  --deck-speaker-5: #fbbf24; --deck-speaker-6: #22d3ee; --deck-speaker-7: #f472b6; --deck-speaker-8: #a3e635;
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #12151b; --panel: #1b1f27; --text: #e7eaf0; --muted: #98a2b3; --line: #2b313c;
           --accent: #6b9bff; --ok: #4cc38a; --warn: #f0b354; --bad: #ff7b72; --chip: #262c37;
-          --on-accent: #0b1220; --on-bad: #0b1220;
-          --speaker-1: #6b9bff; --speaker-2: #fb923c; --speaker-3: #4cc38a; --speaker-4: #c084fc;
-          --speaker-5: #fbbf24; --speaker-6: #22d3ee; --speaker-7: #f472b6; --speaker-8: #a3e635; }
+          --on-accent: #0b1220; --on-bad: #0b1220; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text);
@@ -65,15 +63,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 dialog { width: min(860px, 94vw); max-height: 90vh; border: 1px solid var(--line); border-radius: 12px; padding: 0;
          background: var(--panel); color: var(--text); }
 dialog::backdrop { background: rgba(0,0,0,.45); }
-.dialog-head { position: sticky; top: 0; background: var(--panel); border-bottom: 1px solid var(--line);
-               padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.dialog-head h2 { flex: 1; margin: 0; overflow-wrap: anywhere; }
-.dialog-body { padding: 16px 18px 24px; }
-.speakers { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 16px; }
-.turn { margin: 0 0 14px; }
-.turn .who { font-weight: 600; margin-right: 8px; }
-.turn .at { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.turn p { margin: 2px 0 0; }
 .status-recording .dot { display: inline-block; margin-right: 6px; background: var(--bad);
         animation: pulse 1.2s ease-in-out infinite; }
 .status-recording { color: var(--bad); }

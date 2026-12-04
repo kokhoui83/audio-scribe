@@ -56,8 +56,11 @@ A file is picked up once it has stopped changing for 5 seconds.
 | `data/archive/` | The original, after success |
 | `data/failed/` | The original and `name.error.txt`, after final failure |
 
-In the web page, **View** shows the transcript, lets you name the speakers
-(the files on disk are updated) and download any format.
+In the web page, **View** shows the transcript under the tape label of the
+job (name, length, language, number of speakers). Every turn is marked with the
+time it starts and the speaker, in the speaker's colour. The speaker fields
+let you name the speakers (the files on disk are updated), and the keys at the
+top download any format.
 
 ### The tape library
 

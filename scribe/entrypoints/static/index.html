@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/deck.css">
 <link rel="stylesheet" href="/static/library.css">
+<link rel="stylesheet" href="/static/viewer.css">
 <script type="module" src="/static/js/main.js"></script>
 </head>
 <body>
@@ -163,15 +164,24 @@
   </div>
 </dialog>
 
-<dialog id="viewer">
-  <div class="dialog-head">
-    <h2 id="viewer-title"></h2>
-    <span id="downloads"></span>
-    <button id="viewer-close">Close</button>
+<dialog id="viewer" class="viewer" aria-labelledby="viewer-title">
+  <div class="v-head">
+    <div class="v-tape">
+      <div id="viewer-kind" class="v-kind"></div>
+      <h2 id="viewer-title" class="v-name"></h2>
+      <div id="viewer-specs" class="v-specs"></div>
+    </div>
+    <div class="v-keys">
+      <span id="downloads"></span>
+      <button id="viewer-close" type="button" class="light">Close</button>
+    </div>
   </div>
-  <div class="dialog-body">
-    <div id="viewer-problems" role="alert"></div>
+  <div class="v-names">
+    <span class="v-label">Speakers</span>
     <div id="viewer-speakers" class="speakers"></div>
+  </div>
+  <div class="v-body">
+    <div id="viewer-problems" role="alert"></div>
     <div id="viewer-text"></div>
   </div>
 </dialog>

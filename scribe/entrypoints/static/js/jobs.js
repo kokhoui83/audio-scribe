@@ -1,7 +1,8 @@
 // The rows of the job list: a tape for every job, what is going on beside it, and the buttons.
 
-import { $, api, clock, el } from "./dom.js";
+import { $, api, el } from "./dom.js";
 import { askToErase } from "./erase.js";
+import { kindOf, length, plural } from "./format.js";
 import { whenLabel } from "./periods.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
@@ -10,14 +11,7 @@ import { openViewer } from "./viewer.js";
 const PERCENT = 100;
 const SEGMENTS = 20;
 
-const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-const length = (seconds) => (seconds >= 3600 ? clock(seconds) : clock(seconds).slice(3));  // 52:21, or 1:02:20 from an hour on
-
-function kindOf(job) {
-  if (job.source === "upload") return "upload";
-  return job.source === "recording" ? "recording" : "inbox";
-}
 
 // What the label of the tape calls the job: a recording by when it was made, a file by its own name.
 function tapeName(job) {
