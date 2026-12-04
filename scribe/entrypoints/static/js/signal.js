@@ -39,12 +39,12 @@ const WHAT_TO_CHECK = {
   microphone: "Is the microphone muted, or is the wrong input chosen?",
 };
 
-// The state of the whole recording: a title for the deck, and a sentence for each input that needs attention.
-export function summarize(inputs) {
+// The state of the whole recording (or test): a title for the deck, and a sentence for each input that needs attention.
+export function summarize(inputs, verb = "RECORDING") {
   const problems = inputs.filter((input) => input.state === "no-signal" || input.state === "too-loud");
-  if (!problems.length) return { title: "RECORDING", hint: "" };
+  if (!problems.length) return { title: verb, hint: "" };
   const first = problems[0];
-  const title = first.state === "too-loud" ? "RECORDING — TOO LOUD" : `RECORDING — CHECK ${first.name.toUpperCase()}`;
+  const title = first.state === "too-loud" ? `${verb} — TOO LOUD` : `${verb} — CHECK ${first.name.toUpperCase()}`;
   const hint = problems.map((input) => input.state === "too-loud"
     ? `${input.name} is distorting. Move back or lower its input level.`
     : `${input.name}: no sound for 5 seconds. ${WHAT_TO_CHECK[input.kind] || ""}`.trim()).join(" ");

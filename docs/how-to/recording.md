@@ -43,6 +43,21 @@ shared audio and your microphone separately. The badge says it in words:
 | TOO LOUD | The signal reached full scale in the last second (red). Move back or lower the input level. |
 | NO INPUT | Not recording. The strips preview what the chosen source will record. |
 
+### Test the input first
+
+Press **Test** to try the chosen input without recording. The deck shows the
+same strips, with TESTING in the title and the Test key lit; nothing is
+recorded or sent to the server. Press **Test** again to stop.
+
+- **Record during a test** records from the input that is already open, so a
+  shared tab or screen does not have to be chosen a second time.
+- **Changing the microphone** during a test tries the new one at once. Changing
+  to or from a meeting stops the test, because it would ask you to choose the
+  tab or screen again; press **Test** to start again.
+- **Ending the share** from the browser's own bar ends a test, as it ends a recording.
+- The browser's "microphone in use" sign stays on while a test runs. **Test** is
+  off while a recording is going on.
+
 Look at the strips in the first seconds: a flat waveform on the shared audio
 means the meeting is muted or the wrong tab is shared, and it is cheaper to
 find out then than from an empty transcript. If you only listen for a while,
@@ -50,11 +65,13 @@ your microphone turns amber; that is expected and harmless.
 
 ## Choose what to record
 
+*Also record my microphone* belongs to a meeting. With **Microphone** as the source it is shown ticked and locked, because the microphone is recorded anyway; your choice for meetings is kept.
+
 The page records one of these. Pick the first that works for you:
 
 | I want to record | Use | Install |
 | --- | --- | --- |
-| My own voice | **a microphone**, the default or one from the list | nothing |
+| My own voice | **Microphone**, the default or one from the list | nothing |
 | A call in a browser tab (Teams, Slack, Meet, Zoom on the web) | **a meeting**, then choose the tab and tick *Share tab audio* | nothing (Chrome or Edge) |
 | A call in a desktop app, on Windows | **a meeting**, then choose *Entire screen* and tick *Share system audio* | nothing (Chrome or Edge) |
 | A call in a desktop app, on a Mac | a **loopback device** chosen in the microphone list | BlackHole, see below |
@@ -96,7 +113,7 @@ desktop app on a Mac without system-audio sharing, and it works with any browser
    correction* for BlackHole. This lets you hear the call while it is copied.
 3. In *System Settings → Sound → Output* select the Multi-Output Device (or
    select it only in the call app's audio settings).
-4. In the page choose *a microphone* and select **BlackHole 2ch**.
+4. In the page choose **Microphone** and select **BlackHole 2ch**.
 5. To record your own voice too, create an *Aggregate Device* in Audio MIDI
    Setup that contains BlackHole 2ch and your microphone, and select that.
    (Or use a meeting share, which mixes the microphone in itself.)
@@ -112,7 +129,7 @@ no volume control.
 3. To hear the call too: *Sound settings → More sound settings → Recording →
    CABLE Output → Properties → Listen*, tick *Listen to this device* and
    choose your speakers.
-4. In the page choose *a microphone* and select **CABLE Output**.
+4. In the page choose **Microphone** and select **CABLE Output**.
 
 On Windows, sharing the entire screen with system audio needs none of this.
 
@@ -139,7 +156,7 @@ audio of one application only, or a mix of several sources.
 3. In the mixer, open each source's *Advanced Audio Properties* and set
    *Audio Monitoring* to **Monitor and Output** (OBS's own recording and stream
    keep working) or **Monitor Only**.
-4. In the page choose *a microphone* and select the loopback device
+4. In the page choose **Microphone** and select the loopback device
    (*CABLE Output* or *BlackHole 2ch*).
 
 The page does not need OBS to be recording or streaming; it only needs OBS

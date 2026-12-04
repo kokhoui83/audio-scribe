@@ -34,13 +34,14 @@ function open(input, strip, env, now) {
   catch (_) { paintStrip(strip, { level: 0, state: "none", history: new Array(HISTORY).fill(0) }); return null; }
 }
 
-// Returns the function that stops watching, releases the readers and dims the strips again.
-export function startMeters(inputs, env = browser) {
+// Returns the function that stops watching, releases the readers and dims the strips again. `verb` is
+// what the deck says it is doing: RECORDING, or TESTING when the input is only being tried.
+export function startMeters(inputs, verb = "RECORDING", env = browser) {
   const strips = showStrips(inputs, true);
   const started = env.now();
   const channels = inputs.map((input, i) => open(input, strips[i], env, started)).filter(Boolean);
   let handle = null, last = started;
-  say("RECORDING", "");
+  say(verb, "");
 
   function frame(now) {
     const gap = now - last;
@@ -54,7 +55,7 @@ export function startMeters(inputs, env = browser) {
       channel.state = stateOf(channel.tracker, now);
       paintStrip(channel.strip, { level: channel.level, state: channel.state, history: channel.history });
     }
-    const said = summarize(channels.map(({ input, state }) => ({ name: input.name, kind: input.kind, state })));
+    const said = summarize(channels.map(({ input, state }) => ({ name: input.name, kind: input.kind, state })), verb);
     say(said.title, said.hint);
     handle = env.schedule(frame);
   }

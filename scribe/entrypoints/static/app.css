@@ -8,7 +8,9 @@
   --deck-plate-text: #d9d3c4; --deck-led: #ff4a3a; --deck-display: #0a0302; --deck-key: #a8231d; --deck-key-text: #fff4e6;
   --deck-ok: #4cc38a; --deck-ok-bg: #143a28; --deck-warn: #f0b354; --deck-warn-bg: #3d2d0c;
   --deck-bad: #ff7b72; --deck-bad-bg: #4a1612; --deck-idle: #a39b88; --deck-idle-bg: #26231f;
-  --deck-run: #8fb4ff; --deck-run-bg: #16264a;
+  --deck-run: #8fb4ff; --deck-run-bg: #16264a; --deck-lamp: #ffcf6b;
+  /* the reels: moulded cream plastic */
+  --reel-hi: #f4ecd0; --reel-lo: #d6c89f; --reel-edge: #9b8c66;
   /* the job list: tapes with paper labels, index tabs, filter chips */
   --tape-paper: #f9f3df; --tape-ink: #2a241c; --tape-muted: #4a402e; --tape-stripe-text: #fff;
   --tape-blue: #2456c4; --tape-green: #17704a; --tape-amber: #8a5200; --tape-red: #a8231d; --tape-grey: #5a5448;

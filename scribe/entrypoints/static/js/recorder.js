@@ -5,8 +5,9 @@
 import { $, api, clock, el, pad } from "./dom.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
+import { createInputTest } from "./inputtest.js";
 import { showIdleStrips, startMeters } from "./meters.js";
-import { chosenInputs, onSourceChosen, openSource, permissionPromptOpen, releaseListing, startUnderway } from "./source.js";
+import { chosenInputs, onSourceChosen, openSource, permissionPromptOpen, releaseListing, releaseSource, startUnderway } from "./source.js";
 import { optionFields } from "./upload.js";
 
 const PIECE_MS = 5000;
@@ -16,6 +17,7 @@ const FORMATS = [["audio/webm;codecs=opus", "webm"], ["audio/webm", "webm"], ["a
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let recording = null;
+let inputTest = null;  // made when the page starts; see initRecorder
 let savedCopy = null;  // object URL of the copy offered after a failure
 
 const recordNote = (...content) => $("record-note").replaceChildren(...content);
@@ -24,11 +26,15 @@ function showRecordButton(isRecording) {
   $("record").textContent = isRecording ? "Stop" : "Record";
   $("record").setAttribute("aria-pressed", String(isRecording));
   $("deck").classList.toggle("recording", isRecording);
+  $("test").disabled = isRecording;  // a recording already shows the meters
   if (!isRecording) $("record-clock").textContent = clock(0);
 }
 
 // Before and after a recording the deck previews the inputs that the chosen source would record.
-const previewInputs = () => { if (!recording) showIdleStrips(chosenInputs()); };
+const previewInputs = async () => {
+  if (recording || (await inputTest.sourceChanged())) return;
+  showIdleStrips(chosenInputs());
+};
 
 function recordingName(extension) {
   const now = new Date();
@@ -59,28 +65,27 @@ export async function startRecording() {
   }
   if (permissionPromptOpen()) { recordNote("Answer the microphone question for the input list first."); return; }
   if (startUnderway()) return;
-  let source;
-  try { source = await openSource(); }
-  catch (error) { showProblem(`The audio cannot be recorded: ${error.message}`); return; }
-  const releaseSource = () => {
-    [source.stream, ...source.release].forEach((each) => each.getTracks().forEach((track) => track.stop()));
-    if (source.context) source.context.close().catch(() => { /* already closed */ });
-  };
+  let source = inputTest.adopt();  // a running test has the input open already
+  if (!source) {
+    try { source = await openSource(); }
+    catch (error) { showProblem(`The audio cannot be recorded: ${error.message}`); return; }
+  }
+  const release = () => releaseSource(source);
   const [mime, extension] = FORMATS.find(([type]) => MediaRecorder.isTypeSupported(type)) || ["", "webm"];
   let job;
   try { job = await createJob(recordingName(extension)); }
-  catch (error) { releaseSource(); showProblem(error.message); return; }
+  catch (error) { release(); showProblem(error.message); return; }
   if (source.sharing && source.sharing.ended) {
-    releaseSource();
+    release();
     await abandonJob(job);
     return;
   }
-  begin(source, releaseSource, job, mime);
+  begin(source, release, job, mime);
 }
 
-function begin(source, releaseSource, job, mime) {
+function begin(source, release, job, mime) {
   const media = new MediaRecorder(source.stream, mime ? { mimeType: mime } : {});
-  const current = { job, media, releaseSource, stopMeters: () => {}, mime: media.mimeType || mime, pieces: [], sent: 0,
+  const current = { job, media, releaseSource: release, stopMeters: () => {}, mime: media.mimeType || mime, pieces: [], sent: 0,
                     sending: Promise.resolve(), problem: null, started: Date.now() };
   media.ondataavailable = (event) => {
     if (!event.data.size) return;
@@ -174,6 +179,14 @@ async function refreshRecording() {
 }
 
 export function initRecorder() {
+  inputTest = createInputTest({ open: openSource, startMeters, chosenInputs, release: releaseSource, showProblem });
+  $("test").onclick = () => {
+    if (recording) return;
+    if (permissionPromptOpen()) { recordNote("Answer the microphone question for the input list first."); return; }
+    if (startUnderway()) return;
+    inputTest.toggle();
+  };
+  addEventListener("pagehide", () => inputTest.stop());
   onSourceChosen(previewInputs);
   previewInputs();
   $("record").onclick = () => {

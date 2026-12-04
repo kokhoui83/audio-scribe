@@ -75,3 +75,11 @@ Feature: The web page
   Scenario: The job list is still a table with headers that can be read aloud
     Then the job list has the roles of a table, its rows and its cells
 
+  @FR-64
+  Scenario: The input can be tested without recording
+    Then the page has a key that tests the input and says whether a test is running
+
+  @QR-10
+  Scenario: What to record is chosen with a labelled group of keys
+    Then the source is chosen with a labelled group of radio buttons
+

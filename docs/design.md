@@ -254,6 +254,7 @@ The page is plain HTML, one style sheet and ES modules, served by the API from
 | `js/upload.js` | Files chosen or dropped. |
 | `js/source.js`, `js/recorder.js` | The audio source picker, which also names the separate inputs; recording and sending pieces. |
 | `js/library.js`, `js/periods.js` | The job list as a library: tabs, filters, totals; which tab a date belongs under. |
+| `js/inputtest.js` | Trying the input without recording: the Test key. |
 | `js/signal.js`, `js/levels.js`, `js/meters.js`, `js/deck.js` | Is sound arriving: the rules; reading a level; the frame loop; drawing the strips. |
 | `js/viewer.js` | The transcript dialog and speaker names. |
 | `js/problems.js`, `js/dom.js` | Problem messages; small helpers. |
@@ -283,6 +284,15 @@ changes the title of the deck and puts a sentence in a status region; the
 recording is not touched. Frames stop in a background tab, so a gap of more
 than a second is skipped instead of counted as silence. Before and after a
 recording the strips are dimmed previews of the chosen source.
+
+**Testing the input.** The Test key opens the chosen source and runs the same
+meters with the title TESTING, without a job or a recorder. `inputtest.js` takes
+what needs a browser (opening, reading a level, releasing) as arguments, so its
+rules are tested without one. A recording that starts during a test takes over
+the open input (`adopt`), so a shared tab is not asked for twice. Changing the
+microphone restarts the test; changing to or from a meeting stops it, because
+opening a share needs the user's attention again. Ending the share, leaving the
+page and starting a recording all end the test.
 
 **The library.** `library.js` fetches up to 500 jobs, puts each under a tab by
 the calendar day it was added (`periods.js`: today; yesterday; 2 to 7, 8 to 30

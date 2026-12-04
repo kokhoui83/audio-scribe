@@ -21,9 +21,10 @@ words whether sound arrives. The record controls move into the deck. The drop
 area becomes a cassette slot. A silent or distorting input is reported on the
 page.
 
-Out: a live preview of the microphone level before recording (it would open
-the microphone while the user is still choosing, which `source.js` goes out of
-its way to avoid); a setting for the thresholds; stopping or warning by
+Out: a live preview of the microphone level before recording that opens the
+microphone by itself (it would open it while the user is still choosing, which
+`source.js` goes out of its way to avoid; a Test key the user presses came
+later, see [the deck controls](deck-controls.md)); a setting for the thresholds; stopping or warning by
 sound or pop-up; levels on the server; gain controls (the knobs of the
 mock-up were decoration and were left out).
 

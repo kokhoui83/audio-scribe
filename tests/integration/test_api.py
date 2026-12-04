@@ -373,6 +373,6 @@ def test_the_web_page_can_record(api):
 @pytest.mark.__getattr__("FR-59")
 def test_the_web_page_can_record_other_sources_than_the_default_microphone(api):
     page = webpage.load(api.http).source
-    assert 'id="source"' in page and 'id="source-mic"' in page
+    assert 'name="source"' in page and 'id="source-mic"' in page
     assert "getDisplayMedia" in page and "deviceId" in page and "enumerateDevices" in page
     assert 'id="source-mic-unlock"' in page and 'method: "DELETE"' in page

@@ -83,6 +83,13 @@ describe("what the page says about all inputs together", () => {
     assert.match(said.hint, /lower/);
   });
 
+  it("says testing instead of recording while the input is only being tested", () => {
+    assert.equal(summarize([input("Microphone", "microphone", "receiving")], "TESTING").title, "TESTING");
+    const said = summarize([input("Shared audio", "shared", "no-signal")], "TESTING");
+    assert.equal(said.title, "TESTING — CHECK SHARED AUDIO");
+    assert.match(said.hint, /no sound for 5 seconds/);
+  });
+
   it("reports every problem in the hint", () => {
     const said = summarize([input("Shared audio", "shared", "no-signal"), input("Microphone", "microphone", "too-loud")]);
     assert.match(said.hint, /Shared audio/);

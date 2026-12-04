@@ -119,3 +119,31 @@ Feature: The web page in a browser
     Then the tape of "call.mp3" shows "EN"
     And the tape of "call.mp3" shows "1 speaker"
 
+  @FR-64
+  Scenario: The microphone is tested without a recording
+    When the user starts testing the input
+    Then the "Microphone" input hears sound
+    And no job is listed
+    When the user stops testing the input
+    Then the "Microphone" input says "NO INPUT"
+
+  @FR-64
+  Scenario: Recording starts from a running test
+    When the user starts testing the input
+    And the user records with the microphone for 2 seconds
+    Then the input is no longer being tested
+    And a recording is listed as "queued"
+
+  @FR-59
+  Scenario: The option to also record the microphone stays in place and is locked for a microphone
+    Given the height of the source controls is noted
+    Then the option to also record the microphone is shown, ticked and locked
+    When the user chooses to record a meeting
+    Then the option to also record the microphone can be changed
+    When the user unticks the option to also record the microphone
+    And the user chooses to record the microphone
+    Then the option to also record the microphone is shown, ticked and locked
+    When the user chooses to record a meeting
+    Then the option to also record the microphone is shown unticked
+    And the source controls have kept their height
+

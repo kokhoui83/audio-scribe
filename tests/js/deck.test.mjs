@@ -42,12 +42,12 @@ describe("the strips of the recording deck", () => {
   });
 
   it("shows the device each input comes from", () => {
-    startMeters(inputs, test.env);
+    startMeters(inputs, "RECORDING", test.env);
     assert.match(strip("Microphone").textContent, /Jabra SPEAK 510/);
   });
 
   it("says receiving for the input that has sound and waiting for the one that has not", () => {
-    startMeters(inputs, test.env);
+    startMeters(inputs, "RECORDING", test.env);
     test.peaks["Microphone"] = 0.4;
     test.frameAt(1);
     assert.equal(signal("Microphone"), "RECEIVING");
@@ -56,7 +56,7 @@ describe("the strips of the recording deck", () => {
   });
 
   it("moves the needle and lights the peak bar with the level", () => {
-    startMeters(inputs, test.env);
+    startMeters(inputs, "RECORDING", test.env);
     test.peaks["Microphone"] = 0.9;
     test.frameAt(1);
     const mic = strip("Microphone");
@@ -66,7 +66,7 @@ describe("the strips of the recording deck", () => {
   });
 
   it("reports a silent shared tab on the page when the microphone still hears", () => {
-    startMeters(inputs, test.env);
+    startMeters(inputs, "RECORDING", test.env);
     for (let t = 1; t <= 6; t++) { test.peaks["Microphone"] = 0.3; test.frameAt(t); }
     assert.equal(signal("Shared audio"), "NO SIGNAL");
     assert.equal(signal("Microphone"), "RECEIVING");
@@ -75,7 +75,7 @@ describe("the strips of the recording deck", () => {
   });
 
   it("takes the warning back when the sound returns", () => {
-    startMeters(inputs, test.env);
+    startMeters(inputs, "RECORDING", test.env);
     for (let t = 1; t <= 6; t++) test.frameAt(t);
     assert.equal(signal("Shared audio"), "NO SIGNAL");
     test.peaks["Shared audio"] = 0.3;
@@ -87,7 +87,7 @@ describe("the strips of the recording deck", () => {
   });
 
   it("reports distortion", () => {
-    startMeters(inputs.slice(1), test.env);
+    startMeters(inputs.slice(1), "RECORDING", test.env);
     test.peaks["Microphone"] = 1;
     test.frameAt(1);
     assert.equal(signal("Microphone"), "TOO LOUD");
@@ -95,7 +95,7 @@ describe("the strips of the recording deck", () => {
   });
 
   it("does not report a warning because the page was hidden for a while", () => {
-    startMeters(inputs.slice(1), test.env);
+    startMeters(inputs.slice(1), "RECORDING", test.env);
     test.peaks["Microphone"] = 0.3;
     test.frameAt(1);
     test.peaks["Microphone"] = 0;
@@ -103,8 +103,17 @@ describe("the strips of the recording deck", () => {
     assert.notEqual(signal("Microphone"), "NO SIGNAL");
   });
 
+  it("says testing instead of recording when the inputs are only being tested", () => {
+    const stop = startMeters(inputs, "TESTING", test.env);
+    assert.equal(text("state-text"), "TESTING");
+    for (let t = 1; t <= 6; t++) test.frameAt(t);
+    assert.equal(text("state-text"), "TESTING — CHECK SHARED AUDIO");
+    stop();
+    assert.equal(text("state-text"), "READY");
+  });
+
   it("goes back to dimmed strips and releases the inputs when the recording stops", () => {
-    const stop = startMeters(inputs, test.env);
+    const stop = startMeters(inputs, "RECORDING", test.env);
     test.peaks["Microphone"] = 0.4;
     test.frameAt(1);
     stop();

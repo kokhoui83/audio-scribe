@@ -17,10 +17,23 @@ let whenChosen = () => {};
 // Called whenever the user changes what will be recorded, so that the deck can preview the inputs.
 export const onSourceChosen = (callback) => { whenChosen = callback; };
 
+// What is recorded is chosen with two keys (radio buttons): the microphone, or a meeting.
+const radio = (value) => document.querySelector(`input[name="source"][value="${value}"]`);
+const sourceChoice = () => (document.querySelector('input[name="source"]:checked') || {}).value || "mic";
+
+// Whether a meeting is recorded together with the microphone. While only the microphone is the source, the
+// option stays in its place, ticked and locked: the microphone is recorded anyway, and nothing moves.
+let wantsMicrophone = true;
+
 function showSourceChoices() {
-  const shared = $("source").value === "shared";
-  $("source-mic-label").hidden = shared && $("source-with-mic").checked === false;
-  $("source-with-mic-label").hidden = !shared;
+  const shared = sourceChoice() === "shared";
+  const option = $("source-with-mic");
+  option.disabled = !shared;
+  option.checked = shared ? wantsMicrophone : true;
+  $("source-with-mic-label").title = shared ? "" : "The microphone is the source, so it is always recorded.";
+  $("source-with-mic-label").classList.toggle("locked", !shared);
+  // The list of microphones keeps its space when it is not needed, so that the row keeps its height.
+  $("source-mic-label").classList.toggle("unused", shared && !wantsMicrophone);
   whenChosen();
 }
 
@@ -29,8 +42,8 @@ const MICROPHONE = { name: "Microphone", kind: "microphone" };
 
 // The inputs that would be recorded now, for the deck to show before the recording starts.
 export function chosenInputs() {
-  if ($("source").value !== "shared") return [MICROPHONE];
-  return $("source-with-mic").checked ? [SHARED, MICROPHONE] : [SHARED];
+  if (sourceChoice() !== "shared") return [MICROPHONE];
+  return wantsMicrophone ? [SHARED, MICROPHONE] : [SHARED];
 }
 
 const microphoneInput = (stream) => {
@@ -88,15 +101,18 @@ async function unlockInputNames() {
 }
 
 export function initSource() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) $("source-shared").remove();
-  else if (remembered(SOURCE_KEY) === "shared") $("source").value = "shared";
-  $("source-with-mic").checked = remembered(SOURCE_KEY + ".with-mic") !== "no";
-  $("source").onchange = () => { remember(SOURCE_KEY, $("source").value); showSourceChoices(); };
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) radio("shared").closest("label").remove();
+  else if (remembered(SOURCE_KEY) === "shared") radio("shared").checked = true;
+  wantsMicrophone = remembered(SOURCE_KEY + ".with-mic") !== "no";
+  document.querySelectorAll('input[name="source"]').forEach((each) => {
+    each.onchange = () => { remember(SOURCE_KEY, sourceChoice()); showSourceChoices(); };
+  });
   $("source-mic-unlock").onclick = unlockInputNames;
   addEventListener("pagehide", releaseListing);
-  $("source-mic").onchange = () => remember(SOURCE_KEY + ".mic", $("source-mic").value);
+  $("source-mic").onchange = () => { remember(SOURCE_KEY + ".mic", $("source-mic").value); whenChosen(); };
   $("source-with-mic").onchange = () => {
-    remember(SOURCE_KEY + ".with-mic", $("source-with-mic").checked ? "yes" : "no");
+    wantsMicrophone = $("source-with-mic").checked;
+    remember(SOURCE_KEY + ".with-mic", wantsMicrophone ? "yes" : "no");
     showSourceChoices();
   };
   showSourceChoices();
@@ -143,13 +159,13 @@ function mixedStream(sharedAudio, microphone) {
 // Returns the stream to record, what must be released when it ends, and the separate inputs the
 // stream is made of (the deck shows a meter for each).
 async function sourceStream() {
-  if ($("source").value !== "shared") {
+  if (sourceChoice() !== "shared") {
     const microphone = await microphoneStream();
     return { stream: microphone, release: [], inputs: [microphoneInput(microphone)] };
   }
   const { shared, sharing } = await sharedStream();
   const sharedAudio = new MediaStream(shared.getAudioTracks());
-  if (!$("source-with-mic").checked) {
+  if (!wantsMicrophone) {
     return { stream: sharedAudio, release: [shared], sharing, inputs: [sharedInput(sharedAudio)] };
   }
   let microphone;
@@ -168,4 +184,10 @@ export async function openSource() {
   starting = true;
   try { return await sourceStream(); }
   finally { starting = false; releaseListing(); }  // also when only shared audio is recorded, which never opens the microphone
+}
+
+// Stops what openSource() opened: the tracks, and the mixer that joined them.
+export function releaseSource(source) {
+  [source.stream, ...source.release].forEach((each) => each.getTracks().forEach((track) => track.stop()));
+  if (source.context) source.context.close().catch(() => { /* already closed */ });
 }

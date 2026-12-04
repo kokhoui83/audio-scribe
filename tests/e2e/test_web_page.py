@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -55,7 +56,10 @@ def _(ui, server):
 
 
 @given(parsers.parse('"{name}" has been uploaded'))
-def _(ui, name):
+def _(ui, world, name):
+    world.clock.advance(
+        1
+    )  # the fake clock stands still; jobs added at the same moment are queued in no set order
     _upload(ui, name, DEFAULT_SPEECH)
     expect(_row(ui, name)).to_be_visible()
 
@@ -262,3 +266,81 @@ def _(ui, name, text):
 @then(parsers.parse('the tape of "{name}" shows "{text}"'))
 def _(ui, name, text):
     expect(_row(ui, name).locator(".tape-specs")).to_contain_text(text)
+
+
+@when("the user starts testing the input")
+def _(ui):
+    ui.page.locator("#test").click()
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "true")
+
+
+@when("the user stops testing the input")
+def _(ui):
+    ui.page.locator("#test").click()
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "false")
+
+
+@then("the input is no longer being tested")
+def _(ui):
+    expect(ui.page.locator("#test")).to_have_attribute("aria-pressed", "false")
+
+
+@then("no job is listed")
+def _(ui):
+    expect(ui.page.locator("#jobs tr")).to_have_count(0)
+
+
+def _with_microphone(ui):
+    return ui.page.locator("#source-with-mic")
+
+
+@then("the option to also record the microphone is shown, ticked and locked")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_visible()
+    expect(_with_microphone(ui)).to_be_checked()
+    expect(_with_microphone(ui)).to_be_disabled()
+
+
+@then("the option to also record the microphone can be changed")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_enabled()
+
+
+@then("the option to also record the microphone is shown unticked")
+def _(ui):
+    expect(_with_microphone(ui)).to_be_visible()
+    expect(_with_microphone(ui)).not_to_be_checked()
+
+
+@when("the user chooses to record a meeting")
+def _(ui):
+    ui.page.get_by_label("Meeting: shared audio").check(force=True)
+
+
+@when("the user chooses to record the microphone")
+def _(ui):
+    ui.page.get_by_label("Microphone", exact=True).first.check(force=True)
+
+
+@when("the user unticks the option to also record the microphone")
+def _(ui):
+    _with_microphone(ui).uncheck(force=True)
+
+
+@pytest.fixture
+def notes() -> dict:
+    return {}
+
+
+def _height(ui) -> float:
+    return ui.page.locator(".transport.source").bounding_box()["height"]
+
+
+@given("the height of the source controls is noted")
+def _(ui, notes):
+    notes["height"] = _height(ui)
+
+
+@then("the source controls have kept their height")
+def _(ui, notes):
+    assert _height(ui) == notes["height"]

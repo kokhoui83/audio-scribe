@@ -19,6 +19,10 @@
          border-radius: 999px; background: #0000004d; font: 700 11px system-ui; letter-spacing: .12em; color: var(--deck-text); }
 .led { width: 11px; height: 11px; border-radius: 50%; background: #5a2a24; box-shadow: inset 0 1px 2px #000; }
 .recording .state .led { background: var(--deck-led); box-shadow: 0 0 10px var(--deck-led); }
+.testing .state .led { background: var(--deck-lamp); box-shadow: 0 0 10px var(--deck-lamp); }
+.reel-hi { stop-color: var(--reel-hi); }
+.reel-lo { stop-color: var(--reel-lo); }
+.reel-edge { stroke: var(--reel-edge); }
 
 .top { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 10px; }
 .tapeline { position: absolute; left: 60px; right: 60px; bottom: 20px; height: 5px; border-radius: 3px;
@@ -80,56 +84,109 @@
 .peak i { flex: 1; height: 6px; border-radius: 1px; background: #2a2622; }
 .peak i.on { background: var(--deck-ok); } .peak i.on.amber { background: var(--deck-warn); } .peak i.on.red { background: var(--deck-bad); }
 
-.transport { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 16px; }
+.transport { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 18px 22px; margin-top: 16px; }
+.transport.source { display: grid; grid-template-columns: max-content minmax(200px, 340px) max-content; align-items: end; margin-top: 18px; }
+.pair { display: flex; gap: 10px; }
 .key { width: 82px; height: 58px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-       font: 700 11px system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--deck-key-text);
+       font: 700 11px system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--deck-key-text); cursor: pointer;
        border: 1px solid #000; border-radius: 4px; background: linear-gradient(#bd2c24, var(--deck-key));
        box-shadow: 0 4px 0 #0a0908, 0 6px 6px #000a, inset 0 1px 0 #fff3; }
 .key::before { content: "●"; font-size: 18px; line-height: 1; }
-.key[aria-pressed=true] { transform: translateY(3px); background: linear-gradient(#4a443c, #2a2622); color: var(--deck-text);
-                          box-shadow: 0 1px 0 #0a0908, 0 2px 3px #000a; }
-.key[aria-pressed=true]::before { content: "■"; color: var(--deck-led); text-shadow: 0 0 8px var(--deck-led); }
+#record[aria-pressed=true] { transform: translateY(3px); background: linear-gradient(#4a443c, #2a2622); color: var(--deck-text);
+                             box-shadow: 0 1px 0 #0a0908, 0 2px 3px #000a; }
+#record[aria-pressed=true]::before { content: "■"; color: var(--deck-led); text-shadow: 0 0 8px var(--deck-led); }
+/* Test: a plain key with a lamp, which is lit while the input is being tried */
+.key.test { color: var(--deck-text); background: linear-gradient(#4a443c, #2a2622); }
+.key.test::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: #3a2a28; box-shadow: inset 0 1px 2px #000; }
+.key.test[aria-pressed=true] { transform: translateY(3px); background: linear-gradient(#34302b, #24201b); box-shadow: 0 1px 0 #0a0908, 0 2px 3px #000a; }
+.key.test[aria-pressed=true]::before { background: var(--deck-lamp); box-shadow: 0 0 10px var(--deck-lamp); }
+.key:disabled { opacity: .45; cursor: not-allowed; }
 .hints { flex: 1; min-width: 220px; align-self: center; }
 .hint { margin: 0; font-size: 13px; color: var(--deck-muted); overflow-wrap: anywhere; }
 .hint.warning { margin-top: 4px; color: var(--deck-warn); }
 .hint.warning:empty { display: none; }
-.deck .source { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
-.deck label { color: var(--deck-muted); font: 600 10px system-ui; letter-spacing: .1em; text-transform: uppercase; }
-.deck label.inline { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+
+/* ---- controls: engraved labels, recessed windows, keys and toggles ---- */
+.deck label, .loader label, .field { display: flex; flex-direction: column; gap: 5px; color: var(--deck-muted);
+                                     font: 600 10px system-ui; letter-spacing: .14em; text-transform: uppercase; }
 .deck .source [hidden] { display: none; }
-.deck select, .deck .source button { color: var(--deck-text); background: var(--deck-strip); border: 1px solid #5a534b; border-radius: 4px;
-                                     font-size: 13px; padding: 6px 8px; text-transform: none; letter-spacing: 0; }
+.deck .source .unused { visibility: hidden; }
 .deck :focus-visible, .loader :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-/* ---- the cassette slot ---- */
+/* what is recorded: two keys, one pressed in. They are radio buttons, so the keyboard and screen readers work as usual. */
+.switch { display: inline-grid; grid-template-columns: 1fr 1fr; padding: 3px; border: 1px solid #000; border-radius: 6px; background: #070605;
+          box-shadow: inset 0 2px 6px #000, 0 1px 0 #ffffff14; }
+.deck .switch label { position: relative; flex-direction: row; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 9px 16px 9px 12px;
+                      cursor: pointer; white-space: nowrap; border-radius: 4px; font: 700 11px system-ui; letter-spacing: .1em; color: var(--deck-muted);
+                      background: linear-gradient(#3a352f, #24201b); box-shadow: 0 3px 0 #000, inset 0 1px 0 #ffffff26; transition: transform .08s; }
+.deck .switch label + label { margin-left: 3px; }
+.switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.deck .switch label::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: #3a2a28; box-shadow: inset 0 1px 2px #000; }
+.deck .switch label:has(input:checked) { transform: translateY(2px); color: var(--deck-text); background: linear-gradient(#2a2622, #1d1a16);
+                                         box-shadow: 0 1px 0 #000, inset 0 2px 5px #000; }
+.deck .switch label:has(input:checked)::before { background: var(--deck-lamp); box-shadow: 0 0 9px var(--deck-lamp); }
+.deck .switch label:has(input:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+
+.deckselect { appearance: none; -webkit-appearance: none; min-width: 200px; padding: 9px 38px 9px 12px; border: 1px solid #000; border-radius: 5px; cursor: pointer;
+              color: var(--deck-text); font: 600 13px system-ui; letter-spacing: 0; text-transform: none;
+              background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='M3 5.2 7 9l4-3.8' fill='none' stroke='%23d9cfb8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center,
+                          linear-gradient(#0a0807, #15120f);
+              box-shadow: inset 0 2px 6px #000, 0 1px 0 #ffffff1c; }
+.deckselect:hover { border-color: #5a534b; }
+.deckselect option { background: #15120f; color: var(--deck-text); }
+.loader input.deckinput { width: 100%; padding: 9px 12px; border: 1px solid #000; border-radius: 5px; color: var(--deck-text); font: 600 13px system-ui;
+             letter-spacing: 0; text-transform: none; background: linear-gradient(#0a0807, #15120f); box-shadow: inset 0 2px 6px #000, 0 1px 0 #ffffff1c; }
+.loader input.deckinput::placeholder { color: #7d7566; }
+.small { padding: 8px 12px; border: 1px solid #000; border-radius: 5px; color: var(--deck-text); cursor: pointer; font: 600 12px system-ui;
+         background: linear-gradient(#3a352f, #24201b); box-shadow: 0 2px 0 #000, inset 0 1px 0 #ffffff26; }
+
+/* a checkbox, shown as a toggle switch with a lamp; it is still a checkbox */
+.deck label.toggle, .loader label.toggle { flex-direction: row; align-items: center; gap: 10px; cursor: pointer; color: var(--deck-text);
+                                          font: 500 13px system-ui; letter-spacing: 0; text-transform: none; }
+.toggle input { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 46px; height: 24px; margin: 0; border: 1px solid #000; border-radius: 12px;
+                cursor: pointer; background: linear-gradient(#050403, #14110e); box-shadow: inset 0 2px 5px #000, 0 1px 0 #ffffff1c; }
+.toggle input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; box-shadow: 0 2px 3px #000a;
+                       background: radial-gradient(circle at 35% 30%, #fff, #b5b8ba 50%, #6b6e70); transition: transform .15s; }
+.toggle input::before { content: ""; position: absolute; top: 8px; left: 30px; width: 8px; height: 8px; border-radius: 50%; background: #3a2a28;
+                        box-shadow: inset 0 1px 2px #000; transition: left .15s; }
+.toggle input:disabled { cursor: not-allowed; opacity: .6; }
+.deck label.toggle.locked { color: var(--deck-muted); cursor: not-allowed; }
+.toggle input:checked::after { transform: translateX(22px); }
+.toggle input:checked::before { left: 8px; background: var(--deck-lamp); box-shadow: 0 0 9px var(--deck-lamp); }
+
+/* ---- the cassette slot: its own bay, a groove, and the options beside it ---- */
 .loader { position: relative; margin-bottom: 16px; padding: 18px 28px 22px; border: 1px solid #000; border-radius: 14px; overflow: hidden;
           background: linear-gradient(#26211b, var(--deck-panel)); box-shadow: 0 10px 26px #0006; color: var(--deck-text); }
 .loader h2 { margin-bottom: 12px; font: 700 11px system-ui; letter-spacing: .25em; text-transform: uppercase; color: var(--deck-muted); }
-.loader label { color: var(--deck-muted); font: 600 10px system-ui; letter-spacing: .1em; text-transform: uppercase; }
-.loader label.inline { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
-.loader .sub { margin: 12px 0 0; text-align: center; color: var(--deck-muted); }
+.loader-grid { display: grid; grid-template-columns: minmax(320px, 410px) 1fr; align-items: stretch; }
+.bay { padding: 12px 16px 16px; border: 1px solid #000; border-radius: 10px; background: linear-gradient(#100d0a, #1a1713);
+       box-shadow: inset 0 2px 10px #000, 0 1px 0 #ffffff14; }
+.bay-label, .side-label { display: block; font: 700 9px system-ui; letter-spacing: .28em; text-transform: uppercase; color: var(--deck-muted); }
+.bay-label { margin-bottom: 4px; }
+.side { display: grid; align-content: center; gap: 16px; margin-left: 34px; padding-left: 34px; border-left: 1px solid #000; box-shadow: -1px 0 0 #ffffff14; }
+.loader .options { display: grid; grid-template-columns: repeat(2, minmax(120px, 170px)); gap: 16px 18px; align-items: end; margin: 0; }
+.loader .options .toggle { grid-column: 1 / -1; }
+.loader .sub { margin: 0; text-align: left; color: var(--deck-muted); }
 .loader code { padding: 1px 6px; border-radius: 3px; background: var(--deck-strip); color: var(--deck-text); }
-.loader input[type=text], .loader input[type=number] { color: var(--deck-text); background: var(--deck-strip); border: 1px solid #5a534b; border-radius: 4px; }
-.loader .options { margin-top: 14px; }
-.slot { position: relative; padding-top: 40px; cursor: pointer; border-radius: 8px; }
-.bezel { position: relative; z-index: 3; height: 78px; padding: 12px 18px; border: 1px solid #000; border-radius: 8px;
+.slot { position: relative; display: block; padding-top: 52px; cursor: pointer; border-radius: 10px; }
+.bezel { position: relative; z-index: 3; height: 86px; padding: 12px 16px; border: 1px solid #000; border-radius: 8px;
          background: linear-gradient(#3a3631, #1d1a16); box-shadow: 0 2px 0 #ffffff14, 0 6px 10px #0008, inset 0 1px 0 #ffffff22; }
 .bezel::before, .bezel::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
                                 background: radial-gradient(circle at 35% 30%, #eee, #777 60%, #333); }
 .bezel::before { left: -6px; } .bezel::after { right: -6px; }
-.mouth { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; border-radius: 4px;
-         background: linear-gradient(#000, #0d0b09 60%, #1a1612); box-shadow: inset 0 6px 12px #000, inset 0 -1px 0 #ffffff1a;
-         font: 700 12px system-ui; letter-spacing: .2em; text-transform: uppercase; color: var(--deck-text); }
-.mouth::before { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: #000; box-shadow: 0 1px 0 #ffffff10; }
-.mouth span { position: relative; padding: 3px 12px; border-radius: 3px; background: #0d0b09; }
+.mouth { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 100%; border-radius: 4px; text-align: center;
+         background: linear-gradient(#000, #0d0b09 60%, #1a1612); box-shadow: inset 0 6px 12px #000, inset 0 -1px 0 #ffffff1a; }
+.mouth strong { font: 700 13px system-ui; letter-spacing: .22em; text-transform: uppercase; color: var(--deck-text); }
+.mouth small { font: 500 11px system-ui; letter-spacing: .04em; color: var(--deck-muted); }
 .arrow { color: var(--deck-led); text-shadow: 0 0 8px var(--deck-led); }
 /* the cassette peeks out of the slot; with the pointer, the keyboard focus or a dragged file over it, it slides in */
-.tapeclip { position: absolute; z-index: 1; left: 50%; top: 0; width: 230px; height: 46px; margin-left: -115px; padding: 0 10px; overflow: hidden; }
-.slot-tape { width: 210px; height: 96px; transition: transform .35s cubic-bezier(.3, 1.2, .5, 1); }
-.slot:hover .slot-tape, .slot:focus-visible .slot-tape, .slot.over .slot-tape { transform: translateY(44px); }
+.tapeclip { position: absolute; z-index: 1; left: 50%; top: 0; width: 276px; height: 56px; margin-left: -138px; padding: 0 10px; overflow: hidden; }
+.slot-tape { width: 256px; transition: transform .35s cubic-bezier(.3, 1.2, .5, 1); }
+.slot-tape svg { display: block; width: 100%; height: auto; }
+.slot:hover .slot-tape, .slot:focus-visible .slot-tape, .slot.over .slot-tape { transform: translateY(58px); }
 .slot.over .bezel { box-shadow: 0 0 0 2px var(--deck-led), 0 0 18px #ff4a3a88, 0 6px 10px #0008; }
 
-@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .slot-tape { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .slot-tape, .switch label, .toggle input::after, .toggle input::before { transition: none; } }
 @media (max-width: 760px) {
   .face, .controls, .loader { padding-left: 16px; padding-right: 16px; }
   .face { padding-top: 62px; }
@@ -140,4 +197,10 @@
   .tapeline { display: none; }
   .block { width: min(230px, 70vw); }
   .meters { grid-template-columns: 1fr; }
+  .switch { display: grid; width: 100%; }
+  .deck .switch label { white-space: normal; padding: 9px 8px; font-size: 10px; line-height: 1.3; }
+  .field[role=radiogroup] { width: 100%; }
+  .transport.source { display: flex; flex-wrap: wrap; }
+  .loader-grid { grid-template-columns: 1fr; }
+  .side { margin: 18px 0 0; padding: 18px 0 0; border-left: 0; border-top: 1px solid #000; box-shadow: 0 -1px 0 #ffffff14; }
 }

@@ -21,5 +21,5 @@
 
 - [Development](how-to/development.md)
 - [Rules for contributors and coding agents](../AGENTS.md)
-- Plans of larger features: [live recording](plans/live-recording.md), [audio source](plans/audio-source.md), [web page usability](plans/web-page-usability.md), [end-to-end tests](plans/e2e-tests.md), [the recording deck](plans/recording-deck.md), [the job library](plans/job-library.md)
+- Plans of larger features: [live recording](plans/live-recording.md), [audio source](plans/audio-source.md), [web page usability](plans/web-page-usability.md), [end-to-end tests](plans/e2e-tests.md), [the recording deck](plans/recording-deck.md), [the job library](plans/job-library.md), [the deck controls](plans/deck-controls.md)
 - [To do](todo.md) — open work, such as checks on hardware nobody had at hand

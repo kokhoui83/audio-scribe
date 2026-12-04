@@ -183,6 +183,23 @@ def _(served):
     assert Page(served.html).by_id("signal-hint")["attrs"].get("role") == "status"
 
 
+@then("the page has a key that tests the input and says whether a test is running")
+def _(served):
+    key = Page(served.html).by_id("test")
+    assert key["tag"] == "button" and key["attrs"].get("aria-pressed") == "false"
+
+
+@then("the source is chosen with a labelled group of radio buttons")
+def _(served):
+    page = Page(served.html)
+    group = next(e for e in page.elements if e["attrs"].get("role") == "radiogroup")
+    assert page.by_id(group["attrs"]["aria-labelledby"])["text"].strip()
+    radios = [
+        e for e in page.elements if e["attrs"].get("type") == "radio" and e["attrs"].get("name") == "source"
+    ]
+    assert [r["attrs"]["value"] for r in radios] == ["mic", "shared"]
+
+
 # ------------------------------------------------------------ the job list
 
 
