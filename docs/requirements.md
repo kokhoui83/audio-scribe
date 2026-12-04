@@ -64,6 +64,7 @@ is unrelated to "Speaker 1" in another).
 | FR-66 | An archived job can be deleted permanently: its audio, its transcripts and its record are all removed. The web page first says what will be erased and that it cannot be undone. |
 | FR-67 | The web page has an icon of its own, a tape reel, for the browser tab and bookmarks. |
 | FR-68 | A transcript is shown under the tape label of its job (name, length, language, number of speakers), with the speakers named in their own colours and every turn marked with the time at which it starts. |
+| FR-69 | When a share has no audio (a browser that cannot share the audio of a tab, such as Firefox or Safari, or *Share audio* not ticked), the page says so next to the Record and Test keys, and says what to do instead: use Chrome or Edge, or a loopback device. |
 
 ### Output
 

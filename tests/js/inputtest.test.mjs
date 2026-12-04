@@ -65,6 +65,25 @@ describe("testing the input without recording", () => {
     assert.equal(pressed(), "false");
   });
 
+  it("says why next to the keys, where the user is looking, and not only in the problems at the top", async () => {
+    test = createInputTest({ ...b.deps, open: async () => { throw new Error("The shared tab has no audio."); } });
+    await test.toggle();
+    assert.match(note(), /The input cannot be tested: The shared tab has no audio\./);
+    await test.toggle();
+    assert.match(note(), /The input cannot be tested/);
+  });
+
+  it("goes back to the usual note once a test runs and stops", async () => {
+    let fail = true;
+    test = createInputTest({ ...b.deps, open: async () => { if (fail) throw new Error("no"); return sourceOf(microphone); } });
+    await test.toggle();
+    fail = false;
+    await test.toggle();
+    assert.match(note(), /nothing is recorded/i);
+    await test.toggle();
+    assert.match(note(), /Transcription starts while you record/);
+  });
+
   it("ignores a second press while the source is still being opened", async () => {
     let open;
     b.gate = new Promise((resolve) => { open = resolve; });

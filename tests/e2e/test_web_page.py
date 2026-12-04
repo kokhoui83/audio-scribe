@@ -306,6 +306,31 @@ def _(ui, text):
     expect(ui.page.locator("dialog[open] #viewer-specs")).to_contain_text(text)
 
 
+SHARE_WITHOUT_AUDIO = """
+navigator.mediaDevices.getDisplayMedia = async () => {
+  const canvas = document.createElement("canvas");
+  return canvas.captureStream();
+};
+"""
+
+
+@given("the browser shares tabs without their audio")
+def _(ui, server):
+    ui.page.add_init_script(SHARE_WITHOUT_AUDIO)
+    ui.page.goto(server)
+    expect(ui.page.locator("#workers .chip")).to_be_visible()
+
+
+@when("the user tries to test the input")
+def _(ui):
+    ui.page.locator("#test").click()
+
+
+@then(parsers.parse('the note next to the keys says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("#record-note")).to_contain_text(text)
+
+
 @when("the user starts testing the input")
 def _(ui):
     ui.page.locator("#test").click()

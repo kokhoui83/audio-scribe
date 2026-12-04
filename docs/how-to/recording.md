@@ -217,7 +217,7 @@ transcribed later; nothing is lost.
 | --- | --- | --- |
 | "The audio cannot be recorded: The microphone…" | The browser or the operating system denied access to the input. | Allow the microphone for the page in the browser's site settings. On macOS also check *System Settings → Privacy & Security → Microphone*. |
 | "Sharing was not started" | The share dialog was cancelled or blocked. | Click **Record** again and choose a tab or screen. |
-| "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device. |
+| "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. **Firefox and Safari cannot capture the audio of a tab or screen at all**; the page then says so, in the note next to the Record and Test keys and at the top. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device with the microphone. |
 | The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Watch the strips of the deck: the input that says NO SIGNAL is the one to check. Check the call app's speaker setting. |
 | "This browser cannot record here" | The page is not on `localhost` or HTTPS. | See above. |
 | "The server no longer accepts this recording", with a *Save the recording* link | The job was cancelled or deleted, or the server considered the recording ended. | Save the recording with the link and upload it as a file. |

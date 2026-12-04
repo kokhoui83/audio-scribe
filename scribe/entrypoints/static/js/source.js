@@ -131,6 +131,21 @@ async function microphoneStream() {
   } finally { releaseListing(); }
 }
 
+// What to tell the user when a share came without audio. Firefox and Safari cannot capture the audio of a tab
+// or screen at all, so asking the user to tick "Share audio" there would send them looking for a box that does
+// not exist.
+export function noAudioMessage(userAgent = navigator.userAgent) {
+  const unable = /Firefox\//.test(userAgent) ? "Firefox"
+    : /Safari\//.test(userAgent) && !/Chrome\/|Chromium\/|Edg\//.test(userAgent) ? "Safari" : null;
+  const start = "The shared screen or tab has no audio.";
+  if (unable) {
+    return `${start} ${unable} cannot capture the audio of a tab or screen. Record meetings in Chrome or Edge, or choose `
+           + "Microphone with a loopback device (see docs/how-to/recording.md).";
+  }
+  return `${start} Choose a browser tab, or on Windows the entire screen, and tick "Share audio". `
+         + "See docs/how-to/recording.md for other ways.";
+}
+
 async function sharedStream() {
   let shared;
   try { shared = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); }
@@ -141,8 +156,7 @@ async function sharedStream() {
   shared.getAudioTracks().forEach((track) => { track.onended = () => { sharing.ended = true; sharing.onEnded(); }; });
   if (!shared.getAudioTracks().length) {
     stopAll(shared);
-    throw new Error("The shared screen or tab has no audio. Choose a browser tab, or on Windows the entire screen, and tick "
-                    + "\"Share audio\". Chrome and Edge can do this; Firefox and Safari cannot. See docs/how-to/recording.md for other ways.");
+    throw new Error(noAudioMessage());
   }
   return { shared, sharing };
 }

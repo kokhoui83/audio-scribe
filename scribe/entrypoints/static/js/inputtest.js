@@ -27,7 +27,13 @@ export function createInputTest({ open, startMeters, chosenInputs, release, show
     opening = true;
     let source;
     try { source = await open(); }
-    catch (error) { showProblem(`The input cannot be tested: ${error.message}`); return; }
+    catch (error) {
+      // Next to the keys, where the user is looking, as well as among the problems at the top.
+      const said = `The input cannot be tested: ${error.message}`;
+      showProblem(said);
+      show(false, said);
+      return;
+    }
     finally { opening = false; }
     session = { source, stopMeters: startMeters(source.inputs, "TESTING") };
     // Ending the share from the browser's own bar ends the test, as it ends a recording.

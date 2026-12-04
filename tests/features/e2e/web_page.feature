@@ -94,6 +94,14 @@ Feature: The web page in a browser
     When the user views the recording
     Then the transcript shows "Speaker 1" saying "Hello from the microphone."
 
+  @FR-69
+  Scenario: A share without audio is explained next to the keys
+    Given the browser shares tabs without their audio
+    When the user chooses to record a meeting
+    And the user tries to test the input
+    Then the note next to the keys says "has no audio"
+    And the input is no longer being tested
+
   @FR-60
   Scenario: The deck shows that the microphone is receiving sound
     Then the "Microphone" input says "NO INPUT"
