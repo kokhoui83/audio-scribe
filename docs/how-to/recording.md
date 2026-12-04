@@ -11,13 +11,16 @@ seconds and speaker identification are left.
    recording as they do to an upload.
 3. Choose what to record (see [Choose what to record](#choose-what-to-record);
    the default is the microphone), click **Record** and allow what the browser asks.
-4. The recording appears in the job list as *recording*. After half a minute
+4. The deck shows what is being recorded: the reels turn, the counter runs,
+   and every input (the microphone, the shared audio) has a strip with a meter,
+   a waveform and a badge; see [Is sound arriving?](#is-sound-arriving).
+   The recording appears in the job list as *recording*. After half a minute
    or so the text so far appears under the button and keeps growing. The
    newest five to ten seconds are always missing: they are transcribed again
    once more has been said.
 5. Click **Stop**. The job changes to *processing*: the rest is transcribed,
    then speakers are identified. After that it is a job like any other:
-   view, download, name the speakers, re-run.
+   view, download, name the speakers, re-run. Find it in the *Tape library*, under the tab of the day it was made.
 
 The transcript is written to `data/output/Recording <date> <time>.md` and the
 audio is kept in `data/archive/`.
@@ -25,6 +28,25 @@ audio is kept in `data/archive/`.
 Keep the tab open while recording. If you close it, or the connection is lost
 for more than two minutes (`RECORDING_IDLE_SECONDS`), the recording is ended
 and what arrived is transcribed.
+
+## Is sound arriving?
+
+Every input that is recorded has its own strip, so in a meeting you see the
+shared audio and your microphone separately. The badge says it in words:
+
+| Badge | Meaning |
+| --- | --- |
+| RECEIVING | Sound arrived in the last second and a half. |
+| QUIET | A pause: sound was last heard 1.5 to 5 seconds ago. |
+| WAITING | Nothing yet, for less than 5 seconds. |
+| NO SIGNAL | Nothing for 5 seconds or more (amber). The deck says which input to check; the recording goes on. |
+| TOO LOUD | The signal reached full scale in the last second (red). Move back or lower the input level. |
+| NO INPUT | Not recording. The strips preview what the chosen source will record. |
+
+Look at the strips in the first seconds: a flat waveform on the shared audio
+means the meeting is muted or the wrong tab is shared, and it is cheaper to
+find out then than from an empty transcript. If you only listen for a while,
+your microphone turns amber; that is expected and harmless.
 
 ## Choose what to record
 
@@ -179,7 +201,7 @@ transcribed later; nothing is lost.
 | "The audio cannot be recorded: The microphone…" | The browser or the operating system denied access to the input. | Allow the microphone for the page in the browser's site settings. On macOS also check *System Settings → Privacy & Security → Microphone*. |
 | "Sharing was not started" | The share dialog was cancelled or blocked. | Click **Record** again and choose a tab or screen. |
 | "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device. |
-| The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Play a sound and watch the level in the system's sound settings; check the call app's speaker setting. |
+| The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Watch the strips of the deck: the input that says NO SIGNAL is the one to check. Check the call app's speaker setting. |
 | "This browser cannot record here" | The page is not on `localhost` or HTTPS. | See above. |
 | "The server no longer accepts this recording", with a *Save the recording* link | The job was cancelled or deleted, or the server considered the recording ended. | Save the recording with the link and upload it as a file. |
 | "The server cannot be reached", with the same link | The API did not answer five times in a row. | Save the recording; check `docker compose ps`; upload the file when the service is back. |

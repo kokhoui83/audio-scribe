@@ -1,0 +1,107 @@
+/* The job list as a tape library: index tabs on top of a drawer, and a tape for every job.
+   Dark in both themes, with the --deck-*, --tape-* and --tab-* variables of app.css. */
+
+.library { position: relative; margin-bottom: 16px; padding: 18px 22px 22px; border: 1px solid #000; border-radius: 14px; overflow: hidden;
+           background: linear-gradient(#26211b, var(--deck-panel)); box-shadow: 0 10px 26px #0006; color: var(--deck-text); }
+.library h2 { margin: 0; font: 700 11px system-ui; letter-spacing: .25em; text-transform: uppercase; color: var(--deck-muted); }
+.library :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---- index tabs ---- */
+.tabs { display: flex; align-items: flex-end; gap: 4px; margin-top: 16px; padding: 0 6px; overflow-x: auto; scroll-snap-type: x proximity; }
+.tabs [role=tab] { position: relative; flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 16px 7px; scroll-snap-align: start;
+                   border: 1px solid #000; border-bottom: 0; border-radius: 9px 9px 0 0; cursor: pointer; white-space: nowrap;
+                   font: 700 11px system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--tab-muted);
+                   background: linear-gradient(var(--tab), #1d1a16); box-shadow: inset 0 1px 0 #ffffff1c; }
+.tabs [role=tab]:hover { color: var(--deck-text); border-color: #000; }
+.tabs [role=tab].vacant { opacity: .7; }
+.tabs [role=tab][aria-selected=true] { z-index: 1; opacity: 1; padding-top: 11px; color: var(--tab-ink);
+                                       background: linear-gradient(#f0e7cf, var(--tab-selected)); box-shadow: inset 0 1px 0 #fff9, 0 -2px 5px #0006; }
+.count { min-width: 20px; padding: 0 6px; border-radius: 999px; text-align: center; background: var(--deck-strip); color: var(--deck-muted); font: 700 11px system-ui; letter-spacing: 0; }
+[aria-selected=true] > .count { background: var(--tab-ink); color: #f0e7cf; }
+.lamp { width: 7px; height: 7px; border-radius: 50%; background: var(--deck-run); box-shadow: 0 0 8px var(--deck-run); animation: blink 1.2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .3; } }
+
+.drawer { padding: 14px 12px; border: 1px solid #000; border-top: 3px solid var(--tab-selected); border-radius: 0 0 10px 10px;
+          background: #1c1814; box-shadow: inset 0 2px 10px #000a; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter { padding: 4px 12px; border: 1px solid #4a443c; border-radius: 999px; background: var(--deck-strip); color: var(--deck-text);
+          font: 600 12px system-ui; letter-spacing: .04em; }
+.filter .count { background: transparent; padding: 0 0 0 4px; min-width: 0; color: inherit; opacity: .75; }
+.filter[aria-pressed=true] { background: var(--chip-on); color: var(--chip-ink); border-color: var(--chip-on); }
+.total { margin-left: auto; font-size: 12px; color: var(--deck-muted); }
+.range { margin: 0 0 10px; font-size: 12px; color: var(--deck-muted); }
+.library .empty { padding: 26px 0; color: var(--deck-muted); }
+
+/* ---- the rows: a real table, laid out as cards (the roles in the markup keep it a table) ---- */
+.library table { display: block; width: 100%; }
+.library tbody { display: grid; gap: 10px; }
+.library tr { display: grid; grid-template-columns: 232px minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; padding: 10px 14px 10px 10px;
+              border: 1px solid #000; border-radius: 8px; background: var(--deck-strip); box-shadow: inset 0 1px 8px #000, 0 1px 0 #ffffff12; }
+.library td { padding: 0; border: 0; min-width: 0; text-align: left; vertical-align: middle; }
+
+/* the tape: its label carries the name, size, language and speakers */
+.tape { --tone: var(--tape-green); position: relative; width: 220px; height: 106px; padding: 7px 7px 0; border: 2px solid #6b5f45; border-radius: 8px;
+        background: linear-gradient(#efe6cc, #d8cdb0); box-shadow: 0 3px 5px #000a, inset 0 1px 0 #fff9; color: var(--tape-ink); }
+.tape::before, .tape::after { content: ""; position: absolute; bottom: 6px; width: 6px; height: 6px; border-radius: 50%;
+                              background: radial-gradient(#999, #444); box-shadow: inset 0 1px 1px #000a; }
+.tape::before { left: 5px; } .tape::after { right: 5px; }
+.tape[data-state=processing] { --tone: var(--tape-blue); }
+.tape[data-state=recording], .tape[data-state=failed] { --tone: var(--tape-red); }
+.tape[data-state=queued] { --tone: var(--tape-amber); }
+.tape[data-state=cancelled] { --tone: var(--tape-grey); }
+.paper { height: 60px; overflow: hidden; border: 1px solid #8a7d5e; border-radius: 3px; background: var(--tape-paper); }
+.stripe { display: flex; justify-content: space-between; height: 15px; padding: 0 7px; background: var(--tone); color: var(--tape-stripe-text);
+          font: 700 8px/16px system-ui; letter-spacing: .2em; text-transform: uppercase; }
+.tape-name { padding: 2px 7px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/17px Georgia, "Times New Roman", serif; }
+.tape-specs { margin: 1px 7px 0; padding-top: 2px; overflow: hidden; white-space: nowrap; border-top: 1px solid #c9bd9c;
+              font: 600 11px/17px system-ui; color: var(--tape-muted); }
+.tape-base { position: absolute; left: 30px; right: 30px; bottom: 0; height: 30px; display: flex; align-items: center; justify-content: center;
+             background: #2a2622; clip-path: polygon(0 0, 100% 0, 94% 100%, 6% 100%); }
+.tape-window { display: flex; align-items: center; justify-content: space-around; width: 92px; height: 20px; padding: 0 7px; border-radius: 10px; background: #0d0b09; }
+.hub { position: relative; width: 15px; height: 15px; border-radius: 50%; background: #e4dac0; animation: spin 1.6s linear infinite; animation-play-state: paused; }
+.hub::before, .hub::after { content: ""; position: absolute; top: 2px; bottom: 2px; left: 50%; width: 2px; margin-left: -1px; background: #2a2622; }
+.hub::after { transform: rotate(90deg); }
+.tape[data-state=processing] .hub, .tape[data-state=recording] .hub { animation-play-state: running; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* beside the tape */
+.info { display: grid; gap: 5px; }
+.info .sig { display: inline-flex; align-items: center; gap: 6px; justify-self: start; padding: 2px 10px; border: 1px solid #000; border-radius: 999px;
+             background: var(--deck-idle-bg); color: var(--deck-idle); font: 700 11px system-ui; letter-spacing: .08em; text-transform: uppercase; }
+.info .sig [class^=status-] { color: inherit; }
+.info .sig .led { width: 8px; height: 8px; border-radius: 50%; background: #555; }
+.sig[data-state=done] { background: var(--deck-ok-bg); color: var(--deck-ok); }
+.sig[data-state=done] .led { background: var(--deck-ok); box-shadow: 0 0 8px var(--deck-ok); }
+.sig[data-state=processing] { background: var(--deck-run-bg); color: var(--deck-run); }
+.sig[data-state=processing] .led { background: var(--deck-run); box-shadow: 0 0 8px var(--deck-run); animation: blink 1.2s ease-in-out infinite; }
+.sig[data-state=queued] { background: var(--deck-warn-bg); color: var(--deck-warn); }
+.sig[data-state=queued] .led { background: var(--deck-warn); }
+.sig[data-state=failed], .sig[data-state=recording] { background: var(--deck-bad-bg); color: var(--deck-bad); }
+.sig[data-state=failed] .led { background: var(--deck-bad); }
+.sig[data-state=recording] .led { background: var(--deck-led); box-shadow: 0 0 8px var(--deck-led); animation: blink 1.2s ease-in-out infinite; }
+.segments { display: flex; gap: 2px; max-width: 260px; }
+.segments i { flex: 1; height: 6px; border-radius: 1px; background: #2a2622; }
+.segments i.on { background: var(--deck-run); }
+.plain { font-size: 13px; color: var(--deck-text); }
+.dim { font-size: 12px; color: var(--deck-muted); }
+.ahead { font-size: 12px; color: var(--deck-warn); }
+.why { font-size: 12px; color: var(--deck-bad); overflow-wrap: anywhere; }
+
+/* actions: three places that never move */
+.actions { white-space: nowrap; }
+.library td.actions { display: grid; grid-template-columns: 78px 78px 40px; gap: 6px; justify-content: end; }
+.library .actions button { width: 100%; padding: 6px 0; border: 1px solid #000; border-radius: 5px; color: var(--deck-text);
+                           background: linear-gradient(#4a443c, #2a2622); box-shadow: 0 2px 0 #0a0908, inset 0 1px 0 #fff2; font: 600 13px system-ui; }
+.library .actions button:hover { border-color: var(--deck-muted); }
+.library .actions button.primary { color: var(--tape-ink); background: linear-gradient(#e8e0cc, #b9ad90); box-shadow: 0 2px 0 #6b5f45, inset 0 1px 0 #fff8; }
+.library .actions button[data-action=delete] { display: flex; align-items: center; justify-content: center; }
+.library .actions button[data-action=delete]:hover { color: var(--deck-key-text); background: linear-gradient(#bd2c24, var(--deck-key)); }
+
+@media (prefers-reduced-motion: reduce) { .hub, .lamp, .sig .led { animation: none !important; } }
+@media (max-width: 860px) {
+  .library { padding-left: 14px; padding-right: 14px; }
+  .library tr { grid-template-columns: 1fr; justify-items: center; }
+  .library td.info, .library td.actions { width: 100%; }
+  .library td.actions { grid-template-columns: 1fr 1fr 44px; }
+}

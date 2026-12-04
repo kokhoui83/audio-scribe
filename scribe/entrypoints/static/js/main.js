@@ -4,7 +4,7 @@ import { initRecorder } from "./recorder.js";
 import { keepRefreshing, onRefresh, refresh } from "./refresh.js";
 import { initSource } from "./source.js";
 import { refreshHealth } from "./status.js";
-import { refreshJobs } from "./jobs.js";
+import { initLibrary, refreshJobs } from "./library.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
@@ -12,6 +12,7 @@ const REFRESH_EVERY_MS = 2000;
 
 onRefresh(refreshHealth);
 onRefresh(refreshJobs);
+initLibrary();
 initUpload();
 initSource();
 initRecorder();

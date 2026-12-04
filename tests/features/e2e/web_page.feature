@@ -76,3 +76,46 @@ Feature: The web page in a browser
     Then a recording is listed as "done"
     When the user views the recording
     Then the transcript shows "Speaker 1" saying "Hello from the microphone."
+
+  @FR-60
+  Scenario: The deck shows that the microphone is receiving sound
+    Then the "Microphone" input says "NO INPUT"
+    When the user starts recording with the microphone
+    Then the "Microphone" input hears sound
+    When the user stops recording
+    Then the "Microphone" input says "NO INPUT"
+
+  @FR-61
+  Scenario: Jobs are found under the tab of their period
+    Given "memo.mp3" has been uploaded
+    Then the "Older" tab is selected and holds 1 job
+    When the user opens the "Today" tab
+    Then "memo.mp3" is no longer listed
+    And the page says that nothing is there from today
+    When the user opens the "Older" tab
+    Then "memo.mp3" is listed as "queued"
+
+  @FR-61
+  Scenario: The jobs of a tab are narrowed by state
+    Given "call.mp3" has been uploaded and transcribed
+    And "memo.mp3" has been uploaded
+    When the user filters the jobs by "Done"
+    Then "call.mp3" is listed as "done"
+    And "memo.mp3" is no longer listed
+    When the user filters the jobs by "Active"
+    Then "memo.mp3" is listed as "queued"
+    And "call.mp3" is no longer listed
+
+  @FR-62
+  Scenario: Waiting jobs say their place in the queue
+    Given "first.mp3" has been uploaded
+    And "second.mp3" has been uploaded
+    Then "first.mp3" says "Next in line"
+    And "second.mp3" says "1 job ahead of this one"
+
+  @FR-63
+  Scenario: The tape of a finished job carries its details
+    Given "call.mp3" has been uploaded and transcribed
+    Then the tape of "call.mp3" shows "EN"
+    And the tape of "call.mp3" shows "1 speaker"
+

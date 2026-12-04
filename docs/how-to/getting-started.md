@@ -59,6 +59,20 @@ A file is picked up once it has stopped changing for 5 seconds.
 In the web page, **View** shows the transcript, lets you name the speakers
 (the files on disk are updated) and download any format.
 
+### The tape library
+
+Every job is a tape in the *Tape library*. Its label carries the name, size,
+language and number of speakers (language and speakers are known once the job
+is done); the state, progress, length, time and, for a failed job, the reason
+are beside it. A job that waits says its place: *Next in line*, or how many
+jobs are ahead of it.
+
+Tapes are kept under tabs by the day they were added: **Today**,
+**Yesterday**, **Last week** (2 to 7 days ago), **Last month** (8 to 30 days
+ago) and **Older**. A lamp on a tab means that a job in it is being processed.
+The chips *All*, *Active*, *Done* and *Failed* narrow the tab (a cancelled job
+counts as failed). The page shows the 500 newest jobs.
+
 ## 5. Stop
 
 ```sh

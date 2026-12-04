@@ -24,11 +24,16 @@ curl http://localhost:8090/api/jobs/<id>
 {
   "id": "82d08385-…", "filename": "meeting.mp3", "status": "processing",
   "stage": "transcribing", "progress": 0.42, "attempts": 1, "max_attempts": 3,
-  "language": null, "num_speakers": null, "error": null, "outputs": []
+  "language": null, "num_speakers": null, "error": null, "outputs": [],
+  "queue_position": null
 }
 ```
 
 `status` is one of `queued`, `processing`, `done`, `failed`, `cancelled`.
+
+`queue_position` is the place of a job that waits for a worker: 1 is the job a
+worker takes next, 2 the one after it. It is `null` for every other job,
+including a recording that is still going on, which does not occupy a worker.
 
 ## Fetch the transcript
 
@@ -89,7 +94,7 @@ curl -X POST localhost:8090/api/recordings/$id/finish
 | Method | Path | Purpose | Errors |
 | --- | --- | --- | --- |
 | `GET` | `/api/health` | Database, job counts, workers | `503` database down |
-| `GET` | `/api/jobs?status=&limit=&offset=` | List, newest first | |
+| `GET` | `/api/jobs?status=&limit=&offset=` | List, newest first (`limit` up to 500) | |
 | `POST` | `/api/jobs` | Upload | `400` empty file / bad option |
 | `GET` | `/api/jobs/{id}` | One job | `404` |
 | `GET` | `/api/jobs/{id}/transcript?format=&download=` | Transcript | `409` not done, `400` bad format |

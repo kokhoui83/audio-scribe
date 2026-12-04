@@ -35,7 +35,7 @@ export function serve(routes) {
 
 export const job = (id, fields = {}) => ({
   id, filename: `${id}.mp3`, source: "upload", folder: "", size_bytes: 1048576, status: "done",
-  progress: 0, stage: null, attempts: 0, max_attempts: 3, recording: false, duration_s: 60,
+  progress: 0, stage: null, attempts: 0, max_attempts: 3, recording: false, queue_position: null, duration_s: 60,
   language: "en", num_speakers: 2, created_at: "2026-01-01T10:00:00Z", error: null, ...fields,
 });
 

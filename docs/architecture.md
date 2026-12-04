@@ -78,7 +78,7 @@ build if, for example, a use case imports FastAPI or an adapter.
 
 | Port | Purpose | Adapters |
 | --- | --- | --- |
-| `JobRepository` | Durable job store and queue; also holds each transcript and the draft of each recording | `PostgresJobRepository`, `InMemoryJobRepository` |
+| `JobRepository` | Durable job store and queue (also tells which jobs wait, in the order they will be taken); also holds each transcript and the draft of each recording | `PostgresJobRepository`, `InMemoryJobRepository` |
 | `WorkerRegistry` | What workers report about themselves | `PostgresWorkerRegistry`, `InMemoryWorkerRegistry` |
 | `FileStore` | Inbox, staging (including recordings as they arrive), output, archive, failed | `LocalFileStore` |
 | `AudioDecoder` | Any media file to 16 kHz mono samples, from a given second on | `FfmpegDecoder` |

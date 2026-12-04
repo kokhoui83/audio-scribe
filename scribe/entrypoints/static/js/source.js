@@ -13,11 +13,31 @@ const remember = (key, value) => { try { localStorage.setItem(key, value); } cat
 
 const stopAll = (stream) => stream.getTracks().forEach((track) => track.stop());
 
+let whenChosen = () => {};
+// Called whenever the user changes what will be recorded, so that the deck can preview the inputs.
+export const onSourceChosen = (callback) => { whenChosen = callback; };
+
 function showSourceChoices() {
   const shared = $("source").value === "shared";
   $("source-mic-label").hidden = shared && $("source-with-mic").checked === false;
   $("source-with-mic-label").hidden = !shared;
+  whenChosen();
 }
+
+const SHARED = { name: "Shared audio", kind: "shared" };
+const MICROPHONE = { name: "Microphone", kind: "microphone" };
+
+// The inputs that would be recorded now, for the deck to show before the recording starts.
+export function chosenInputs() {
+  if ($("source").value !== "shared") return [MICROPHONE];
+  return $("source-with-mic").checked ? [SHARED, MICROPHONE] : [SHARED];
+}
+
+const microphoneInput = (stream) => {
+  const chosen = $("source-mic").selectedOptions[0];
+  return { ...MICROPHONE, detail: chosen ? chosen.textContent : "Default", stream };
+};
+const sharedInput = (stream) => ({ ...SHARED, detail: stream.getAudioTracks()[0].label || "tab or screen", stream });
 
 // Firefox withdraws the temporary microphone permission, and with it the input names, when the last
 // track stops. The stream therefore stays open while the user chooses, until the chosen input has
@@ -112,19 +132,26 @@ async function sharedStream() {
 }
 
 // Mixes the shared audio with the microphone into one stream.
-function mixedStream(shared, microphone) {
+function mixedStream(sharedAudio, microphone) {
   const context = new AudioContext();
   const mixed = context.createMediaStreamDestination();
-  context.createMediaStreamSource(new MediaStream(shared.getAudioTracks())).connect(mixed);
+  context.createMediaStreamSource(sharedAudio).connect(mixed);
   context.createMediaStreamSource(microphone).connect(mixed);
-  return { stream: mixed.stream, release: [shared, microphone], context };
+  return { stream: mixed.stream, context };
 }
 
-// Returns the stream to record and what must be released when it ends.
+// Returns the stream to record, what must be released when it ends, and the separate inputs the
+// stream is made of (the deck shows a meter for each).
 async function sourceStream() {
-  if ($("source").value !== "shared") return { stream: await microphoneStream(), release: [] };
+  if ($("source").value !== "shared") {
+    const microphone = await microphoneStream();
+    return { stream: microphone, release: [], inputs: [microphoneInput(microphone)] };
+  }
   const { shared, sharing } = await sharedStream();
-  if (!$("source-with-mic").checked) return { stream: new MediaStream(shared.getAudioTracks()), release: [shared], sharing };
+  const sharedAudio = new MediaStream(shared.getAudioTracks());
+  if (!$("source-with-mic").checked) {
+    return { stream: sharedAudio, release: [shared], sharing, inputs: [sharedInput(sharedAudio)] };
+  }
   let microphone;
   try { microphone = await microphoneStream(); }
   catch (error) { stopAll(shared); throw error; }
@@ -132,7 +159,8 @@ async function sourceStream() {
     stopAll(microphone);
     throw new Error("Sharing ended before the recording started.");
   }
-  return { ...mixedStream(shared, microphone), sharing };
+  return { ...mixedStream(sharedAudio, microphone), release: [shared, microphone], sharing,
+           inputs: [sharedInput(sharedAudio), microphoneInput(microphone)] };
 }
 
 // Opens the chosen source. Throws an Error whose message is meant for the user.

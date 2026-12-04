@@ -40,7 +40,7 @@ class SpeakerNames(BaseModel):
     names: dict[str, str]
 
 
-def job_view(job: Job) -> dict[str, Any]:
+def job_view(job: Job, queue_position: int | None = None) -> dict[str, Any]:
     return {
         "id": job.id,
         "filename": job.filename,
@@ -65,6 +65,7 @@ def job_view(job: Job) -> dict[str, Any]:
         "started_at": job.started_at,
         "finished_at": job.finished_at,
         "recording": job.is_live,
+        "queue_position": queue_position,
     }
 
 
@@ -105,6 +106,10 @@ def _optional_flag(name: str, raw: str) -> bool | None:
 
 def create_app(service: JobService) -> FastAPI:
     app = FastAPI(title="Audio Scribe", version="0.1.0")
+
+    def view(job: Job) -> dict[str, Any]:
+        waiting = job.status is JobStatus.QUEUED and not job.is_live
+        return job_view(job, service.queue_positions().get(job.id) if waiting else None)
 
     @app.exception_handler(JobNotFound)
     def _not_found(_, __):
@@ -160,7 +165,8 @@ def create_app(service: JobService) -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=500)] = 100,
         offset: Annotated[int, Query(ge=0)] = 0,
     ):
-        return {"jobs": [job_view(j) for j in service.list(status, limit, offset)]}
+        positions = service.queue_positions()
+        return {"jobs": [job_view(j, positions.get(j.id)) for j in service.list(status, limit, offset)]}
 
     @app.post("/api/jobs", status_code=201)
     def upload(
@@ -172,7 +178,7 @@ def create_app(service: JobService) -> FastAPI:
         max_speakers: Annotated[str, Form()] = "",
     ):
         options = _options(language, diarize, num_speakers, min_speakers, max_speakers)
-        return job_view(service.submit_upload(file.filename or "audio", file.file, options))
+        return view(service.submit_upload(file.filename or "audio", file.file, options))
 
     @app.post("/api/recordings", status_code=201)
     def start_recording(
@@ -184,15 +190,15 @@ def create_app(service: JobService) -> FastAPI:
         max_speakers: Annotated[str, Form()] = "",
     ):
         options = _options(language, diarize, num_speakers, min_speakers, max_speakers)
-        return job_view(service.start_recording(filename.strip() or "recording.webm", options))
+        return view(service.start_recording(filename.strip() or "recording.webm", options))
 
     @app.post("/api/recordings/{job_id}/audio")
     def add_audio(job_id: str, piece: Annotated[UploadFile, File()], offset: Annotated[int, Form(ge=0)]):
-        return job_view(service.add_audio(job_id, offset, piece.file))
+        return view(service.add_audio(job_id, offset, piece.file))
 
     @app.post("/api/recordings/{job_id}/finish")
     def finish_recording(job_id: str):
-        return job_view(service.finish_recording(job_id))
+        return view(service.finish_recording(job_id))
 
     @app.get("/api/jobs/{job_id}/draft")
     def draft(job_id: str):
@@ -201,7 +207,7 @@ def create_app(service: JobService) -> FastAPI:
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str):
-        return job_view(service.get(job_id))
+        return view(service.get(job_id))
 
     @app.get("/api/jobs/{job_id}/transcript")
     def transcript(job_id: str, format: str = "md", download: bool = False):
@@ -216,15 +222,15 @@ def create_app(service: JobService) -> FastAPI:
 
     @app.put("/api/jobs/{job_id}/speakers")
     def rename_speakers(job_id: str, body: SpeakerNames):
-        return job_view(service.rename_speakers(job_id, body.names))
+        return view(service.rename_speakers(job_id, body.names))
 
     @app.post("/api/jobs/{job_id}/retry")
     def retry(job_id: str):
-        return job_view(service.retry(job_id))
+        return view(service.retry(job_id))
 
     @app.post("/api/jobs/{job_id}/cancel")
     def cancel(job_id: str):
-        return job_view(service.cancel(job_id))
+        return view(service.cancel(job_id))
 
     @app.delete("/api/jobs/{job_id}", status_code=204)
     def delete(job_id: str):

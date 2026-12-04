@@ -5,7 +5,8 @@
 import { $, api, clock, el, pad } from "./dom.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
-import { openSource, permissionPromptOpen, releaseListing, startUnderway } from "./source.js";
+import { showIdleStrips, startMeters } from "./meters.js";
+import { chosenInputs, onSourceChosen, openSource, permissionPromptOpen, releaseListing, startUnderway } from "./source.js";
 import { optionFields } from "./upload.js";
 
 const PIECE_MS = 5000;
@@ -21,10 +22,13 @@ const recordNote = (...content) => $("record-note").replaceChildren(...content);
 
 function showRecordButton(isRecording) {
   $("record").textContent = isRecording ? "Stop" : "Record";
-  $("record").classList.toggle("primary", !isRecording);
-  $("record").classList.toggle("stop", isRecording);
-  $("record-time").hidden = !isRecording;
+  $("record").setAttribute("aria-pressed", String(isRecording));
+  $("deck").classList.toggle("recording", isRecording);
+  if (!isRecording) $("record-clock").textContent = clock(0);
 }
+
+// Before and after a recording the deck previews the inputs that the chosen source would record.
+const previewInputs = () => { if (!recording) showIdleStrips(chosenInputs()); };
 
 function recordingName(extension) {
   const now = new Date();
@@ -76,7 +80,7 @@ export async function startRecording() {
 
 function begin(source, releaseSource, job, mime) {
   const media = new MediaRecorder(source.stream, mime ? { mimeType: mime } : {});
-  const current = { job, media, releaseSource, mime: media.mimeType || mime, pieces: [], sent: 0,
+  const current = { job, media, releaseSource, stopMeters: () => {}, mime: media.mimeType || mime, pieces: [], sent: 0,
                     sending: Promise.resolve(), problem: null, started: Date.now() };
   media.ondataavailable = (event) => {
     if (!event.data.size) return;
@@ -89,6 +93,7 @@ function begin(source, releaseSource, job, mime) {
   releaseListing();  // the picker may have been opened while the job was being created
   media.start(PIECE_MS);
   recording = current;
+  current.stopMeters = startMeters(source.inputs);
   showRecordButton(true);
   $("so-far").textContent = "";
   recordNote(`Recording "${job.filename}".`);
@@ -128,9 +133,11 @@ function copyLink(current) {
 }
 
 async function finishRecording(current) {
+  current.stopMeters();
   current.releaseSource();
   recording = null;
   showRecordButton(false);
+  previewInputs();
   $("record").disabled = true;
   recordNote("Sending the last of the recording…");
   await current.sending;
@@ -167,6 +174,8 @@ async function refreshRecording() {
 }
 
 export function initRecorder() {
+  onSourceChosen(previewInputs);
+  previewInputs();
   $("record").onclick = () => {
     if (!recording) startRecording();
     else if (recording.media.state !== "inactive") recording.media.stop();

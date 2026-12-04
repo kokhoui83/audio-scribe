@@ -112,6 +112,28 @@ class TestListing:
         done = api.http.get("/api/jobs", params={"status": "done"}).json()["jobs"]
         assert [j["filename"] for j in done] == ["a.mp3"]
 
+    def test_a_queued_job_says_how_many_jobs_are_ahead_of_it(self, api):
+        api.upload("a.mp3")
+        api.clock.advance(1)
+        api.upload("b.mp3")
+        places = {j["filename"]: j["queue_position"] for j in api.http.get("/api/jobs").json()["jobs"]}
+        assert places == {"a.mp3": 1, "b.mp3": 2}
+
+    def test_only_a_job_that_waits_has_a_place_in_the_queue(self, api):
+        done = api.finished(name="a.mp3")
+        assert done["queue_position"] is None
+        api.clock.advance(1)
+        waiting = api.upload("b.mp3")
+        assert api.http.get(f"/api/jobs/{waiting['id']}").json()["queue_position"] == 1
+
+    def test_a_recording_that_is_going_on_holds_no_place(self, api):
+        recording = api.http.post("/api/recordings", data={"filename": "talk.webm"}).json()
+        api.clock.advance(1)
+        api.upload("b.mp3")
+        places = {j["filename"]: j["queue_position"] for j in api.http.get("/api/jobs").json()["jobs"]}
+        assert places == {"talk.webm": None, "b.mp3": 1}
+        assert recording["queue_position"] is None
+
     def test_an_unknown_status_filter_is_rejected(self, api):
         assert api.http.get("/api/jobs", params={"status": "weird"}).status_code == 422
 

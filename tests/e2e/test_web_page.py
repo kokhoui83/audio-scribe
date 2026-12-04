@@ -5,6 +5,8 @@ them (so the names the page gives its buttons are tested too). What the speech m
 
 from __future__ import annotations
 
+import re
+
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -200,3 +202,63 @@ def _(ui):
 @then("the page says that nothing is wrong")
 def _(ui):
     expect(ui.page.locator("#banners .banner")).to_have_count(0)
+
+
+@when("the user starts recording with the microphone")
+def _(ui):
+    ui.page.locator("#record").click()
+    expect(ui.page.locator("#record")).to_have_text("Stop")
+
+
+@when("the user stops recording")
+def _(ui):
+    ui.page.locator("#record").click()
+    expect(ui.page.locator("#record-note")).to_contain_text("is recorded")
+
+
+def _badge(ui, name: str):
+    return ui.page.locator(".strip", has=ui.page.get_by_text(name, exact=True)).locator(".sig")
+
+
+@then(parsers.parse('the "{name}" input says "{signal}"'))
+def _(ui, name, signal):
+    expect(_badge(ui, name)).to_have_text(signal)
+
+
+@then(parsers.parse('the "{name}" input hears sound'))
+def _(ui, name):
+    # Chromium's fake microphone beeps at full scale, which the page rightly calls too loud; a real
+    # microphone is heard as "receiving". Either way sound arrives.
+    expect(_badge(ui, name)).to_have_text(re.compile("RECEIVING|TOO LOUD"))
+
+
+@then(parsers.parse('the "{label}" tab is selected and holds {count:d} job'))
+def _(ui, label, count):
+    tab = ui.page.get_by_role("tab", name=re.compile(rf"^{label}"))
+    expect(tab).to_have_attribute("aria-selected", "true")
+    expect(tab.locator(".count")).to_have_text(str(count))
+
+
+@when(parsers.parse('the user opens the "{label}" tab'))
+def _(ui, label):
+    ui.page.get_by_role("tab", name=re.compile(rf"^{label}")).click()
+
+
+@when(parsers.parse('the user filters the jobs by "{label}"'))
+def _(ui, label):
+    ui.page.locator("#chips").get_by_role("button", name=re.compile(rf"^{label}")).click()
+
+
+@then("the page says that nothing is there from today")
+def _(ui):
+    expect(ui.page.locator("#empty")).to_contain_text("today")
+
+
+@then(parsers.parse('"{name}" says "{text}"'))
+def _(ui, name, text):
+    expect(_row(ui, name).locator(".info")).to_contain_text(text)
+
+
+@then(parsers.parse('the tape of "{name}" shows "{text}"'))
+def _(ui, name, text):
+    expect(_row(ui, name).locator(".tape-specs")).to_contain_text(text)

@@ -1,70 +1,139 @@
-// The table of jobs and the buttons in it.
+// The rows of the job list: a tape for every job, what is going on beside it, and the buttons.
 
 import { $, api, clock, el } from "./dom.js";
+import { whenLabel } from "./periods.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
 import { openViewer } from "./viewer.js";
 
-function statusCell(job) {
-  const cell = el("td");
+const PERCENT = 100;
+const SEGMENTS = 20;
+
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const length = (seconds) => (seconds >= 3600 ? clock(seconds) : clock(seconds).slice(3));  // 52:21, or 1:02:20 from an hour on
+
+function kindOf(job) {
+  if (job.source === "upload") return "upload";
+  return job.source === "recording" ? "recording" : "inbox";
+}
+
+// What the label of the tape calls the job: a recording by when it was made, a file by its own name.
+function tapeName(job) {
+  if (job.source !== "recording") return job.filename;
+  const made = new Date(job.created_at);
+  return `Recording ${made.toLocaleDateString([], { day: "numeric", month: "short" })} ${timeOf(job.created_at)}`;
+}
+
+// Size is known from the start; language and speakers only once the job has been processed.
+function tapeSpecs(job) {
+  const size = `${(job.size_bytes / 1048576).toFixed(1)} MB`;
+  if (job.status === "queued" || job.status === "processing") return [size, "detecting…"];
+  if (job.status !== "done") return [size, "—"];
+  const speakers = job.num_speakers ? plural(job.num_speakers, "speaker") : "—";
+  return [size, job.language ? job.language.toUpperCase() : "—", speakers];
+}
+
+function tapeCell(job) {
+  const working = job.status === "processing";
+  const tape = el("div", { className: "tape", title: job.filename },
+    el("div", { className: "paper" },
+      el("div", { className: "stripe" }, el("span", { className: "tape-kind" }, kindOf(job)),
+         el("span", { className: "tape-tag", "aria-hidden": "true" }, working ? "● working" : "")),
+      el("div", { className: "tape-name" }, tapeName(job)),
+      el("div", { className: "tape-specs" }, tapeSpecs(job).join(" · "))),
+    el("div", { className: "tape-base", "aria-hidden": "true" },
+      el("div", { className: "tape-window" }, el("i", { className: "hub" }), el("i", { className: "hub" }))));
+  tape.dataset.state = job.recording ? "recording" : job.status;
+  return el("td", { role: "cell", className: "tape-cell" }, tape);
+}
+
+const line = (className, text) => el("div", { className }, text);
+
+function progressBar(job) {
+  const percent = Math.round(job.progress * PERCENT);
+  const bar = el("div", { className: "segments", role: "progressbar", "aria-label": "Progress" },
+                 ...Array.from({ length: SEGMENTS }, (_, i) => el("i", { className: i < percent / (PERCENT / SEGMENTS) ? "on" : "" })));
+  bar.setAttribute("aria-valuemin", "0");
+  bar.setAttribute("aria-valuemax", "100");
+  bar.setAttribute("aria-valuenow", String(percent));
+  return bar;
+}
+
+function badge(job) {
   if (job.recording && ["queued", "processing"].includes(job.status)) {
-    cell.append(el("span", { className: "status-recording" }, el("span", { className: "dot" }), "recording"),
-                el("div", { className: "sub" }, job.status === "processing" ? "transcribing what has arrived" : "transcribed as it arrives"));
+    return el("span", { className: "sig", "data-state": "recording" }, el("span", { className: "led" }),
+              el("span", { className: "status-recording" }, "recording"));
+  }
+  const sig = el("span", { className: "sig", "data-state": job.status }, el("span", { className: "led" }),
+                 el("span", { className: `status-${job.status}` }, job.status));
+  if (job.status === "processing") sig.append(el("span", { className: "percent" }, ` ${Math.round(job.progress * PERCENT)}%`));
+  return sig;
+}
+
+function queuePlace(job) {
+  if (!job.queue_position) return null;
+  return job.queue_position === 1
+    ? line("ahead", "Next in line")
+    : line("ahead", `${plural(job.queue_position - 1, "job")} ahead of this one`);
+}
+
+function infoCell(job) {
+  const cell = el("td", { role: "cell", className: "info" }, badge(job));
+  const when = whenLabel(job.created_at);
+  if (job.recording && ["queued", "processing"].includes(job.status)) {
+    cell.append(line("dim", job.status === "processing" ? "transcribing what has arrived" : "transcribed as it arrives"));
+  } else if (job.status === "processing") {
+    const stage = job.stage ? job.stage.charAt(0).toUpperCase() + job.stage.slice(1) : "Working";
+    cell.append(progressBar(job), line("dim", job.started_at ? `${stage} · started ${timeOf(job.started_at)}` : stage));
+  } else if (job.status === "queued") {
+    cell.append(...[queuePlace(job)].filter(Boolean));
+    if (job.attempts > 0) cell.append(line("dim", `retry ${job.attempts + 1} of ${job.max_attempts} pending`));
+    cell.append(line("dim", `Added ${when}`));
+  } else if (job.status === "done") {
+    cell.append(line("plain", `${job.duration_s ? length(job.duration_s) : "0:00"} of audio · ${when}`));
   } else {
-    cell.append(el("span", { className: `status-${job.status}` }, job.status));
+    if (job.error) cell.append(line("why", job.error));
+    const tried = job.status === "failed" && job.attempts > 0 ? ` · tried ${plural(job.attempts, "time")}` : "";
+    cell.append(line("dim", `${when}${tried}`));
   }
-  if (job.status === "processing" && !job.recording) {
-    cell.append(el("br"), el("progress", { max: 1, value: job.progress }),
-                el("div", { className: "sub" }, `${job.stage || ""} ${Math.round(job.progress * 100)}%`));
-  } else if (job.status === "queued" && job.attempts > 0) {
-    cell.append(el("div", { className: "sub" }, `retry ${job.attempts + 1} of ${job.max_attempts} pending`));
-  }
-  if (job.error && job.status !== "done") cell.append(el("div", { className: "sub error" }, job.error));
+  if (job.error && job.status === "done") cell.append(line("why", job.error));
   return cell;
 }
 
+const BIN = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" `
+  + `stroke-width="1.5" stroke-linecap="round"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.6 8h5.8l.6-8M7 7v3.5M9 7v3.5"/></svg>`;
+
+// Three places, always the same: View, then the main action, then Delete. A place may be empty, but a
+// button never moves from one row to the next.
 function actionsCell(job) {
-  const cell = el("td", { className: "actions" });
+  const slots = [el("div", { className: "place" }), el("div", { className: "place" }), el("div", { className: "place" })];
   // `action` identifies the button across refreshes, so that focus can be given back to it.
-  const act = (action, label, run, primary) => {
-    const button = el("button", { className: primary ? "primary" : "" }, label);
+  const act = (slot, action, label, run, options = {}) => {
+    const button = el("button", { className: options.primary ? "primary" : "", title: options.icon ? label : "" }, options.icon ? "" : label);
+    if (options.icon) button.innerHTML = options.icon;
     button.dataset.action = action;
     button.setAttribute("aria-label", `${label} ${job.filename}`);
     button.onclick = async () => {
       try { await run(); } catch (error) { showProblem(`${label} ${job.filename}: ${error.message}`); }
       refresh();
     };
-    cell.append(button, " ");
+    slots[slot].append(button);
   };
   const url = `/api/jobs/${job.id}`;
-  if (job.status === "done") act("view", "View", () => openViewer(job), true);
-  if (["queued", "processing"].includes(job.status)) act("cancel", "Cancel", () => api(`${url}/cancel`, { method: "POST" }));
+  if (job.status === "done") act(0, "view", "View", () => openViewer(job), { primary: true });
+  if (["queued", "processing"].includes(job.status)) act(1, "cancel", "Cancel", () => api(`${url}/cancel`, { method: "POST" }));
   if (["failed", "cancelled", "done"].includes(job.status)) {
-    act("retry", job.status === "done" ? "Re-run" : "Retry", () => api(`${url}/retry`, { method: "POST" }));
+    act(1, "retry", job.status === "done" ? "Re-run" : "Retry", () => api(`${url}/retry`, { method: "POST" }));
   }
-  act("delete", "Delete", async () => {
+  act(2, "delete", "Delete", async () => {
     if (confirm(`Remove "${job.filename}" from the list? Transcript files on disk are kept.`)) await api(url, { method: "DELETE" });
-  });
-  return cell;
-}
-
-function origin(job) {
-  if (job.source === "upload") return "uploaded";
-  if (job.source === "recording") return "recorded";
-  return `inbox/${job.folder ? job.folder + "/" : ""}`;
+  }, { icon: BIN });
+  return el("td", { role: "cell", className: "actions" }, ...slots);
 }
 
 function jobRow(job) {
-  const row = el("tr", {},
-    el("td", { className: "name" }, job.filename,
-       el("div", { className: "sub" }, `${origin(job)} · ${(job.size_bytes / 1048576).toFixed(1)} MB`)),
-    statusCell(job),
-    el("td", {}, job.duration_s ? clock(job.duration_s) : ""),
-    el("td", {}, job.language || ""),
-    el("td", {}, job.status === "done" ? String(job.num_speakers || "–") : ""),
-    el("td", { className: "sub" }, new Date(job.created_at).toLocaleString()),
-    actionsCell(job),
-  );
+  const row = el("tr", { role: "row" }, tapeCell(job), infoCell(job), actionsCell(job));
   row.dataset.jobId = job.id;
   return row;
 }
@@ -88,7 +157,7 @@ function restoreFocus(tbody, focus) {
   (buttons.find((button) => button.dataset.action === focus.action) || buttons[0])?.focus();
 }
 
-function syncJobRows(jobs) {
+export function syncJobRows(jobs) {
   const tbody = $("jobs");
   const focus = focusedAction(tbody);
   const wanted = jobs.map((job) => {
@@ -110,12 +179,4 @@ function syncJobRows(jobs) {
     if (tbody.children[index] !== row) tbody.insertBefore(row, tbody.children[index] || null);
   });
   restoreFocus(tbody, focus);
-}
-
-export async function refreshJobs() {
-  let jobs;
-  // Not reaching the server is reported by the health check; the table keeps what it shows.
-  try { jobs = (await (await api("/api/jobs?limit=200")).json()).jobs; } catch (_) { return; }
-  $("empty").hidden = jobs.length > 0;
-  syncJobRows(jobs);
 }

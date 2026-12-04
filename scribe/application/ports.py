@@ -42,6 +42,12 @@ class JobRepository(Protocol):
         """Number of jobs per status (every status present)."""
         ...
 
+    def waiting_ids(self) -> list[str]:
+        """Ids of the jobs that wait for a worker, in the order workers will take
+        them. A recording that is still going on is not among them: it does not
+        occupy a worker."""
+        ...
+
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
         """Atomically start the oldest runnable job. No two callers ever get
         the same job."""

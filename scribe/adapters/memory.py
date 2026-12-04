@@ -50,6 +50,11 @@ class InMemoryJobRepository:
                 result[job.status.value] += 1
             return result
 
+    def waiting_ids(self) -> list[str]:
+        with self._lock:
+            waiting = [j for j in self._jobs.values() if j.status is JobStatus.QUEUED and j.audio_complete]
+            return [j.id for j in sorted(waiting, key=lambda j: (j.created_at, j.id))]
+
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
         with self._lock:
             runnable = [j for j in self._jobs.values() if j.is_runnable(now)]

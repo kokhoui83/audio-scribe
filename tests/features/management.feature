@@ -109,3 +109,13 @@ Feature: Managing jobs
     And the health report lists 1 worker that is alive
     When 60 seconds pass
     Then the health report lists 1 worker that is not alive
+
+  @FR-62
+  Scenario: A queued job knows its place in the queue
+    Given a queued recording "first.mp3"
+    And a queued recording "second.mp3"
+    Then the place of "first.mp3" in the queue is 1
+    And the place of "second.mp3" in the queue is 2
+    When the worker processes the queue
+    Then "first.mp3" has no place in the queue
+

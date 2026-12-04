@@ -118,6 +118,39 @@ class TestStoring:
         assert jobs.delete(make_job(1).id) is None
 
 
+class TestWaiting:
+    def test_waiting_jobs_are_listed_in_the_order_they_will_be_taken(self, jobs):
+        for n in (3, 1, 2):
+            jobs.add(make_job(n))
+        waiting = jobs.waiting_ids()
+        assert waiting == [make_job(n).id for n in (1, 2, 3)]
+        now = T0 + timedelta(minutes=1)
+        assert [jobs.claim_next("w", now).id for _ in range(3)] == waiting
+
+    def test_a_job_that_is_taken_finished_or_cancelled_no_longer_waits(self, jobs):
+        for n in (1, 2, 3):
+            jobs.add(make_job(n))
+        jobs.claim_next("w", T0 + timedelta(minutes=1))
+        jobs.update(make_job(3).id, lambda j: j.cancel(T0))
+        assert jobs.waiting_ids() == [make_job(2).id]
+
+    def test_a_job_waiting_for_its_retry_delay_still_waits(self, jobs):
+        jobs.add(make_job(1))
+        now = T0 + timedelta(minutes=1)
+        jobs.claim_next("w1", now)
+        jobs.update(make_job(1).id, lambda j: j.fail("w1", now, "boom", retryable=True, policy=POLICY))
+        assert jobs.waiting_ids() == [make_job(1).id]
+
+    def test_a_recording_that_is_still_going_on_does_not_wait_for_a_worker(self, jobs):
+        jobs.add(make_job(1, source=RECORDING, size_bytes=0, audio_complete=False))
+        jobs.add(make_job(2))
+        assert jobs.waiting_ids() == [make_job(2).id]
+
+    def test_a_recording_that_has_ended_waits_like_any_other_job(self, jobs):
+        jobs.add(make_job(1, source=RECORDING, size_bytes=0, audio_complete=True))
+        assert jobs.waiting_ids() == [make_job(1).id]
+
+
 class TestClaiming:
     def test_the_oldest_runnable_job_is_started_for_the_worker(self, jobs):
         jobs.add(make_job(2))

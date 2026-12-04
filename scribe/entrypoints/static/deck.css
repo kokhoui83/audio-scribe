@@ -1,0 +1,143 @@
+/* The recorder: a two-track tape deck with a steel face and a black control strip, and below it a
+   cassette slot for files. Colours are the --deck-* variables of app.css; the deck stays dark in both themes. */
+
+.deck { position: relative; margin-bottom: 16px; border: 1px solid #000; border-radius: 14px; overflow: hidden;
+        box-shadow: 0 14px 34px #0007; color: var(--deck-text); }
+.deck h2, .loader h2 { margin: 0; }
+.deck button:hover { border-color: var(--deck-muted); }
+.screw { position: absolute; z-index: 3; width: 11px; height: 11px; border-radius: 50%;
+         background: radial-gradient(circle at 35% 30%, #eee, #777 60%, #333); }
+.screw::after { content: ""; position: absolute; left: 1px; right: 1px; top: 5px; height: 1px; background: #222; transform: rotate(35deg); }
+.s1 { top: 10px; left: 10px; } .s2 { top: 10px; right: 10px; } .s3 { bottom: 10px; left: 10px; } .s4 { bottom: 10px; right: 10px; }
+
+/* ---- the face: reels, tape and the counter ---- */
+.face { position: relative; padding: 34px 28px 18px; border-bottom: 4px solid #0a0908; box-shadow: inset 0 1px 0 #ffffff14;
+        background: repeating-linear-gradient(90deg, #ffffff0a 0 1px, transparent 1px 3px), linear-gradient(180deg, var(--deck-face), #2c2e31); }
+.plate { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font: 700 11px Georgia, serif;
+         letter-spacing: .35em; text-transform: uppercase; color: var(--deck-plate-text); }
+.state { position: absolute; z-index: 2; top: 8px; right: 34px; display: flex; align-items: center; gap: 8px; padding: 3px 10px;
+         border-radius: 999px; background: #0000004d; font: 700 11px system-ui; letter-spacing: .12em; color: var(--deck-text); }
+.led { width: 11px; height: 11px; border-radius: 50%; background: #5a2a24; box-shadow: inset 0 1px 2px #000; }
+.recording .state .led { background: var(--deck-led); box-shadow: 0 0 10px var(--deck-led); }
+
+.top { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: end; gap: 10px; }
+.tapeline { position: absolute; left: 60px; right: 60px; bottom: 20px; height: 5px; border-radius: 3px;
+            background: linear-gradient(#4b2f1b, #7a5232, #4b2f1b); box-shadow: 0 1px 2px #0006; }
+.reel { position: relative; z-index: 1; width: 210px; height: 210px; filter: drop-shadow(0 6px 6px #0006); }
+.reel svg { display: block; width: 100%; height: 100%; }
+.spin { transform-origin: 50% 50%; animation: spin 2.6s linear infinite; animation-play-state: paused; }
+.take .spin { animation-duration: 1.7s; }
+.recording .spin { animation-play-state: running; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.head { position: relative; z-index: 2; justify-self: center; display: flex; align-items: center; padding-bottom: 6px; }
+.roller { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #444; box-shadow: 0 2px 3px #0007;
+          background: radial-gradient(circle at 35% 30%, #fff, #b5b8ba 45%, #6b6e70); }
+.block { width: 230px; padding: 8px 10px 9px; text-align: center; border: 1px solid #000; border-radius: 5px 5px 3px 3px;
+         background: linear-gradient(#2a2622, #14110e); box-shadow: 0 4px 8px #0008, inset 0 1px 0 #fff2; }
+.lab { margin-bottom: 5px; font: 700 8px system-ui; letter-spacing: .25em; color: var(--deck-muted); }
+.counter { display: inline-block; padding: 6px 14px; border: 1px solid #3a1a14; border-radius: 4px; background: var(--deck-display);
+           box-shadow: inset 0 2px 8px #000; color: var(--deck-led); text-shadow: 0 0 8px #ff4a3a99;
+           font: 700 30px/34px ui-monospace, Menlo, "DejaVu Sans Mono", monospace; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.deck:not(.recording) .counter { opacity: .55; text-shadow: none; }
+
+/* ---- the control strip: one strip per input, then the transport ---- */
+.controls { padding: 18px 28px 20px; background: linear-gradient(#26211b, var(--deck-panel)); }
+.channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.strip { padding: 10px 12px; border: 1px solid #000; border-radius: 8px; background: var(--deck-strip);
+         box-shadow: inset 0 1px 8px #000, 0 1px 0 #ffffff12; }
+.strip.off { opacity: .7; }
+.strip-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.strip-head b { font: 700 12px system-ui; letter-spacing: .12em; text-transform: uppercase; color: var(--deck-text); }
+.device { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--deck-muted); }
+/* the badge always says it in words; the colour and the lamp only add to it */
+.sig { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid #000; border-radius: 999px;
+       font: 700 11px system-ui; letter-spacing: .08em; white-space: nowrap; background: var(--deck-idle-bg); color: var(--deck-idle); }
+.sig .led { width: 8px; height: 8px; box-shadow: none; background: #555; }
+.sig[data-state=receiving], .sig[data-state=quiet] { background: var(--deck-ok-bg); color: var(--deck-ok); }
+.sig[data-state=receiving] .led, .sig[data-state=quiet] .led { background: var(--deck-ok); box-shadow: 0 0 8px var(--deck-ok); }
+.sig[data-state=quiet] .led { opacity: .45; }
+.sig[data-state=no-signal] { background: var(--deck-warn-bg); color: var(--deck-warn); }
+.sig[data-state=no-signal] .led { background: var(--deck-warn); box-shadow: 0 0 8px var(--deck-warn); }
+.sig[data-state=too-loud] { background: var(--deck-bad-bg); color: var(--deck-bad); }
+.sig[data-state=too-loud] .led { background: var(--deck-bad); box-shadow: 0 0 8px var(--deck-bad); }
+
+.meters { display: grid; grid-template-columns: 160px 1fr; gap: 10px; }
+.vu { position: relative; height: 92px; overflow: hidden; border: 3px solid #2a241c; border-radius: 5px; outline: 1px solid #555;
+      background: radial-gradient(ellipse at 50% 100%, #fff3c4, #f1deaa 55%, #d9c07e); box-shadow: inset 0 0 14px #8a6a1f66, 0 0 12px #f1deaa22; }
+.vu svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vu line { stroke: #2a2014; }
+.vu line.hot { stroke: #b3261e; }
+.vu .redzone { stroke: #b3261e; stroke-width: 4; fill: none; }
+.vu text { fill: #2a2014; font: 12px Georgia, serif; letter-spacing: 3px; }
+.vu .needle line { stroke: #1c1610; stroke-width: 1.6; }
+.vu .pivot { fill: #1c1610; }
+.scope { --wave: #7dffb2; --wave-loud: #ff5a4d; --wave-rest: #1f4a33; position: relative; height: 92px; border: 3px solid #2a241c;
+         border-radius: 5px; background: #0b1710; box-shadow: inset 0 0 16px #000; }
+.scope canvas { display: block; width: 100%; height: 100%; }
+.scope::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                background: repeating-linear-gradient(transparent 0 3px, #0003 3px 4px); }
+.peak { display: flex; gap: 2px; margin-top: 8px; }
+.peak i { flex: 1; height: 6px; border-radius: 1px; background: #2a2622; }
+.peak i.on { background: var(--deck-ok); } .peak i.on.amber { background: var(--deck-warn); } .peak i.on.red { background: var(--deck-bad); }
+
+.transport { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin-top: 16px; }
+.key { width: 82px; height: 58px; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+       font: 700 11px system-ui; letter-spacing: .14em; text-transform: uppercase; color: var(--deck-key-text);
+       border: 1px solid #000; border-radius: 4px; background: linear-gradient(#bd2c24, var(--deck-key));
+       box-shadow: 0 4px 0 #0a0908, 0 6px 6px #000a, inset 0 1px 0 #fff3; }
+.key::before { content: "●"; font-size: 18px; line-height: 1; }
+.key[aria-pressed=true] { transform: translateY(3px); background: linear-gradient(#4a443c, #2a2622); color: var(--deck-text);
+                          box-shadow: 0 1px 0 #0a0908, 0 2px 3px #000a; }
+.key[aria-pressed=true]::before { content: "■"; color: var(--deck-led); text-shadow: 0 0 8px var(--deck-led); }
+.hints { flex: 1; min-width: 220px; align-self: center; }
+.hint { margin: 0; font-size: 13px; color: var(--deck-muted); overflow-wrap: anywhere; }
+.hint.warning { margin-top: 4px; color: var(--deck-warn); }
+.hint.warning:empty { display: none; }
+.deck .source { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
+.deck label { color: var(--deck-muted); font: 600 10px system-ui; letter-spacing: .1em; text-transform: uppercase; }
+.deck label.inline { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+.deck .source [hidden] { display: none; }
+.deck select, .deck .source button { color: var(--deck-text); background: var(--deck-strip); border: 1px solid #5a534b; border-radius: 4px;
+                                     font-size: 13px; padding: 6px 8px; text-transform: none; letter-spacing: 0; }
+.deck :focus-visible, .loader :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ---- the cassette slot ---- */
+.loader { position: relative; margin-bottom: 16px; padding: 18px 28px 22px; border: 1px solid #000; border-radius: 14px; overflow: hidden;
+          background: linear-gradient(#26211b, var(--deck-panel)); box-shadow: 0 10px 26px #0006; color: var(--deck-text); }
+.loader h2 { margin-bottom: 12px; font: 700 11px system-ui; letter-spacing: .25em; text-transform: uppercase; color: var(--deck-muted); }
+.loader label { color: var(--deck-muted); font: 600 10px system-ui; letter-spacing: .1em; text-transform: uppercase; }
+.loader label.inline { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 13px; }
+.loader .sub { margin: 12px 0 0; text-align: center; color: var(--deck-muted); }
+.loader code { padding: 1px 6px; border-radius: 3px; background: var(--deck-strip); color: var(--deck-text); }
+.loader input[type=text], .loader input[type=number] { color: var(--deck-text); background: var(--deck-strip); border: 1px solid #5a534b; border-radius: 4px; }
+.loader .options { margin-top: 14px; }
+.slot { position: relative; padding-top: 40px; cursor: pointer; border-radius: 8px; }
+.bezel { position: relative; z-index: 3; height: 78px; padding: 12px 18px; border: 1px solid #000; border-radius: 8px;
+         background: linear-gradient(#3a3631, #1d1a16); box-shadow: 0 2px 0 #ffffff14, 0 6px 10px #0008, inset 0 1px 0 #ffffff22; }
+.bezel::before, .bezel::after { content: ""; position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%;
+                                background: radial-gradient(circle at 35% 30%, #eee, #777 60%, #333); }
+.bezel::before { left: -6px; } .bezel::after { right: -6px; }
+.mouth { position: relative; display: flex; align-items: center; justify-content: center; height: 100%; border-radius: 4px;
+         background: linear-gradient(#000, #0d0b09 60%, #1a1612); box-shadow: inset 0 6px 12px #000, inset 0 -1px 0 #ffffff1a;
+         font: 700 12px system-ui; letter-spacing: .2em; text-transform: uppercase; color: var(--deck-text); }
+.mouth::before { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 2px; background: #000; box-shadow: 0 1px 0 #ffffff10; }
+.mouth span { position: relative; padding: 3px 12px; border-radius: 3px; background: #0d0b09; }
+.arrow { color: var(--deck-led); text-shadow: 0 0 8px var(--deck-led); }
+/* the cassette peeks out of the slot; with the pointer, the keyboard focus or a dragged file over it, it slides in */
+.tapeclip { position: absolute; z-index: 1; left: 50%; top: 0; width: 230px; height: 46px; margin-left: -115px; padding: 0 10px; overflow: hidden; }
+.slot-tape { width: 210px; height: 96px; transition: transform .35s cubic-bezier(.3, 1.2, .5, 1); }
+.slot:hover .slot-tape, .slot:focus-visible .slot-tape, .slot.over .slot-tape { transform: translateY(44px); }
+.slot.over .bezel { box-shadow: 0 0 0 2px var(--deck-led), 0 0 18px #ff4a3a88, 0 6px 10px #0008; }
+
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } .slot-tape { transition: none; } }
+@media (max-width: 760px) {
+  .face, .controls, .loader { padding-left: 16px; padding-right: 16px; }
+  .face { padding-top: 62px; }
+  .state { top: 30px; right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .top { grid-template-columns: 1fr 1fr; }
+  .head { grid-column: 1 / -1; order: 3; }
+  .reel { width: 100%; max-width: 170px; height: auto; justify-self: center; }
+  .tapeline { display: none; }
+  .block { width: min(230px, 70vw); }
+  .meters { grid-template-columns: 1fr; }
+}

@@ -488,3 +488,13 @@ def _(world, count, negation):
     workers = world.service.health().workers
     assert len(workers) == int(count)
     assert all(w.alive is (negation is None) for w in workers)
+
+
+@then(parsers.parse('the place of "{name}" in the queue is {place:d}'))
+def _(world, name, place):
+    assert world.service.queue_positions().get(world.job(name).id) == place
+
+
+@then(parsers.parse('"{name}" has no place in the queue'))
+def _(world, name):
+    assert world.job(name).id not in world.service.queue_positions()

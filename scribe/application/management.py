@@ -150,6 +150,10 @@ class JobService:
     def list(self, status: JobStatus | None = None, limit: int = 100, offset: int = 0) -> list[Job]:
         return self._jobs.list(status, limit, offset)
 
+    def queue_positions(self) -> dict[str, int]:
+        """Job id -> place in the queue, 1 being the job a worker takes next. Only jobs that wait have one."""
+        return {job_id: place for place, job_id in enumerate(self._jobs.waiting_ids(), start=1)}
+
     def get(self, job_id: str) -> Job:
         return self._found(self._jobs.get(job_id))
 

@@ -194,6 +194,12 @@ class PostgresJobRepository:
             result[row["status"]] = row["n"]
         return result
 
+    def waiting_ids(self) -> builtins.list[str]:
+        rows = self._db.all(
+            "SELECT id FROM jobs WHERE status = 'queued' AND audio_complete ORDER BY created_at, id"
+        )
+        return [r["id"] for r in rows]
+
     def claim_next(self, worker_id: str, now: datetime) -> Job | None:
         with self._db.connection() as conn, conn.transaction():
             row = conn.execute(

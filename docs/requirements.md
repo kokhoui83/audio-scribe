@@ -55,6 +55,10 @@ is unrelated to "Speaker 1" in another).
 | FR-57 | A recording in progress does not occupy a worker: other jobs are processed in between. What has been transcribed survives a restart or crash of the worker. |
 | FR-58 | A recording that has ended or was cancelled accepts no more audio; one that ends without any audio leaves no job, transcript or file behind; it is not reported as recording once it has failed or been cancelled. |
 | FR-59 | The web page lets the user choose what to record: a microphone or other input device (including a virtual loopback device), the audio of a shared browser tab or screen (such as a video call), or that audio together with the microphone. A source without any audio is reported instead of being recorded silently. |
+| FR-60 | While recording, the web page shows for every input that is being recorded (the microphone, the shared audio) whether sound is arriving: a level meter, a moving waveform and a word (receiving, quiet, waiting, no signal, too loud). An input that has been silent for 5 seconds or that distorts is reported on the page, in words, without stopping the recording. |
+| FR-61 | The job list is divided by when each job was added into tabs: today, yesterday, last week (2 to 7 days ago), last month (8 to 30 days ago) and older. Every tab shows how many jobs it holds and whether one of them is being processed; the jobs of a tab can be narrowed to active, done or failed ones; the number of transcripts and the hours of audio shown are stated. |
+| FR-62 | A job that waits for a worker says its place in the queue: next in line, or how many jobs are ahead of it. A recording that is still going on holds no place, because it does not occupy a worker (FR-57). |
+| FR-63 | Each job is shown as a tape that carries its name, size, language and number of speakers (until they are known it says so). Its state, progress, length, time, reason for failing and queue place are shown beside the tape, and its actions are always in the same places. |
 
 ### Output
 

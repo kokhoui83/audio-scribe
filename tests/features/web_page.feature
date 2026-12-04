@@ -49,3 +49,29 @@ Feature: The web page
   @FR-44
   Scenario: A server that cannot be reached is reported as such
     Then the page tells the user when it cannot reach the server
+
+  @FR-60
+  Scenario: The recorded inputs have a place on the page
+    Then the page has a strip for the recorded inputs and a clock for the recording
+
+  @FR-60
+  Scenario: A silent or distorting input is announced politely
+    Then the signal of the recorded inputs is announced politely
+
+  @FR-61
+  Scenario: The job list has a tab for each period
+    Then the job list has tabs for today, yesterday, last week, last month and older
+    And the tabs hold a panel that they label
+
+  @FR-61
+  Scenario: The jobs of a tab can be narrowed by state
+    Then the job list has filters for all, active, done and failed jobs
+
+  @FR-61
+  Scenario: The totals of the job list are announced politely
+    Then the totals of the job list are announced politely
+
+  @FR-63
+  Scenario: The job list is still a table with headers that can be read aloud
+    Then the job list has the roles of a table, its rows and its cells
+

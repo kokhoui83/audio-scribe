@@ -31,6 +31,24 @@ TEXT_ON = {
     "accent": ("panel",),
     "on-accent": ("accent",),  # text of a primary button
     "on-bad": ("bad",),  # text of the Stop button
+    # the recording deck: dark in both themes, so its colours do not change with the theme
+    "deck-text": ("deck-panel", "deck-strip"),
+    "deck-muted": ("deck-panel", "deck-strip"),
+    "deck-plate-text": ("deck-face",),
+    "deck-ok": ("deck-ok-bg",),
+    "deck-warn": ("deck-warn-bg",),
+    "deck-bad": ("deck-bad-bg",),
+    "deck-idle": ("deck-idle-bg",),
+    "deck-led": ("deck-display",),
+    "deck-key-text": ("deck-key",),  # text of the Record key
+    "deck-run": ("deck-run-bg",),  # the badge of a job being processed
+    # the job list: tapes with paper labels, index tabs and filter chips
+    "tape-ink": ("tape-paper",),
+    "tape-muted": ("tape-paper",),
+    "tape-stripe-text": ("tape-blue", "tape-green", "tape-amber", "tape-red", "tape-grey"),
+    "tab-ink": ("tab-selected",),
+    "tab-muted": ("tab",),
+    "chip-ink": ("chip-on",),
     **{f"speaker-{n}": ("panel",) for n in range(1, 9)},  # names in the transcript
 }
 
@@ -148,6 +166,65 @@ def _(served, theme):
             if ratio < MINIMUM_CONTRAST:
                 too_low[f"{text} on {background}"] = round(ratio, 2)
     assert too_low == {}
+
+
+# ------------------------------------------------------------- the deck
+
+
+@then("the page has a strip for the recorded inputs and a clock for the recording")
+def _(served):
+    page = Page(served.html)
+    assert page.by_id("channels")
+    assert page.by_id("record-clock")["attrs"].get("role") == "timer"
+
+
+@then("the signal of the recorded inputs is announced politely")
+def _(served):
+    assert Page(served.html).by_id("signal-hint")["attrs"].get("role") == "status"
+
+
+# ------------------------------------------------------------ the job list
+
+
+@then("the job list has tabs for today, yesterday, last week, last month and older")
+def _(served):
+    page = Page(served.html)
+    assert page.by_id("tabs")["attrs"].get("role") == "tablist"
+    tabs = [e for e in page.elements if e["attrs"].get("role") == "tab"]
+    assert [t["attrs"].get("data-period") for t in tabs] == [
+        "today",
+        "yesterday",
+        "lastweek",
+        "lastmonth",
+        "older",
+    ]
+    assert all(t["attrs"].get("id") and t["text"].strip() for t in tabs)
+
+
+@then("the tabs hold a panel that they label")
+def _(served):
+    assert Page(served.html).by_id("drawer")["attrs"].get("role") == "tabpanel"
+
+
+@then("the job list has filters for all, active, done and failed jobs")
+def _(served):
+    page = Page(served.html)
+    chips = [e for e in page.elements if "data-chip" in e["attrs"]]
+    assert [c["attrs"]["data-chip"] for c in chips] == ["all", "active", "done", "failed"]
+    assert all(c["attrs"].get("aria-pressed") in ("true", "false") for c in chips)
+
+
+@then("the totals of the job list are announced politely")
+def _(served):
+    assert Page(served.html).by_id("library-total")["attrs"].get("role") == "status"
+
+
+@then("the job list has the roles of a table, its rows and its cells")
+def _(served):
+    # Rows laid out as cards stop being table rows for a browser; the roles say again that they are.
+    assert Page(served.html).by_id("jobs-table")["attrs"].get("role") == "table"
+    assert re.search(r'role: "row"|role="row"', served.source)
+    assert re.search(r'role: "cell"|role="cell"', served.source)
 
 
 # --------------------------------------------------------------- refreshing

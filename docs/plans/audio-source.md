@@ -16,7 +16,7 @@ recording the audio of a shared tab or screen, mixing it with the microphone
 
 Out: anything on the server. Capture stays in the browser and the server
 keeps accepting whatever ffmpeg decodes. Separate tracks per participant.
-Level meters.
+Level meters (added later: see [the recording deck](recording-deck.md)).
 
 ## Decisions
 
