@@ -1,0 +1,143 @@
+// What is recorded: a microphone or other input device (a virtual loopback device such as BlackHole or
+// VB-Cable appears in the list too), the audio of a shared tab or screen, or the shared audio mixed with
+// the microphone.
+
+import { $, el } from "./dom.js";
+import { showProblem } from "./problems.js";
+
+const SOURCE_KEY = "scribe.source";
+
+// The last choice is remembered as a convenience; the page works without storage.
+const remembered = (key) => { try { return localStorage.getItem(key) || ""; } catch (_) { return ""; } };
+const remember = (key, value) => { try { localStorage.setItem(key, value); } catch (_) { /* storage is blocked */ } };
+
+const stopAll = (stream) => stream.getTracks().forEach((track) => track.stop());
+
+function showSourceChoices() {
+  const shared = $("source").value === "shared";
+  $("source-mic-label").hidden = shared && $("source-with-mic").checked === false;
+  $("source-with-mic-label").hidden = !shared;
+}
+
+// Firefox withdraws the temporary microphone permission, and with it the input names, when the last
+// track stops. The stream therefore stays open while the user chooses, until the chosen input has
+// started or the user clicks "Done choosing".
+let listing = null;
+let askingPermission = false;  // the picker's permission prompt is open
+let starting = false;          // a recording is waiting for its source; the picker must not open the microphone then
+
+export function releaseListing() {
+  if (!listing) return;
+  stopAll(listing);
+  listing = null;
+  $("source-mic-unlock").textContent = "Show all inputs";
+}
+
+export const permissionPromptOpen = () => askingPermission;
+export const startUnderway = () => starting;
+
+async function listMicrophones() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+  const chosen = $("source-mic").value || remembered(SOURCE_KEY + ".mic");
+  const devices = (await navigator.mediaDevices.enumerateDevices()).filter((device) => device.kind === "audioinput");
+  const options = [el("option", { value: "" }, "Default")];
+  devices.forEach((device, index) => {
+    if (device.deviceId === "default" || device.deviceId === "communications") return;
+    options.push(el("option", { value: device.deviceId }, device.label || `Input ${index + 1}`));
+  });
+  $("source-mic").replaceChildren(...options);
+  // Browsers hide non-default inputs and their names until microphone access has been given once.
+  $("source-mic-unlock").hidden = !listing && (devices.length === 0 || devices.every((device) => device.label));
+  if ([...$("source-mic").options].some((option) => option.value === chosen)) $("source-mic").value = chosen;
+}
+
+// The list is best effort: without it the default microphone still works.
+const listMicrophonesQuietly = () => listMicrophones().catch(() => {});
+
+async function unlockInputNames() {
+  if (listing) { releaseListing(); listMicrophonesQuietly(); return; }
+  if (starting || askingPermission) return;
+  const button = $("source-mic-unlock");
+  askingPermission = true;  // a second click during the prompt would open a second stream
+  button.disabled = true;
+  try { listing = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (error) { showProblem(`The inputs cannot be listed without access to the microphone (${error.message}).`); return; }
+  finally { button.disabled = false; askingPermission = false; }
+  button.textContent = "Done choosing";
+  await listMicrophonesQuietly();
+}
+
+export function initSource() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) $("source-shared").remove();
+  else if (remembered(SOURCE_KEY) === "shared") $("source").value = "shared";
+  $("source-with-mic").checked = remembered(SOURCE_KEY + ".with-mic") !== "no";
+  $("source").onchange = () => { remember(SOURCE_KEY, $("source").value); showSourceChoices(); };
+  $("source-mic-unlock").onclick = unlockInputNames;
+  addEventListener("pagehide", releaseListing);
+  $("source-mic").onchange = () => remember(SOURCE_KEY + ".mic", $("source-mic").value);
+  $("source-with-mic").onchange = () => {
+    remember(SOURCE_KEY + ".with-mic", $("source-with-mic").checked ? "yes" : "no");
+    showSourceChoices();
+  };
+  showSourceChoices();
+  listMicrophonesQuietly();
+  if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", listMicrophonesQuietly);
+  }
+}
+
+async function microphoneStream() {
+  const deviceId = $("source-mic").value;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: deviceId ? { deviceId: { exact: deviceId } } : true });
+    await listMicrophonesQuietly();  // names are only known once access has been given
+    return stream;
+  } finally { releaseListing(); }
+}
+
+async function sharedStream() {
+  let shared;
+  try { shared = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); }
+  catch (error) { throw new Error(`Sharing was not started (${error.message}).`); }
+  shared.getVideoTracks().forEach((track) => track.stop());
+  // Registered at once: the share can end while microphone access or the job is still pending.
+  const sharing = { ended: false, onEnded: () => {} };
+  shared.getAudioTracks().forEach((track) => { track.onended = () => { sharing.ended = true; sharing.onEnded(); }; });
+  if (!shared.getAudioTracks().length) {
+    stopAll(shared);
+    throw new Error("The shared screen or tab has no audio. Choose a browser tab, or on Windows the entire screen, and tick "
+                    + "\"Share audio\". Chrome and Edge can do this; Firefox and Safari cannot. See docs/how-to/recording.md for other ways.");
+  }
+  return { shared, sharing };
+}
+
+// Mixes the shared audio with the microphone into one stream.
+function mixedStream(shared, microphone) {
+  const context = new AudioContext();
+  const mixed = context.createMediaStreamDestination();
+  context.createMediaStreamSource(new MediaStream(shared.getAudioTracks())).connect(mixed);
+  context.createMediaStreamSource(microphone).connect(mixed);
+  return { stream: mixed.stream, release: [shared, microphone], context };
+}
+
+// Returns the stream to record and what must be released when it ends.
+async function sourceStream() {
+  if ($("source").value !== "shared") return { stream: await microphoneStream(), release: [] };
+  const { shared, sharing } = await sharedStream();
+  if (!$("source-with-mic").checked) return { stream: new MediaStream(shared.getAudioTracks()), release: [shared], sharing };
+  let microphone;
+  try { microphone = await microphoneStream(); }
+  catch (error) { stopAll(shared); throw error; }
+  if (sharing.ended) {
+    stopAll(microphone);
+    throw new Error("Sharing ended before the recording started.");
+  }
+  return { ...mixedStream(shared, microphone), sharing };
+}
+
+// Opens the chosen source. Throws an Error whose message is meant for the user.
+export async function openSource() {
+  starting = true;
+  try { return await sourceStream(); }
+  finally { starting = false; releaseListing(); }  // also when only shared audio is recorded, which never opens the microphone
+}

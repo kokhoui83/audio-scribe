@@ -12,6 +12,8 @@ bdd_features_base_dir = "tests/features"
 markers = [
     "postgres: needs a PostgreSQL database (TEST_DATABASE_URL)",
     "ffmpeg: needs the ffmpeg binary",
+    "node: needs node and the npm packages of package.json",
+    "e2e: runs in a real browser (./e2e.sh)",
 ]
 addopts = "-q --strict-markers"
 

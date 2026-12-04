@@ -58,9 +58,11 @@ class FakeDecoder:
         return FakeAudio(utterances, duration=max(whole.duration - start, 0.0))
 
     def _whole(self, path: Path) -> FakeAudio:
-        content = path.read_text(encoding="utf-8")
+        return self.parse(path.read_text(encoding="utf-8"), path.name)
+
+    def parse(self, content: str, name: str) -> FakeAudio:
         if content.startswith(NOT_AUDIO):
-            raise UnreadableAudio(f"{path.name} does not contain audio")
+            raise UnreadableAudio(f"{name} does not contain audio")
         utterances, t = [], 0.0
         for index, line in enumerate(l for l in content.splitlines() if ":" in l):  # noqa: E741
             voice, text = line.split(":", 1)

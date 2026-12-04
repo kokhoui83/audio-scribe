@@ -9,8 +9,33 @@
 ./t.sh tests/acceptance -k "crashed"     # by scenario name
 ```
 
-Tests run in the `test` image (no speech models, about 1 GB). Source, tests
+Tests run in the `test` image (no speech models, about 1 GB). It also has
+Node and jsdom for the web page's script tests in `tests/js`; the deployment
+images do not. Source, tests
 and `scripts/` are mounted, so no rebuild is needed after editing.
+
+```sh
+./e2e.sh                                 # the web page in a real browser
+./e2e.sh -k recording                    # a subset
+```
+
+The end-to-end tests are in their own image (`e2e` stage of the Dockerfile:
+the test image plus Chromium, about 1.5 GB more), so that `./t.sh` stays
+small and fast. They run the real page against the real API with fake speech
+models and a fake microphone. CI runs them in a separate job.
+
+**Results.** Each run empties and fills `test-results/` (not committed):
+
+| File | What it is |
+| --- | --- |
+| `junit.xml` | One entry per scenario, for tools that read JUnit. |
+| `<scenario>.png` | A screenshot of the page at the moment a scenario failed. |
+| `<scenario>.zip` | A Playwright trace of a failed scenario: every step, the page as it was before and after it, the network calls and the console. |
+
+Passing scenarios leave only `junit.xml`. Open a trace with
+`npx playwright show-trace test-results/<scenario>.zip` (any machine with
+Node; the browser it opens is Playwright's own). In CI the same folder is
+attached to the run as the `e2e-results` artifact, kept for 14 days.
 
 `./t.sh` stops the PostgreSQL container when it ends. If you run
 `docker compose -f compose.test.yaml run --rm --build test` yourself (needed
@@ -19,7 +44,9 @@ running; remove it with `docker compose -f compose.test.yaml down`.
 
 Without Docker: `pip install -r requirements/base.txt -r requirements/dev.txt`
 and `pytest`; the PostgreSQL contract tests are skipped unless
-`TEST_DATABASE_URL` is set, the ffmpeg tests unless ffmpeg is installed.
+`TEST_DATABASE_URL` is set, the ffmpeg tests unless ffmpeg is installed, the
+web page's script tests unless Node 22.22 or newer is installed and `npm ci`
+has been run (`npm test` runs them alone).
 
 The rules in short, for people and coding agents alike, are in
 [AGENTS.md](../../AGENTS.md).
@@ -60,6 +87,7 @@ Making `ci` a required status check for `main` is a repository setting
 | Use another diarizer | A new adapter implementing `Diarizer`; same place. |
 | Store jobs elsewhere | A new `JobRepository`; add it to the `stores` fixture in `tests/contract/test_job_repository.py` so it must pass the same contract. |
 | Change how a recording in progress is cut into pieces | `Draft.extended` in `domain/draft.py`; `tests/unit/test_draft.py` and `recording.feature`. |
+| Change the web page | The markup in `static/index.html`, styles in `static/app.css`, behaviour in the module under `static/js/` that owns it (see [design](../design.md#the-web-page)); scenarios in `tests/features/web_page.feature`, script tests in `tests/js`, a journey in `tests/features/e2e/web_page.feature` (steps in `tests/e2e`). The recorder and the source picker are only covered by the one recording journey with the default microphone. |
 | Add an API endpoint | A method on `JobService` (with a scenario), then a route in `entrypoints/api.py` and a test in `tests/integration/test_api.py`. |
 
 ## Conventions

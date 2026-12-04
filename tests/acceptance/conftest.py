@@ -32,6 +32,7 @@ class World:
         self.jobs = InMemoryJobRepository()
         self.registry = InMemoryWorkerRegistry()
         self.recognizer = FakeRecognizer()
+        self.decoder = FakeDecoder()
         self.diarizer = FakeDiarizer()
         self.policy = RetryPolicy(max_attempts=3, backoff_seconds=30)
         self.recording = RecordingPolicy()
@@ -91,7 +92,7 @@ class World:
             if self.engines_error:
                 raise RuntimeError(self.engines_error)
             return Engines(
-                decoder=FakeDecoder(),
+                decoder=self.decoder,
                 recognizer=recognizer,
                 diarizer=self.diarizer if self.diarize else None,
                 device="cpu",

@@ -9,6 +9,7 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from scribe.application.management import (
@@ -23,6 +24,16 @@ from scribe.domain.job import InvalidTransition, Job, JobOptions, JobStatus
 from scribe.domain.rendering import FORMATS
 
 STATIC = Path(__file__).parent / "static"
+
+
+class RevalidatedStaticFiles(StaticFiles):
+    """The page's own style sheet and scripts. Browsers ask again each time, so that an upgrade of the
+    system is not hidden behind a cached script; unchanged files are answered with 304."""
+
+    def file_response(self, *args: Any, **kwargs: Any) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
 
 
 class SpeakerNames(BaseModel):
@@ -112,6 +123,8 @@ def create_app(service: JobService) -> FastAPI:
     @app.exception_handler(EmptyUpload)
     def _bad_upload(_, exc):
         return JSONResponse({"detail": str(exc)}, status_code=400)
+
+    app.mount("/static", RevalidatedStaticFiles(directory=STATIC), name="static")
 
     @app.get("/", include_in_schema=False)
     def page():

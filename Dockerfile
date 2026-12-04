@@ -59,12 +59,29 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=whispercpp /build/bin/whisper-cli /usr/local/bin/whisper-cli
 
+# ---- the web page's script tests: node and jsdom, needed by `test` only ----
+FROM node:24-slim AS webtests
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
+
 # ---- tests (no speech models: they sit behind ports and are faked) ---------
 FROM base AS test
+COPY --from=webtests /usr/local/bin/node /usr/local/bin/node
+COPY --from=webtests /app/node_modules node_modules
 COPY requirements/dev.txt requirements/dev.txt
 RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements/dev.txt
-COPY pyproject.toml .env.example ./
+COPY pyproject.toml package.json .env.example ./
 COPY scribe scribe
 COPY scripts scripts
 COPY tests tests
 CMD ["sh", "-c", "ruff format --check -q . && ruff check -q . && pytest"]
+
+# ---- end-to-end tests: the test image plus a browser (`./e2e.sh`) ----------
+FROM test AS e2e
+COPY requirements/e2e.txt requirements/e2e.txt
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements/e2e.txt
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+RUN playwright install --with-deps chromium \
+    && rm -rf /var/lib/apt/lists/*
+CMD ["pytest", "tests/e2e"]
