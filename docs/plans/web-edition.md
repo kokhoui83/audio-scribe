@@ -23,8 +23,10 @@ This repository is unusually well placed to try it:
   3,500 lines, the domain layer 811. A browser edition is new adapters, not
   a rewrite of the rules.
 - The web page is already 100% browser-native (plain ES modules, no build
-  step, no framework), and its calls to the server go through one `api()`
-  helper in `js/dom.js`.
+  step, no framework), and its calls to the server go almost entirely
+  through one `api()` helper in `js/dom.js`; two raw `fetch` calls sit
+  outside it — the health poll in `status.js`, the recording-piece POST
+  in `recorder.js` — and the seam gathers them too.
 - Whisper already runs in browsers. The ONNX exports of `whisper-small`
   (int8 ≈ 250 MB, fp16 ≈ 490 MB) and `whisper-large-v3-turbo` (q4f16 ≈
   560 MB, int8 ≈ 1.1 GB) run on WebGPU, with WebAssembly on the CPU as the
@@ -81,6 +83,10 @@ network.
   insufficient.
 - Mobile-specific layout work; automated tests of shared-tab recording
   (needs a person, as on the server).
+- The expected-speaker-count hint (part of FR-05): `diarization-js`
+  0.1.0 exposes no such input — its options are windowing and clustering
+  thresholds. The web edition offers only the on/off switch (FR-73); the
+  spike confirms, and if a way to honour the hint appears, FR-73 gains it.
 
 ## Decisions
 
@@ -108,9 +114,11 @@ a second engine to maintain for the slow path; and a CTranslate2-WASM port
 
 **3. Diarization with `diarization-js`, the same model as the server.** The
 adapter loads the three artifacts (self-hosted, ≈ 33 MB, no token needed)
-into onnxruntime-web in its own worker and runs the pipeline at the end of a
-job or a recording, as on the server; the job's speaker hints map to its
-options. Keeping the very community-1 pipeline means the two editions
+into onnxruntime-web in the engine worker (decision 10) and runs the
+pipeline at the end of a job or a recording, as on the server; the job's
+speaker hints map to its options where the package exposes them (see Out
+of scope: the expected-speaker-count hint has no counterpart there).
+Keeping the very community-1 pipeline means the two editions
 produce comparable transcripts, and the package's exported DER metric makes
 that checkable. Considered and rejected: exporting the models ourselves
 (the package is that export, already validated; re-deriving it is pure
@@ -158,14 +166,17 @@ transcribing each five-second piece on its own (no context, and the
 settling rule has nothing to settle), and one long inference over the whole
 stream (no incremental text, and a context that grows with the meeting).
 
-**8. The page shares one code base behind `js/source.js`.** The server
-page's calls to `/api/…` are gathered in a single `source.js` module —
+**8. The page shares one code base behind `js/transport.js`.** The server
+page's calls to `/api/…` are gathered in a single `transport.js` module —
 operations: list, create, upload, start recording, piece, finish, draft,
 transcript, speakers, retry, cancel, archive, restore, delete, health —
-implemented over the existing `api()` helper. The shared page modules call
-only the operations; the web edition builds from the same `static/` folder
-with one file swapped: `source.js` is the local implementation over the
-engine. One source of truth for the deck, the library and the viewer. The
+implemented over the existing `api()` helper, including the two raw
+`fetch` calls outside it (health, recording piece). The shared page
+modules call only the operations; the web edition builds from the same
+`static/` folder with one file swapped: `transport.js` is the local
+implementation over the engine. (The seam is `transport.js`, not
+`source.js`: the page already uses that name for the recording-source
+picker.) One source of truth for the deck, the library and the viewer. The
 server commit is behaviour-identical and must keep `./t.sh` and `./e2e.sh`
 green on its own before anything else starts. Considered and rejected:
 forking the page into the web edition (two decks drifting apart), and an
@@ -250,13 +261,15 @@ only change to the server side.
 - [ ] 3. Spike: in `web/spike/`, decode samples (mp3, m4a, webm, opus, a
       cut-off WebM) with ffmpeg.wasm; transcribe the reference 6-minute
       clip and a longer file with the ONNX pipeline (small int8/fp16, turbo
-      q4f16/int8; WebGPU and WASM); diarize the clip with `diarization-js`
-      and compare its turns with the server's pyannote output using its DER
-      metric. Fill in the measurements table below; fix the default
+      q4f16/int8; WebGPU and WASM); diarize the clip with `diarization-js`,
+      compare its turns with the server's pyannote output using its DER
+      metric, and confirm whether an expected-speaker-count hint can be
+      honoured. Fill in the measurements table below; fix the default
       model/precision and the turbo policy from the numbers.
 - [ ] 4. The page seam (server side, its own commit): the operations in
-      `static/js/source.js` over `api()`; the modules call the operations;
-      `./t.sh` and `./e2e.sh` green with no behaviour change.
+      `static/js/transport.js` over `api()`, absorbing the raw `fetch`
+      calls in `status.js` and `recorder.js`; the modules call the
+      operations; `./t.sh` and `./e2e.sh` green with no behaviour change.
 - [ ] 5. The domain port: the ported unit tests first, watched failing;
       then `job.ts`, `draft.ts`, `transcript.ts`, `rendering.ts` until
       green; the mapping table in the design document.
@@ -272,14 +285,14 @@ only change to the server side.
       tests.
 - [ ] 10. The engine worker: the job loop, transferable audio, progress and
       state messages.
-- [ ] 11. `source-local.ts` and the page on it: the library, uploads and
+- [ ] 11. `transport-local.ts` and the page on it: the library, uploads and
       folder drops, the transcript dialog, downloads in all formats,
       speaker names, archive/restore/delete, the engine state in the status
       place.
 - [ ] 12. Live recording: pieces into the OPFS file at their offset, the
       pass loop, the text so far, the idle rule on load.
-- [ ] 13. The diariser adapter (its own worker, progress, the speaker
-      hints); the end-of-recording and per-job scenarios.
+- [ ] 13. The diariser adapter (in the engine worker, progress, the
+      speaker hints); the end-of-recording and per-job scenarios.
 - [ ] 14. The VAD pre-pass (Silero, inside the recogniser) so that silence
       makes an empty transcript, not invented words; the FR-14-analogue
       scenario.
