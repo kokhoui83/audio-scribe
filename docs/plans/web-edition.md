@@ -253,9 +253,9 @@ scenario, failing test, code, refactor — step 3 excepted: it is a spike, it
 measures and ships nothing. `./t.sh` stays green throughout; step 4 is the
 only change to the server side.
 
-- [ ] 1. Requirements: the "Web edition" section above, final wording, in
+- [x] 1. Requirements: the "Web edition" section above, final wording, in
       `docs/requirements.md`.
-- [ ] 2. Scenarios: `web/tests/features/` (intake, transcription, recording,
+- [x] 2. Scenarios: `web/tests/features/` (intake, transcription, recording,
       management), tagged FR-70 ff.; the step vocabulary reuses the
       server's phrasing where the behaviour is the same.
 - [ ] 3. Spike: in `web/spike/`, decode samples (mp3, m4a, webm, opus, a
@@ -266,18 +266,18 @@ only change to the server side.
       metric, and confirm whether an expected-speaker-count hint can be
       honoured. Fill in the measurements table below; fix the default
       model/precision and the turbo policy from the numbers.
-- [ ] 4. The page seam (server side, its own commit): the operations in
+- [x] 4. The page seam (server side, its own commit): the operations in
       `static/js/transport.js` over `api()`, absorbing the raw `fetch`
       calls in `status.js` and `recorder.js`; the modules call the
       operations; `./t.sh` and `./e2e.sh` green with no behaviour change.
-- [ ] 5. The domain port: the ported unit tests first, watched failing;
+- [x] 5. The domain port: the ported unit tests first, watched failing;
       then `job.ts`, `draft.ts`, `transcript.ts`, `rendering.ts` until
       green; the mapping table in the design document.
-- [ ] 6. Ports and fakes in `web/src/application/` (`ports.ts`,
+- [x] 6. Ports and fakes in `web/src/application/` (`ports.ts`,
       `fakes.ts`), mirroring `ports.py` and `tests/fakes.py`.
-- [ ] 7. Job stores: the in-memory and the IndexedDB repositories, with
+- [x] 7. Job stores: the in-memory and the IndexedDB repositories, with
       unit tests for the transitions, the reload rules and archive/delete.
-- [ ] 8. Use cases (service, processing, management) and the feature steps;
+- [x] 8. Use cases (service, processing, management) and the feature steps;
       the scenarios green with the fakes.
 - [ ] 9. Adapters: the ffmpeg.wasm decoder (`decode(start)`, a growing
       WebM), the ONNX recogniser (model and precision, backend, progress,
