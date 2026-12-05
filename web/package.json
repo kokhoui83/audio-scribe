@@ -1,0 +1,16 @@
+{
+  "name": "audio-scribe-web-edition",
+  "private": true,
+  "description": "The web edition: the system running entirely in the browser.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.ts\"",
+    "build": "esbuild src/engine/main.ts --bundle --format=esm --outfile=dist/engine.js --sourcemap",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "esbuild": "0.27.0",
+    "typescript": "5.9.3"
+  }
+}
