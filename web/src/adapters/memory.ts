@@ -6,6 +6,8 @@
 import { Job, JobStatus } from "../domain/job.ts";
 import type { JobFields } from "../domain/job.ts";
 import type { JobRepository } from "../application/ports.ts";
+import { OutOfSequence } from "../application/ports.ts";
+import type { FileStore } from "../application/ports.ts";
 
 // A copy of a job with its own mutable containers, the counterpart of the
 // server's copy.deepcopy. The immutable value objects (options, transcript,
@@ -114,5 +116,52 @@ export class InMemoryJobRepository implements JobRepository {
     if (!job) return null;
     this.#jobs.delete(job_id);
     return copy(job, false);
+  }
+}
+
+// The in-memory file store: the web edition's OPFS store, in memory. Used by
+// the test suite and as the fallback where a browser has no OPFS. Semantics
+// mirror scribe/adapters/filesystem.py for the parts the web edition uses.
+export class InMemoryFileStore implements FileStore {
+  #files = new Map<string, Uint8Array>();
+
+  async stage_upload(job_id: string, filename: string, content: Uint8Array): Promise<{ stored_path: string; size: number }> {
+    const stored_path = `.work/${job_id}/${filename}`;
+    this.#files.set(stored_path, content.slice());
+    return { stored_path, size: content.length };
+  }
+
+  async append_audio(stored_path: string, offset: number, content: Uint8Array): Promise<number> {
+    const current = this.#files.get(stored_path);
+    const size = current ? current.length : 0;
+    if (offset > size) throw new OutOfSequence(size);
+    // Writing at the stated offset, rather than at the end, is what makes a
+    // piece that is sent twice harmless.
+    const next = new Uint8Array(Math.max(size, offset + content.length));
+    if (current) next.set(current, 0);
+    next.set(content, offset);
+    this.#files.set(stored_path, next);
+    return next.length;
+  }
+
+  async exists(stored_path: string): Promise<boolean> {
+    return this.#files.has(stored_path);
+  }
+
+  async read(stored_path: string): Promise<Uint8Array> {
+    const content = this.#files.get(stored_path);
+    if (!content) throw new Error(`${stored_path} does not exist`);
+    return content.slice();
+  }
+
+  async discard(job: Job): Promise<void> {
+    for (const path of [...this.#files.keys()]) {
+      if (path.startsWith(`.work/${job.id}/`)) this.#files.delete(path);
+    }
+  }
+
+  async erase(job: Job): Promise<void> {
+    for (const path of [job.stored_path, ...job.outputs]) this.#files.delete(path);
+    await this.discard(job);
   }
 }

@@ -12,10 +12,11 @@ Feature: Managing jobs
 
   @FR-76
   Scenario: A job that was processing returns to the queue after a reload
-    Given a job is being processed
+    Given a queued recording "call.mp3"
+    And a job is being processed
     When the page is reloaded
-    Then the job is queued again
-    And the job took 0 attempts
+    Then the job for "call.mp3" is queued
+    And the job for "call.mp3" took 0 attempts
 
   @FR-78
   Scenario: A finished job can be re-run
@@ -53,6 +54,11 @@ Feature: Managing jobs
   @FR-42
   Scenario: The engine state is shown where the worker state was
     Given the engine cannot load its models
-    Then the page reports the reason and takes no jobs
+    And a queued recording "call.mp3"
+    When the engine starts
+    Then the worker reports the error "the models cannot be loaded"
+    And the job for "call.mp3" is queued
     When the models become available
+    And the engine processes the queue
     Then the worker reports that it is ready
+    And the job for "call.mp3" is done

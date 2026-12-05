@@ -9,10 +9,10 @@ Feature: Taking audio in
     Then the job for "interview.m4a" is queued
     When the engine processes the queue
     Then the job for "interview.m4a" is done
-    And the job for "interview.m4a" reports 2 speakers
+    And the job for "interview.m4a" reports 1 speaker
     And the transcript of "interview.m4a" contains:
       """
-      Good morning Ben.
+      Hello there.
       """
 
   @FR-71
@@ -43,6 +43,8 @@ Feature: Taking audio in
   @FR-79
   Scenario: A model that cannot be loaded takes no jobs
     Given the speech models cannot be loaded because "the download failed"
+    And a queued recording "call.mp3"
     When the engine starts
     Then the worker reports the error "the download failed"
-    And a queued recording "call.mp3" waits instead of failing
+    And the job for "call.mp3" is queued
+    And the job for "call.mp3" took 0 attempts

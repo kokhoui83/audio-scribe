@@ -43,13 +43,17 @@ Feature: Transcription and speakers
 
   @FR-25
   Scenario: Speakers are given real names
-    Given a finished recording "call.mp3"
-    When the speakers of "call.mp3" are named:
-      | label      | name  |
-      | Speaker 1  | Anna  |
-      | Speaker 2  | Ben   |
-    Then the transcript of "call.mp3" contains "Anna"
-    And the transcript of "call.mp3" contains "Ben"
+    Given a finished recording "meeting.mp3" in which:
+      | voice | says               |
+      | anna  | Good morning Ben.  |
+      | ben   | Good morning Anna. |
+    When the speakers of "meeting.mp3" are named:
+      | label     | name |
+      | Speaker 1 | Anna |
+      | Speaker 2 | Ben  |
+    Then the transcript of "meeting.mp3" contains "Anna"
+    And the transcript of "meeting.mp3" contains "Ben"
+    And the transcript of "meeting.mp3" does not contain "Speaker 1"
 
   @FR-14
   Scenario: A recording without speech produces an empty transcript

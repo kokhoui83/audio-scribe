@@ -5,6 +5,7 @@
 // an automated test (QR-06).
 
 import type { Audio, Progress, Recognition, SpeechRecognizer } from "./ports.ts";
+import { UnreadableAudio } from "./ports.ts";
 import { JobOptions } from "../domain/job.ts";
 import { SpeakerTurn, Word } from "../domain/transcript.ts";
 
@@ -37,16 +38,16 @@ export interface FakeAudioShape {
 }
 
 export class FakeDecoder {
-  #content: (name: string) => string;
+  #content: (name: string) => string | Promise<string>;
 
   // The content resolver stands in for the file system: in the tests the
   // files live in an in-memory store keyed by stored path.
-  constructor(content: (name: string) => string) {
+  constructor(content: (name: string) => string | Promise<string>) {
     this.#content = content;
   }
 
   async decode(stored_path: string, start = 0.0): Promise<FakeAudioShape> {
-    const whole = this.parse(this.#content(stored_path), stored_path);
+    const whole = this.parse(await this.#content(stored_path), stored_path);
     if (start <= 0) return whole;
     // As a real decoder does: times count from `start`.
     const utterances: FakeAudioShape["utterances"] = whole.utterances
@@ -61,7 +62,7 @@ export class FakeDecoder {
   }
 
   parse(content: string, name: string): FakeAudioShape {
-    if (content.startsWith(NOT_AUDIO)) throw new Error(`${name} does not contain audio`);
+    if (content.startsWith(NOT_AUDIO)) throw new UnreadableAudio(`${name} does not contain audio`);
     const utterances: FakeAudioShape["utterances"] = [];
     let t = 0.0;
     for (const line of content.split("\n")) {
