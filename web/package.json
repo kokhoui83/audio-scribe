@@ -14,5 +14,10 @@
     "esbuild": "0.27.0",
     "fake-indexeddb": "^6.2.9",
     "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@huggingface/transformers": "^4.3.2",
+    "onnxruntime-web": "^1.31.1"
   }
 }
