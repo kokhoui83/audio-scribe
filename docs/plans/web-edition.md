@@ -103,14 +103,19 @@ runs the ONNX Whisper models through `@huggingface/transformers` on
 onnxruntime-web: WebGPU where it is usable, the WASM CPU otherwise, chosen
 at load and **shown on the page** (the web edition's no-silent-slow-down,
 QR-11). Model and precision are the user's choice, with the download size
-shown; the defaults are set by the spike's measurements (working
-assumption: `small` int8; `large-v3-turbo` offered only with WebGPU,
-because on the CPU it is both too slow and too large for a tab's memory).
-Considered and rejected: `whisper.cpp` compiled to WASM as the primary
-engine — the official example is CPU-only and documented as good up to
-`small`, which would cap the edition at the weakest useful model, and it is
-a second engine to maintain for the slow path; and a CTranslate2-WASM port
-(it targets NMT, and faster-whisper is its only consumer).
+shown; the defaults are set by the spike's measurements. The spike (step 3,
+measured 2026-12-06) settled them: **`small`, with the precision the device
+chooses** — every quantised small transcribes 6 minutes at RTF 0.11–0.33 on
+the CPU, and there is no `small` int8 export (the encoder has none), so
+uint8 or fp32 is the CPU default and the WebGPU rows will say whether fp16
+or q4f16 wins there. **`large-v3-turbo` is not offered at all**: its ONNX
+export has no cross-attention outputs, so it cannot give the word timestamps
+the transcripts need, on any backend (the spike measured this; see the
+verification table). Considered and rejected: `whisper.cpp` compiled to WASM
+as the primary engine — the official example is CPU-only and documented as
+good up to `small`, which would cap the edition at the weakest useful model,
+and it is a second engine to maintain for the slow path; and a CTranslate2-
+WASM port (it targets NMT, and faster-whisper is its only consumer).
 
 **3. Diarization with `diarization-js`, the same model as the server.** The
 adapter loads the three artifacts (self-hosted, ≈ 33 MB, no token needed)
@@ -258,7 +263,7 @@ only change to the server side.
 - [x] 2. Scenarios: `web/tests/features/` (intake, transcription, recording,
       management), tagged FR-70 ff.; the step vocabulary reuses the
       server's phrasing where the behaviour is the same.
-- [ ] 3. Spike: in `web/spike/`, decode samples (mp3, m4a, webm, opus, a
+- [x] 3. Spike: in `web/spike/`, decode samples (mp3, m4a, webm, opus, a
       cut-off WebM) with ffmpeg.wasm; transcribe the reference 6-minute
       clip and a longer file with the ONNX pipeline (small int8/fp16, turbo
       q4f16/int8; WebGPU and WASM); diarize the clip with `diarization-js`,
@@ -333,14 +338,61 @@ row is the real-time factor (processing time ÷ audio length) and the peak
 memory of the tab. Word-level timestamps and language detection are checked
 on the same runs.
 
+Measured 2026-12-06 on the reference machine (darwin arm64, 18 CPUs, node
+v24, onnxruntime-node 1.30) with the audio the live-recording plan left in
+`data/archive` (an 11.7 s and a 29 s recording of the same meeting), repeated
+to about 6 minutes for the transcription rows. The 6-minute reference clip
+itself was not kept; the repeated recording stands in for it, and the rows
+say so. The WebGPU rows need a browser and are filled by running the page
+(step 19); what is not measured is stated as not verified rather than left
+out.
+
 | Run | Backend | Model | RTF | Peak memory |
 | --- | --- | --- | --- | --- |
-| Clip, transcribe | WebGPU | small, int8 | | |
-| Clip, transcribe | WASM | small, int8 | | |
-| Clip, transcribe | WebGPU | turbo, q4f16 | | |
-| Clip, transcribe | WebGPU | turbo, int8 | | |
-| Long file, transcribe | the settled default | | | |
-| Clip, diarize | WebGPU and WASM | community-1 | | DER against the server's turns |
+| 6 min, transcribe | WASM (node) | small, fp32 | 0.143 | 4.4 GB |
+| 6 min, transcribe | WASM (node) | small, fp16 | 0.325 | 1.9 GB |
+| 6 min, transcribe | WASM (node) | small, q4 | 0.115 | 4.0 GB |
+| 6 min, transcribe | WASM (node) | small, uint8 | 0.147 | 3.4 GB |
+| 6 min, transcribe | WASM (node) | small, q4f16 | 0.216 | 3.7 GB |
+| 6 min, transcribe | WASM (node) | turbo, q4f16 | 0.511 | 2.7 GB |
+| 6 min, transcribe | WASM (node) | turbo, int8 | 0.206 | 7.4 GB |
+| Clip, diarize | WASM (node) | community-1 | 0.008 | — |
+| Clip, transcribe | WebGPU | the settled default | not verified | not verified |
+| Clip, transcribe | WebGPU | turbo | not verified | not verified |
+
+What the numbers settle, and what they change in the plan:
+
+- **The default is `small`, and its precision is a wash on the CPU.** Every
+  quantised small (fp32, fp16, q4, uint8, q4f16) transcribes 6 minutes in
+  well under a real-time factor on the CPU (RTF 0.11–0.33); fp16 is the
+  slowest of them because the CPU has no fp16 acceleration, so the plan's
+  "small int8" working assumption becomes **small, with the precision the
+  device chooses** — the WASM CPU backend runs fp32 or uint8 fastest, and
+  the WebGPU rows (step 19) will say whether fp16 or q4f16 wins there.
+- **There is no `small` int8 export.** The encoder has no int8 file on the
+  Hub (only fp16, q4, q4f16, uint8, bnb4); the decoder does. The plan's
+  "small int8" is not a thing transformers.js can load as a pair; uint8 is
+  the nearest matched quantisation and behaves the same (RTF 0.147).
+- **Turbo cannot give word timestamps through transformers.js, on any
+  backend.** Its ONNX export has no cross-attention outputs, so
+  `return_timestamps: "word"` fails ("Model outputs must contain cross
+  attentions"); segment-level timestamps work. The transcripts need word
+  timings (SRT/VTT cues, speaker attribution by time), so **turbo is not
+  offered at all**, not merely "only with WebGPU" — the plan's decision 2 and
+  FR-72 lose the turbo option, and the memory figure (7.4 GB for int8 on the
+  CPU) backs the plan's instinct that it is too large for a tab anyway.
+- **Language detection is the pipeline's, not the model's.** transformers.js
+  defaults to English when no language is given and does not surface the
+  detected language in the result; the server gets it from faster-whisper's
+  `info.language`. FR-10's "detected automatically" therefore needs the
+  web edition to pass the language through or detect it another way — noted
+  for step 15 (model management), not silently dropped.
+- **whisper-tiny hallucinates on silence** (" you"), confirming the VAD
+  pre-pass (step 14) is load-bearing: silence must not reach the recogniser.
+- **diarization-js runs and diarises** (RTF 0.008 on the clip, 1 speaker /
+  2 turns, matching the recording); the DER against the server's pyannote
+  turns is the step-19 comparison, and the expected-speaker-count hint has
+  no counterpart in the package (Out of scope, as recorded).
 
 **With the real models (step 19):** the same clip, transcribed by the
 server system and by the web edition with its default choice, compared word
