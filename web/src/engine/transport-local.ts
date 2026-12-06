@@ -1,0 +1,102 @@
+// The page's door to the engine worker: the local implementation of the
+// transport seam. The web edition builds the page from the same static/js
+// folder as the server edition and swaps this in for the server's HTTP
+// transport.js (plan, decision 8); the page modules import the operations and
+// never a URL or a message shape.
+//
+// Each operation posts a request to the engine worker and awaits its answer by
+// id (engine/protocol.ts). An error the worker reports becomes a thrown Error
+// with the worker's message, exactly as the server's api() throws the server's
+// detail, so the page's problem reporting is unchanged.
+
+import type { Request, Response } from "./protocol.ts";
+
+// The worker, and the requests awaiting their answer.
+let worker: Worker | null = null;
+let next_id = 1;
+const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+
+// The channel the page uses to reach the worker. The browser edition sets it to
+// a real Worker; the tests set it to a stand-in. Until then, operations refuse
+// rather than hang.
+export const use_worker = (value: Worker | null): void => {
+  if (worker && worker !== value) {
+    worker.removeEventListener("message", on_message);
+  }
+  worker = value;
+  if (worker) worker.addEventListener("message", on_message);
+};
+
+const on_message = (event: MessageEvent): void => {
+  const data = event.data as Response & { event?: string };
+  if (data && typeof data.id === "number" && (data.ok === true || data.ok === false)) {
+    const entry = pending.get(data.id);
+    if (!entry) return;
+    pending.delete(data.id);
+    if (data.ok) entry.resolve(data.result);
+    else entry.reject(new Error(data.error ?? "the engine failed"));
+  }
+  // Unsolicited events (engine state, progress) are for the page to render; the
+  // operations above only care about the answers to their requests.
+};
+
+// Post a request and await its answer. `transfer` lists the argument positions
+// whose buffers move to the worker without copying.
+const call = (op: string, args: unknown[] = [], transfer: number[] = []): Promise<unknown> => {
+  if (!worker) return Promise.reject(new Error("the engine is not running"));
+  return new Promise((resolve, reject) => {
+    const id = next_id++;
+    pending.set(id, { resolve, reject });
+    const request: Request = { id, op, args, transfer };
+    const buffers: ArrayBuffer[] = [];
+    for (const position of transfer) {
+      const value = args[position];
+      if (value instanceof ArrayBuffer) buffers.push(value);
+      else if (ArrayBuffer.isView(value)) buffers.push(value.buffer as ArrayBuffer);
+    }
+    worker!.postMessage(request, buffers);
+  });
+};
+
+// The operations, mirroring the server's transport.js one for one.
+
+export const health = (): Promise<unknown> => call("health");
+
+export const list = (options?: { archived?: boolean }): Promise<unknown> => call("list", [options ?? {}]);
+
+export const get = (job_id: string): Promise<unknown> => call("get", [job_id]);
+
+// The engine takes the bytes as a Uint8Array; the page holds them as a File or
+// a recorded piece (a Blob), so the bytes are read once here and cross to the
+// worker as a structured clone.
+const bytes_of = async (blob: Blob): Promise<Uint8Array> => new Uint8Array(await blob.arrayBuffer());
+
+export const upload = async (file: File, options?: Record<string, unknown>): Promise<unknown> =>
+  call("upload", [file.name, await bytes_of(file), options ?? null]);
+
+export const startRecording = (filename: string, options?: Record<string, unknown>): Promise<unknown> =>
+  call("startRecording", [filename, options ?? null]);
+
+export const piece = async (job_id: string, blob: Blob, offset: number): Promise<unknown> =>
+  call("piece", [job_id, offset, await bytes_of(blob)]);
+
+export const finish = (job_id: string): Promise<unknown> => call("finish", [job_id]);
+
+export const draft = (job_id: string): Promise<unknown> => call("draft", [job_id]);
+
+export const transcript = (job_id: string, format: string): Promise<unknown> => call("transcript", [job_id, format]);
+
+export const transcriptUrl = (job_id: string, format: string): Promise<string> => call("transcriptUrl", [job_id, format]) as Promise<string>;
+
+export const setSpeakers = (job_id: string, names: Record<string, string>): Promise<unknown> =>
+  call("setSpeakers", [job_id, names]);
+
+export const retry = (job_id: string): Promise<unknown> => call("retry", [job_id]);
+
+export const cancel = (job_id: string): Promise<unknown> => call("cancel", [job_id]);
+
+export const archive = (job_id: string): Promise<unknown> => call("archive", [job_id]);
+
+export const restore = (job_id: string): Promise<unknown> => call("restore", [job_id]);
+
+export const erase = (job_id: string): Promise<unknown> => call("erase", [job_id]);
