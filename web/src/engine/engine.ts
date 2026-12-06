@@ -17,7 +17,7 @@ import { load_diarizer } from "../adapters/diarizer.ts";
 import { JobService } from "../application/service.ts";
 import { Worker } from "../application/worker.ts";
 import type { Engines } from "../application/processing.ts";
-import { RecordingPolicy, RetryPolicy } from "../domain/job.ts";
+import { JobOptions, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
 import type { Clock, FileStore } from "../application/ports.ts";
 import type { Event, Request, Response } from "./protocol.ts";
 
@@ -138,9 +138,9 @@ export class Engine {
       case "get":
         return this.#service.get(args[0] as string);
       case "upload":
-        return this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, args[2] as never);
+        return this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, JobOptions.from_dict(args[2] as Record<string, unknown> | null));
       case "startRecording":
-        return this.#service.start_recording(args[0] as string, args[1] as never);
+        return this.#service.start_recording(args[0] as string, JobOptions.from_dict(args[1] as Record<string, unknown> | null));
       case "piece":
         return this.#service.add_audio(args[0] as string, args[1] as number, args[2] as Uint8Array);
       case "finish":

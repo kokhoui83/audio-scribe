@@ -284,11 +284,11 @@ only change to the server side.
       unit tests for the transitions, the reload rules and archive/delete.
 - [x] 8. Use cases (service, processing, management) and the feature steps;
       the scenarios green with the fakes.
-- [ ] 9. Adapters: the ffmpeg.wasm decoder (`decode(start)`, a growing
+- [x] 9. Adapters: the ffmpeg.wasm decoder (`decode(start)`, a growing
       WebM), the ONNX recogniser (model and precision, backend, progress,
       language, an empty transcript for silence), the fake engine for page
       tests.
-- [ ] 10. The engine worker: the job loop, transferable audio, progress and
+- [x] 10. The engine worker: the job loop, transferable audio, progress and
       state messages.
 - [ ] 11. `transport-local.ts` and the page on it: the library, uploads and
       folder drops, the transcript dialog, downloads in all formats,
