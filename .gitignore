@@ -12,3 +12,4 @@ test-results/
 web/spike/models
 web/spike/artifacts/*.onnx
 web/spike/artifacts/*.json
+web/dist/

@@ -1,0 +1,154 @@
+// The engine worker's job loop and message protocol, tested in node against
+// the real IndexedDB store (fake-indexeddb) and the in-memory file store, with
+// the fakes for the speech models: no speech model is loaded (QR-06). The
+// browser-side halves (OPFS, the real engines, WebGPU) are exercised by the
+// e2e journeys (plan, step 17).
+//
+// The engine's job loop runs on a timer; the tests drive it fast (tick_ms) and
+// stop it afterwards, so the process exits.
+
+import { test, describe, after } from "node:test";
+import assert from "node:assert/strict";
+import "fake-indexeddb/auto";
+import { Engine } from "../../src/engine/engine.ts";
+import { InMemoryFileStore } from "../../src/adapters/memory.ts";
+import { FakeDecoder, FakeDiarizer, FakeRecognizer, recording } from "../../src/application/fakes.ts";
+import { JobStatus, RecordingPolicy } from "../../src/domain/job.ts";
+import type { Event } from "../../src/engine/protocol.ts";
+
+const running: Engine[] = [];
+let db_names = 0;
+
+// The fake decoder reads the recording's content from the in-memory file store.
+const files_read = async (files: InMemoryFileStore, stored_path: string): Promise<string> =>
+  new TextDecoder().decode(await files.read(stored_path));
+
+after(() => {
+  for (const engine of running) engine.stop();
+});
+
+const make_engine = async (overrides: Record<string, unknown> = {}) => {
+  const files = new InMemoryFileStore();
+  const recognizer = new FakeRecognizer();
+  const diarizer = new FakeDiarizer();
+  const events: Event[] = [];
+  const engine = new Engine(
+    {
+      model: "fake",
+      dtype: "fp32",
+      files,
+      max_attempts: 3,
+      diarize: true,
+      tick_ms: 5,
+      // Each engine gets its own database, so the tests do not share state.
+      db_name: `test-${(db_names += 1)}`,
+      // The tests supply the fakes; the worker does not load real models.
+      engines: () => ({
+        decoder: new FakeDecoder((name) => files_read(files, name)),
+        recognizer,
+        diarizer,
+        device: "cpu",
+        speech_model: "fake",
+        speaker_model: "fake",
+      }),
+      ...overrides,
+    },
+    (message) => events.push(message as Event),
+  );
+  running.push(engine);
+  await engine.start();
+  return { engine, files, recognizer, diarizer, events };
+};
+
+// Wait until `done` holds, polling the real clock; the engine's loop ticks on
+// its own timer.
+const wait_for = async (done: () => Promise<boolean>, timeout_ms = 5000): Promise<void> => {
+  const deadline = Date.now() + timeout_ms;
+  while (Date.now() < deadline) {
+    if (await done()) return;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  throw new Error("timed out waiting");
+};
+
+describe("the engine worker", () => {
+  test("an uploaded file is queued, processed and done", async () => {
+    const { engine } = await make_engine();
+    const job = await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."]))] });
+    assert.ok(job.ok, job.error);
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    assert.ok((await list_status(engine)).includes(JobStatus.DONE));
+  });
+
+  test("a recording is transcribed while it goes on", async () => {
+    // As the server's recording.feature holds back the newest second, the test
+    // holds back 1 second; the settled words show up while the recording is
+    // still going on, as in the server's scenarios.
+    const { engine } = await make_engine({ recording: new RecordingPolicy(30, 120, 1) });
+    const started = await engine.handle({ id: 1, op: "startRecording", args: ["standup.webm"] });
+    assert.ok(started.ok, started.error);
+    const job_id = (started.result as { id: string }).id;
+    await engine.handle({
+      id: 2,
+      op: "piece",
+      args: [
+        job_id,
+        0,
+        new TextEncoder().encode(
+          recording(["anna", "Good morning Ben."], ["ben", "Morning. Shall we start?"], ["anna", "Yes."]),
+        ),
+      ],
+    });
+    await wait_for(async () => {
+      const so_far = await engine.handle({ id: 3, op: "draft", args: [job_id] });
+      return so_far.ok && (so_far.result as { text: string }).text.includes("Good morning Ben.");
+    });
+    await engine.handle({ id: 4, op: "finish", args: [job_id] });
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    assert.ok((await list_status(engine)).includes(JobStatus.DONE));
+  });
+
+  test("a piece that would leave a gap is refused", async () => {
+    const { engine } = await make_engine();
+    const started = await engine.handle({ id: 1, op: "startRecording", args: ["standup.webm"] });
+    const job_id = (started.result as { id: string }).id;
+    const refused = await engine.handle({ id: 2, op: "piece", args: [job_id, 100, new TextEncoder().encode("x")] });
+    assert.ok(!refused.ok);
+    assert.ok(refused.error!.includes("audio is missing"));
+  });
+
+  test("the health operation reports the engine and the queue", async () => {
+    const { engine } = await make_engine();
+    const health = await engine.handle({ id: 1, op: "health" });
+    assert.ok(health.ok);
+    const body = health.result as { status: string; jobs: Record<string, number>; engine: { status: string } };
+    assert.equal(body.status, "ok");
+    assert.ok("queued" in body.jobs);
+  });
+
+  test("an unknown operation is answered with an error", async () => {
+    const { engine } = await make_engine();
+    const response = await engine.handle({ id: 1, op: "nonsense" });
+    assert.ok(!response.ok);
+    assert.ok(response.error!.includes("unknown operation"));
+  });
+
+  test("a finished transcript is available in every format", async () => {
+    const { engine } = await make_engine();
+    await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."]))] });
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    const list = await engine.handle({ id: 2, op: "list" });
+    const job_id = (list.result as Array<{ id: string }>)[0].id;
+    for (const format of ["md", "txt", "json", "srt", "vtt"]) {
+      const text = await engine.handle({ id: 3, op: "transcript", args: [job_id, format] });
+      assert.ok(text.ok, `${format}: ${text.error}`);
+      assert.ok((text.result as string).length > 0, format);
+    }
+  });
+});
+
+const list_status = async (engine: Engine): Promise<string[]> => {
+  const list = await engine.handle({ id: 0, op: "list" });
+  return (list.result as Array<{ status: string }> | undefined)?.map((j) => j.status) ?? [];
+};
+

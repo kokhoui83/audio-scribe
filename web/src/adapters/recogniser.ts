@@ -63,7 +63,7 @@ export class OnnxWhisperRecognizer implements SpeechRecognizer {
 // (QR-11): WebGPU where it is usable, the WASM CPU otherwise.
 export async function load_recogniser(
   model: string,
-  dtype: "int8" | "fp16" | "q4f16" | "fp32",
+  dtype: "int8" | "fp16" | "q4f16" | "fp32" | "uint8" | "q4" | "bnb4",
   on_backend?: (backend: string) => void,
 ): Promise<OnnxWhisperRecognizer> {
   const { pipeline, env } = await import("@huggingface/transformers");
