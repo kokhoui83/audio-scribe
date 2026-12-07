@@ -72,10 +72,17 @@ export class OnnxWhisperRecognizer implements SpeechRecognizer {
       }
       input = speech_only(samples, segments, pcm.sample_rate);
     }
+    const lang = language ?? this.#language;
     const result = await this.#pipeline(input, {
-      language: language ?? this.#language ?? undefined,
+      language: lang ?? undefined,
       return_timestamps: "word",
       chunk_s: 0,
+      // transformers.js forces English when no language is given (its
+      // _retrieve_init_tokens defaults the language token to <|en|>); passing
+      // is_multilingual:false leaves the language token unforced, so the model
+      // predicts it from the audio — the auto-detect the page promises (FR-10).
+      // The effect is verified with the real models (plan, step 19).
+      ...(lang ? {} : { is_multilingual: false }),
     });
     const words: Word[] = [];
     for (const chunk of result.chunks ?? []) {

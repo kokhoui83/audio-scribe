@@ -64,6 +64,27 @@ describe("the ONNX recogniser", () => {
     await recogniser.recognize(audio_of(1.0), "fr", () => {});
     assert.equal(seen[0].language, "fr");
   });
+
+  test("an empty language lets the model detect, it does not default to English", async () => {
+    // transformers.js forces <|en|> when no language is given (its
+    // _retrieve_init_tokens); is_multilingual:false leaves the language token
+    // unforced so the model predicts it from the audio — the auto-detect the
+    // page promises (FR-10). The effect is verified with the real models
+    // (plan, step 19); here the contract with the pipeline is pinned.
+    const { pipeline, seen } = stub_pipeline({ text: "", chunks: [] });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, null);
+    await recogniser.recognize(audio_of(1.0), null, () => {});
+    assert.equal(seen[0].language, undefined);
+    assert.equal(seen[0].is_multilingual, false);
+  });
+
+  test("a chosen language is passed through, unforced", async () => {
+    const { pipeline, seen } = stub_pipeline({ text: "", chunks: [] });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, null);
+    await recogniser.recognize(audio_of(1.0), "fr", () => {});
+    assert.equal(seen[0].language, "fr");
+    assert.ok(!("is_multilingual" in seen[0]));
+  });
 });
 
 // The VAD pre-pass (step 14): silence must never reach the recogniser, or
