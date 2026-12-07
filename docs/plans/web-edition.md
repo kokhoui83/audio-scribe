@@ -290,15 +290,15 @@ only change to the server side.
       tests.
 - [x] 10. The engine worker: the job loop, transferable audio, progress and
       state messages.
-- [ ] 11. `transport-local.ts` and the page on it: the library, uploads and
+- [x] 11. `transport-local.ts` and the page on it: the library, uploads and
       folder drops, the transcript dialog, downloads in all formats,
       speaker names, archive/restore/delete, the engine state in the status
       place.
-- [ ] 12. Live recording: pieces into the OPFS file at their offset, the
+- [x] 12. Live recording: pieces into the OPFS file at their offset, the
       pass loop, the text so far, the idle rule on load.
-- [ ] 13. The diariser adapter (in the engine worker, progress, the
+- [x] 13. The diariser adapter (in the engine worker, progress, the
       speaker hints); the end-of-recording and per-job scenarios.
-- [ ] 14. The VAD pre-pass (Silero, inside the recogniser) so that silence
+- [x] 14. The VAD pre-pass (Silero, inside the recogniser) so that silence
       makes an empty transcript, not invented words; the FR-14-analogue
       scenario.
 - [ ] 15. Model management on the page: the choice with sizes, the download
