@@ -42,3 +42,20 @@ def test_a_file_is_uploaded_transcribed_and_read(ui):
     # FR-76: the job survives a reload of the page — the queue is the browser's.
     ui.page.reload()
     expect(_status(_row(ui, "interview.mp3"))).to_have_text("done", timeout=20_000)
+
+
+def test_a_recording_is_made_and_transcribed(ui):
+    # FR-74: a recording is made in the page and transcribed. The fake
+    # microphone makes a real tone, which is not text: the fake decoder stands
+    # in for one known sentence. (The text-so-far preview is covered by the
+    # recording.feature scenarios, where the fake audio is controlled.)
+    ui.page.locator("#record").click()
+    row = ui.page.locator("tr[data-job-id]", has_text="Recording ")
+    expect(row).to_be_visible()
+    # A piece every few seconds goes to the engine's OPFS file at its offset.
+    ui.page.wait_for_timeout(6_000)  # let one piece arrive
+    ui.page.locator("#record").click()  # Stop
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    ui.page.locator("tr[data-job-id]", has_text="Recording ").get_by_role("button", name="View").click()
+    expect(ui.page.locator("#viewer-text")).to_contain_text("Hello from the microphone.")
+
