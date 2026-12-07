@@ -26,6 +26,43 @@ import type { Event, Request, Response } from "./protocol.ts";
 // the system's; the worker reads the same system time through this port.
 const system_clock: Clock = { now: () => Date.now() / 1000 };
 
+// The page's option fields arrive as form-format strings — the same wire the
+// server's API takes — and are parsed here the way the server's API parses
+// them (api.py's _options): language lower-cased or null, the flag a boolean
+// or null, the counts whole numbers or null. This is the boundary's job: the
+// domain's JobOptions holds typed values, never form strings.
+const optional_count = (raw: unknown): number | null => {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  if (!/^\d+$/.test(text) || parseInt(text, 10) < 1) throw new Error("must be a whole number of at least 1");
+  return parseInt(text, 10);
+};
+
+const optional_flag = (raw: unknown): boolean | null => {
+  const value = String(raw ?? "").trim().toLowerCase();
+  if (!value) return null;
+  if (["1", "true", "yes", "on"].includes(value)) return true;
+  if (["0", "false", "no", "off"].includes(value)) return false;
+  throw new Error("must be true or false");
+};
+
+const parse_options = (wire: Record<string, unknown> | null): JobOptions => {
+  const form = wire ?? {};
+  const language = String(form.language ?? "").trim().toLowerCase() || null;
+  const min_speakers = optional_count(form.min_speakers);
+  const max_speakers = optional_count(form.max_speakers);
+  if (min_speakers !== null && max_speakers !== null && min_speakers > max_speakers) {
+    throw new Error("min_speakers cannot be greater than max_speakers");
+  }
+  return new JobOptions({
+    language,
+    diarize: optional_flag(form.diarize),
+    num_speakers: optional_count(form.num_speakers),
+    min_speakers,
+    max_speakers,
+  });
+};
+
 export interface EngineOptions {
   // Where the speech models come from and how they run; the page chooses
   // (FR-72) and the worker loads.
@@ -141,9 +178,9 @@ export class Engine {
       case "get":
         return this.#service.get(args[0] as string);
       case "upload":
-        return this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, JobOptions.from_dict(args[2] as Record<string, unknown> | null));
+        return this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, parse_options(args[2] as Record<string, unknown> | null));
       case "startRecording":
-        return this.#service.start_recording(args[0] as string, JobOptions.from_dict(args[1] as Record<string, unknown> | null));
+        return this.#service.start_recording(args[0] as string, parse_options(args[1] as Record<string, unknown> | null));
       case "piece":
         return this.#service.add_audio(args[0] as string, args[1] as number, args[2] as Uint8Array);
       case "finish":

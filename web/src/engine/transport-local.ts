@@ -71,11 +71,22 @@ export const get = (job_id: string): Promise<unknown> => call("get", [job_id]);
 // worker as a structured clone.
 const bytes_of = async (blob: Blob): Promise<Uint8Array> => new Uint8Array(await blob.arrayBuffer());
 
+// The page's option fields as the wire format the engine takes: form fields,
+// the same as on the server. The page reads its options in camelCase (what its
+// form fields are named); the wire spells them as the server's API takes them
+// (snake_case), as strings — the engine boundary parses them the way the
+// server's API parses its form fields.
+const wire_options = (options?: Record<string, unknown>): Record<string, string> => ({
+  language: String(options?.language ?? ""),
+  num_speakers: String(options?.numSpeakers ?? ""),
+  diarize: String(options?.diarize ?? ""),
+});
+
 export const upload = async (file: File, options?: Record<string, unknown>): Promise<unknown> =>
-  call("upload", [file.name, await bytes_of(file), options ?? null]);
+  call("upload", [file.name, await bytes_of(file), wire_options(options)]);
 
 export const startRecording = (filename: string, options?: Record<string, unknown>): Promise<unknown> =>
-  call("startRecording", [filename, options ?? null]);
+  call("startRecording", [filename, wire_options(options)]);
 
 export const piece = async (job_id: string, blob: Blob, offset: number): Promise<unknown> =>
   call("piece", [job_id, offset, await bytes_of(blob)]);

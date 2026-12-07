@@ -177,6 +177,24 @@ describe("the local transport", () => {
     assert.equal(((await list()) as unknown[]).length, 0);
   });
 
+  test("the page's form-format options arrive at the engine typed", async () => {
+    // The page's option fields are form-format strings (camelCase keys), as on
+    // the server; the engine boundary parses them the way the server's API does.
+    await make_engine();
+    const job = (await upload(new File([new TextEncoder().encode(recording(["anna", "Hello there."]))], "call.mp3"), {
+      language: "EN",
+      numSpeakers: "3",
+      diarize: "false",
+    })) as { id: string };
+    await wait_for(async () => (await statuses()).includes(JobStatus.DONE));
+    const fresh = (await get(job.id)) as {
+      options: { language: string | null; num_speakers: number | null; diarize: boolean | null };
+    };
+    assert.equal(fresh.options.language, "en");
+    assert.equal(fresh.options.num_speakers, 3);
+    assert.equal(fresh.options.diarize, false);
+  });
+
   test("a queued job can be cancelled and retried", async () => {
     // A slow tick keeps the job queued long enough to cancel it; the engine's
     // loop would otherwise process it within milliseconds.
