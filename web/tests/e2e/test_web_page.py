@@ -19,6 +19,13 @@ def _row(ui, name: str):
     return ui.page.locator("tr[data-job-id]", has_text=name)
 
 
+def _button(ui, label: str, name: str):
+    # The accessible name is "<label> <filename>" (jobs.js); match it exactly —
+    # a substring would also match the other buttons when the filename contains
+    # the label (e.g. "inVIEW" in "interview.mp3").
+    return ui.page.get_by_role("button", name=f"{label} {name}", exact=True)
+
+
 def _status(row):
     return row.locator("span[class^='status-']").first
 
@@ -42,6 +49,13 @@ def test_a_file_is_uploaded_transcribed_and_read(ui):
     # FR-76: the job survives a reload of the page — the queue is the browser's.
     ui.page.reload()
     expect(_status(_row(ui, "interview.mp3"))).to_have_text("done", timeout=20_000)
+    # FR-73: speakers are identified — the viewer shows them, labelled as on the server.
+    _button(ui, "View", "interview.mp3").click()
+    viewer = ui.page.locator("#viewer-text")
+    expect(viewer).to_contain_text("Speaker 1")
+    expect(viewer).to_contain_text("Good morning Ben.")
+    expect(viewer).to_contain_text("Speaker 2")
+    expect(viewer).to_contain_text("Morning. Shall we start?")
 
 
 def test_a_recording_is_made_and_transcribed(ui):
