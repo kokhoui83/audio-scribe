@@ -68,5 +68,24 @@ if (browser) {
     };
     label.append(select);
     options.append(label);
+
+    // The download's progress (step 15): the engine posts it while the model
+    // downloads on first use; the line shows the share of bytes, and goes away
+    // when the download is done.
+    const line = document.createElement("p");
+    line.id = "model-progress";
+    line.className = "sub";
+    line.hidden = true;
+    window.addEventListener("scribe-engine-event", (event: Event) => {
+      const info = (event as CustomEvent).detail as { event?: string; status?: string; progress?: number };
+      if (info?.event !== "progress") return;
+      if (info.status === "done") {
+        line.hidden = true;
+      } else if (info.status === "progress_total" && typeof info.progress === "number") {
+        line.textContent = `Downloading the model — ${Math.round(info.progress)}%`;
+        line.hidden = false;
+      }
+    });
+    options.append(line);
   }
 }

@@ -129,18 +129,24 @@ function to_original(segments: readonly SpeechSegment[], t: number): number {
 // The backend is chosen at load and reported, never discovered from the speed
 // (QR-11): WebGPU where it is usable, the WASM CPU otherwise. The voice
 // activity detector, when the engine has one, is passed through: silence never
-// reaches the pipeline (FR-14).
+// reaches the pipeline (FR-14). The progress callback, when the page has one,
+// receives the download's updates (step 15: download states on the page).
 export async function load_recogniser(
   model: string,
   dtype: "int8" | "fp16" | "q4f16" | "fp32" | "uint8" | "q4" | "bnb4",
   on_backend?: (backend: string) => void,
   vad: VoiceActivityDetector | null = null,
+  on_progress?: (info: Record<string, unknown>) => void,
 ): Promise<OnnxWhisperRecognizer> {
   const { pipeline, env } = await import("@huggingface/transformers");
   env.allowLocalModels = false;
   const device = await choose_device();
   on_backend?.(device);
-  const asr = await pipeline("automatic-speech-recognition", model, { device, dtype });
+  const asr = await pipeline("automatic-speech-recognition", model, {
+    device,
+    dtype,
+    ...(on_progress ? { progress_callback: on_progress } : {}),
+  });
   return new OnnxWhisperRecognizer(asr as SpeechPipeline, null, vad);
 }
 

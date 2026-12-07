@@ -89,3 +89,21 @@ def test_the_precision_choice_is_remembered(ui):
     expect(ui.page.locator("#precision")).to_have_value(other)
     ui.page.reload()
     expect(ui.page.locator("#precision")).to_have_value(other)
+
+
+def test_the_download_progress_line_renders(ui):
+    # Step 15: the engine's progress events reach the page as window events;
+    # the line shows the share of bytes and goes away when the download is
+    # done. (The real events come from the model download, verified with the
+    # real models — plan, step 19; here the page-side contract is pinned with
+    # synthetic events, and no speech model is loaded, QR-06.)
+    ui.page.evaluate(
+        "window.dispatchEvent(new CustomEvent('scribe-engine-event', "
+        "{detail: {event: 'progress', status: 'progress_total', progress: 42}}))"
+    )
+    expect(ui.page.locator("#model-progress")).to_contain_text("42%")
+    ui.page.evaluate(
+        "window.dispatchEvent(new CustomEvent('scribe-engine-event', "
+        "{detail: {event: 'progress', status: 'done'}}))"
+    )
+    expect(ui.page.locator("#model-progress")).to_be_hidden()

@@ -136,6 +136,40 @@ describe("the engine worker", () => {
     assert.ok(body.workers[0].alive);
   });
 
+  test("a model that cannot be loaded takes no jobs and reports the reason", async () => {
+    // FR-79: the failure reaches the page through the worker entry, the way
+    // the server reports it, and queued jobs wait rather than fail.
+    const { engine } = await make_engine({
+      engines: () => {
+        throw new Error("the download failed");
+      },
+    });
+    const job = (await engine.handle({
+      id: 1,
+      op: "upload",
+      args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."])), {}],
+    })) as { ok: boolean; result: { id: string } };
+    assert.ok(job.ok);
+    await wait_for(async () => {
+      const health = (await engine.handle({ id: 2, op: "health" })) as {
+        ok: boolean;
+        result: { workers: Array<{ status: string; message: string | null }> };
+      };
+      return health.ok && health.result.workers[0].status === "error";
+    });
+    const health = (await engine.handle({ id: 3, op: "health" })) as {
+      result: { workers: Array<{ status: string; message: string | null }>; jobs: Record<string, number> };
+    };
+    assert.equal(health.result.workers[0].message, "the download failed");
+    // The job is still queued, not failed: the worker takes no jobs while the
+    // model cannot be loaded.
+    const status = (await engine.handle({ id: 4, op: "get", args: [job.result.id] })) as {
+      ok: boolean;
+      result: { status: string };
+    };
+    assert.equal(status.result.status, JobStatus.QUEUED);
+  });
+
   test("an unknown operation is answered with an error", async () => {
     const { engine } = await make_engine();
     const response = await engine.handle({ id: 1, op: "nonsense" });

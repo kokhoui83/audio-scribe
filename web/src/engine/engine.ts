@@ -162,7 +162,10 @@ export class Engine {
     const recognizer = await load_recogniser(this.#options.model, this.#options.dtype, (b) => {
       backend = b;
       this.#post({ event: "state", status: "loading", backend: b });
-    }, vad);
+    }, vad, (info) => {
+      // The download's updates, for the page to render (step 15).
+      this.#post({ event: "progress", ...info });
+    });
     const diarizer = this.#options.diarize ? await load_diarizer(this.#options.artifacts_base ?? "/artifacts") : null;
     this.#post({ event: "state", status: "ready" });
     return {

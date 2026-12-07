@@ -210,3 +210,34 @@ describe("the local transport", () => {
     assert.equal((await get(job.id) as { status: string }).status, JobStatus.QUEUED);
   });
 });
+describe("the engine's unsolicited events", () => {
+  test("reach the page as window events", async () => {
+    // The progress callback fires during a real model download (verified with
+    // the real models, plan step 19); here the seam's half of the contract is
+    // pinned: an event from the worker becomes a window CustomEvent the page
+    // modules listen for.
+    const seen: Array<{ detail: unknown }> = [];
+    const g = globalThis as { window?: unknown };
+    g.window = { dispatchEvent: (event: unknown) => { seen.push(event as { detail: unknown }); } };
+    const listeners: Array<(event: { data: unknown }) => void> = [];
+    use_worker({
+      addEventListener: (_type: string, fn: (event: { data: unknown }) => void) => {
+        listeners.push(fn);
+      },
+      removeEventListener: () => {},
+      postMessage: () => {},
+    } as never);
+    try {
+      for (const fn of listeners) fn({ data: { event: "progress", status: "progress_total", progress: 42 } });
+      assert.equal(seen.length, 1);
+      assert.deepEqual((seen[0] as { detail: unknown }).detail, {
+        event: "progress",
+        status: "progress_total",
+        progress: 42,
+      });
+    } finally {
+      delete g.window;
+      use_worker(null);
+    }
+  });
+});

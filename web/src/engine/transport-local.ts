@@ -39,9 +39,14 @@ const on_message = (event: MessageEvent): void => {
     pending.delete(data.id);
     if (data.ok) entry.resolve(data.result);
     else entry.reject(new Error(data.error ?? "the engine failed"));
+    return;
   }
-  // Unsolicited events (engine state, progress) are for the page to render; the
-  // operations above only care about the answers to their requests.
+  // Unsolicited events (engine state, download progress) are for the page to
+  // render: they go to the window as "scribe-engine-event" events, which the
+  // page modules listen for (step 15: download and load states).
+  if (data && typeof data.event === "string" && typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("scribe-engine-event", { detail: data }));
+  }
 };
 
 // Post a request and await its answer. `transfer` lists the argument positions
