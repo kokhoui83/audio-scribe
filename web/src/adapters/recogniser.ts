@@ -25,24 +25,52 @@ export interface SpeechPipeline {
   (audio: Float32Array, options: Record<string, unknown>): Promise<AsrResult>;
 }
 
+// A stretch of speech, in seconds on the original audio's timeline.
+export interface SpeechSegment {
+  start: number;
+  end: number;
+}
+
+// A voice-activity detector: where in the audio is there speech? Silence must
+// never reach the recogniser — whisper invents words in silence (FR-14) — so
+// the pre-pass runs first and the pipeline only ever sees speech. The real
+// detector is Silero (loaded in load_recogniser); the tests stub it.
+export type VoiceActivityDetector = (samples: Float32Array, sample_rate: number) => Promise<readonly SpeechSegment[]>;
+
 export class OnnxWhisperRecognizer implements SpeechRecognizer {
   #pipeline: SpeechPipeline;
   #language: string | null;
+  #vad: VoiceActivityDetector | null;
 
-  constructor(pipeline: SpeechPipeline, language: string | null = null) {
+  constructor(pipeline: SpeechPipeline, language: string | null = null, vad: VoiceActivityDetector | null = null) {
     this.#pipeline = pipeline;
     this.#language = language;
+    this.#vad = vad;
   }
 
   async recognize(audio: Audio, language: string | null, progress: Progress): Promise<Recognition> {
-    const samples = (audio as PcmAudio).samples;
+    const pcm = audio as PcmAudio;
+    const samples = pcm.samples;
     if (!samples || samples.length === 0) {
       // A recording without speech produces an empty transcript, not a failure
       // (FR-14); there is nothing to hand the pipeline.
       progress(1.0);
       return { language: this.#language ?? language ?? null, words: [] };
     }
-    const result = await this.#pipeline(samples, {
+    // The VAD pre-pass: silence never reaches the pipeline. No speech at all
+    // is an empty transcript (FR-14); speech is handed over as the segments
+    // joined together, and the words' times are mapped back to the original.
+    let input = samples;
+    let segments: readonly SpeechSegment[] | null = null;
+    if (this.#vad) {
+      segments = await this.#vad(samples, pcm.sample_rate);
+      if (segments.length === 0) {
+        progress(1.0);
+        return { language: this.#language ?? language ?? null, words: [] };
+      }
+      input = speech_only(samples, segments, pcm.sample_rate);
+    }
+    const result = await this.#pipeline(input, {
       language: language ?? this.#language ?? undefined,
       return_timestamps: "word",
       chunk_s: 0,
@@ -50,12 +78,42 @@ export class OnnxWhisperRecognizer implements SpeechRecognizer {
     const words: Word[] = [];
     for (const chunk of result.chunks ?? []) {
       if (!chunk.text.trim()) continue;
-      const [start, end] = chunk.timestamp;
+      let [start, end] = chunk.timestamp;
+      if (segments) {
+        start = to_original(segments, start);
+        end = to_original(segments, end);
+      }
       words.push(new Word(start, end, chunk.text, words.length));
     }
     progress(1.0);
     return { language: language ?? this.#language ?? null, words };
   }
+}
+
+// The speech-only audio: the segments joined together, in order. This is what
+// the pipeline sees; the silences between them never do.
+function speech_only(samples: Float32Array, segments: readonly SpeechSegment[], sample_rate: number): Float32Array {
+  const total = Math.ceil(segments.reduce((sum, s) => sum + (s.end - s.start), 0) * sample_rate);
+  const out = new Float32Array(total);
+  let write = 0;
+  for (const seg of segments) {
+    const from = Math.max(0, Math.min(Math.round(seg.start * sample_rate), samples.length));
+    const to = Math.max(from, Math.min(Math.round(seg.end * sample_rate), samples.length));
+    out.set(samples.subarray(from, to), write);
+    write += to - from;
+  }
+  return write === out.length ? out : out.subarray(0, write);
+}
+
+// Map a time in the joined speech-only audio back to the original timeline:
+// the segment it falls in, plus that segment's offset.
+function to_original(segments: readonly SpeechSegment[], t: number): number {
+  let before = 0; // seconds of speech-only audio before this segment
+  for (const seg of segments) {
+    if (t <= before + (seg.end - seg.start)) return seg.start + Math.max(0, t - before);
+    before += seg.end - seg.start;
+  }
+  return segments[segments.length - 1].end; // past the last segment: clamp
 }
 
 // Load (downloading on first use) a Whisper model and return the recogniser.

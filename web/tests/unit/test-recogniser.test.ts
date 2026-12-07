@@ -4,7 +4,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { OnnxWhisperRecognizer, type AsrResult, type SpeechPipeline } from "../../src/adapters/recogniser.ts";
+import { OnnxWhisperRecognizer, type AsrResult, type SpeechPipeline, type VoiceActivityDetector } from "../../src/adapters/recogniser.ts";
 import { PcmAudio } from "../../src/adapters/ffmpeg-decoder.ts";
 import type { Audio } from "../../src/application/ports.ts";
 
@@ -63,5 +63,54 @@ describe("the ONNX recogniser", () => {
     const recogniser = new OnnxWhisperRecognizer(pipeline, "de");
     await recogniser.recognize(audio_of(1.0), "fr", () => {});
     assert.equal(seen[0].language, "fr");
+  });
+});
+
+// The VAD pre-pass (step 14): silence must never reach the recogniser, or
+// whisper invents words in it. Tested with a stub detector — the real Silero
+// model is measured by the spike and verified with the real models (step 19).
+describe("the VAD pre-pass", () => {
+  const vad_says = (segments: Array<{ start: number; end: number }>): VoiceActivityDetector => async () => segments;
+
+  test("silence makes an empty transcript: the pipeline is never asked", async () => {
+    const { pipeline, seen } = stub_pipeline({ text: " you", chunks: [{ text: " you", timestamp: [0.0, 0.5] }] });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, "en", vad_says([]));
+    const recognition = await recogniser.recognize(audio_of(2.0), null, () => {});
+    assert.deepEqual(recognition.words, []);
+    assert.equal(seen.length, 0);
+  });
+
+  test("only the speech is handed over, and word times map back to the original audio", async () => {
+    // Speech at [0, 1] and [2, 3] of a 4-second audio: the joined speech is 2
+    // seconds long, so the pipeline sees 32000 samples, not 64000. The word
+    // times are the pipeline's, in the joined audio; they map back to the
+    // original. (A time exactly on a segment boundary is ambiguous — the end
+    // of one segment is the start of the next — and never arises from the real
+    // models; these are strictly inside their segments.)
+    const { pipeline, seen } = stub_pipeline({
+      text: "",
+      chunks: [
+        { text: " Good", timestamp: [0.0, 0.5] }, // joined 0.0-0.5 → original 0.0-0.5
+        { text: " morning.", timestamp: [1.1, 1.6] }, // joined 1.1-1.6 → original 2.1-2.6
+      ],
+    });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, "en", vad_says([{ start: 0.0, end: 1.0 }, { start: 2.0, end: 3.0 }]));
+    const recognition = await recogniser.recognize(audio_of(4.0), null, () => {});
+    assert.equal(seen[0].samples, 32000);
+    assert.deepEqual(
+      recognition.words.map((w) => [w.start, w.end]),
+      [
+        [0.0, 0.5],
+        [2.1, 2.6],
+      ],
+    );
+  });
+
+  test("without a detector the audio goes to the pipeline as it is", async () => {
+    const { pipeline, seen } = stub_pipeline({ text: "", chunks: [{ text: " hi", timestamp: [0.0, 0.5] }] });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, "en");
+    const recognition = await recogniser.recognize(audio_of(1.0), null, () => {});
+    assert.equal(seen[0].samples, 16000);
+    assert.deepEqual(recognition.words.map((w) => [w.start, w.end]), [[0.0, 0.5]]);
   });
 });
