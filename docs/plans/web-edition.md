@@ -301,7 +301,7 @@ only change to the server side.
 - [x] 14. The VAD pre-pass (Silero, inside the recogniser) so that silence
       makes an empty transcript, not invented words; the FR-14-analogue
       scenario.
-- [ ] 15. Model management on the page: the choice with sizes, the download
+- [x] 15. Model management on the page: the choice with sizes, the download
       and load states, the "takes no jobs" banner, the per-backend model
       guard.
 - [ ] 16. The PWA: the manifest, the service worker caching the page and
