@@ -117,13 +117,23 @@ describe("the engine worker", () => {
     assert.ok(refused.error!.includes("audio is missing"));
   });
 
-  test("the health operation reports the engine and the queue", async () => {
+  test("the health operation has the shape the page's status module reads", async () => {
     const { engine } = await make_engine();
     const health = await engine.handle({ id: 1, op: "health" });
     assert.ok(health.ok);
-    const body = health.result as { status: string; jobs: Record<string, number>; engine: { status: string } };
+    const body = health.result as {
+      status: string;
+      jobs: Record<string, number>;
+      formats: string[];
+      workers: Array<{ id: string; status: string; alive: boolean }>;
+    };
     assert.equal(body.status, "ok");
     assert.ok("queued" in body.jobs);
+    // The download menu offers every format (FR-77), not just the page default.
+    assert.deepEqual(body.formats, ["md", "txt", "json", "srt", "vtt"]);
+    // The engine is the one worker the status area shows (QR-13).
+    assert.equal(body.workers.length, 1);
+    assert.ok(body.workers[0].alive);
   });
 
   test("an unknown operation is answered with an error", async () => {

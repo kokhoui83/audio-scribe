@@ -16,10 +16,11 @@ import { load_recogniser } from "../adapters/recogniser.ts";
 import { load_silero_vad } from "../adapters/silero-vad.ts";
 import { load_diarizer } from "../adapters/diarizer.ts";
 import { JobService } from "../application/service.ts";
-import { Worker } from "../application/worker.ts";
+import { LOADING, Worker } from "../application/worker.ts";
 import { fake_engines } from "../application/fakes.ts";
 import type { Engines } from "../application/processing.ts";
 import { JobOptions, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
+import { FORMATS } from "../domain/rendering.ts";
 import type { Clock, FileStore } from "../application/ports.ts";
 import type { Event, Request, Response } from "./protocol.ts";
 
@@ -155,8 +156,12 @@ export class Engine {
           new Uint8Array(await (await fetch(`${this.#options.artifacts_base ?? "/artifacts"}/silero_vad.onnx`)).arrayBuffer()),
         )
       : null;
-    const recognizer = await load_recogniser(this.#options.model, this.#options.dtype, (backend) => {
-      this.#post({ event: "state", status: "loading", backend });
+    // The backend is chosen at load and reported, never discovered from the
+    // speed (QR-11): it is what the page's status chip shows.
+    let backend = "";
+    const recognizer = await load_recogniser(this.#options.model, this.#options.dtype, (b) => {
+      backend = b;
+      this.#post({ event: "state", status: "loading", backend: b });
     }, vad);
     const diarizer = this.#options.diarize ? await load_diarizer(this.#options.artifacts_base ?? "/artifacts") : null;
     this.#post({ event: "state", status: "ready" });
@@ -164,7 +169,7 @@ export class Engine {
       decoder: new FfmpegWasmDecoder(await load_core(), this.#files),
       recognizer,
       diarizer,
-      device: "cpu",
+      device: backend,
       speech_model: this.#options.model,
       speaker_model: diarizer ? "community-1" : "off",
     };
@@ -222,11 +227,22 @@ export class Engine {
   }
 
   async #health(): Promise<unknown> {
-    const state = this.#worker?.state ?? { status: "loading", message: null };
+    // The same shape as the server's /api/health, so the shared status.js
+    // reads the web edition unchanged (QR-13): the local engine is the one
+    // "worker", and its state is the worker state the page shows.
+    const state = this.#worker?.state ?? {
+      id: "engine",
+      status: LOADING,
+      message: null,
+      device: "",
+      speech_model: "",
+      speaker_model: "",
+    };
     return {
-      status: state.status === "error" ? "unavailable" : "ok",
+      status: "ok",
       jobs: await this.#jobs.counts(),
-      engine: state,
+      formats: Object.keys(FORMATS),
+      workers: [{ ...state, alive: true }],
     };
   }
 
