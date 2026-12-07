@@ -4,8 +4,9 @@
 // speaker turns the way real models would. No speech model is ever loaded in
 // an automated test (QR-06).
 
-import type { Audio, Progress, Recognition, SpeechRecognizer } from "./ports.ts";
+import type { Audio, FileStore, Progress, Recognition, SpeechRecognizer } from "./ports.ts";
 import { UnreadableAudio } from "./ports.ts";
+import type { Engines } from "./processing.ts";
 import { JobOptions } from "../domain/job.ts";
 import { SpeakerTurn, Word } from "../domain/transcript.ts";
 
@@ -118,4 +119,31 @@ export class FakeDiarizer {
     progress(1.0);
     return (audio as FakeAudioShape).utterances.map(([start, end, voice]) => new SpeakerTurn(start, end, `voice-${voice}`));
   }
+}
+
+// What the microphone "says" when a recording is not a text file: the e2e's
+// fake microphone makes a real tone, which is not audio a text decoder can
+// read, so it stands in for one sentence (the server's MicrophoneDecoder).
+export const MICROPHONE_SAYS = "Hello from the microphone.";
+
+// The engines for the worker's fake mode (engine_options.model === "fake"):
+// no speech model is ever loaded (QR-06). The decoder reads the job's file
+// from the store; a "recording" text file is parsed as such, and real audio
+// (a microphone tone) stands in for one known sentence.
+export function fake_engines(files: FileStore): Engines {
+  return {
+    decoder: new FakeDecoder(async (name) => {
+      const bytes = await files.read(name);
+      try {
+        return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      } catch {
+        return recording(["anna", MICROPHONE_SAYS]);
+      }
+    }),
+    recognizer: new FakeRecognizer(),
+    diarizer: new FakeDiarizer(),
+    device: "cpu",
+    speech_model: "fake",
+    speaker_model: "fake",
+  };
 }

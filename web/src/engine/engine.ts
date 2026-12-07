@@ -16,6 +16,7 @@ import { load_recogniser } from "../adapters/recogniser.ts";
 import { load_diarizer } from "../adapters/diarizer.ts";
 import { JobService } from "../application/service.ts";
 import { Worker } from "../application/worker.ts";
+import { fake_engines } from "../application/fakes.ts";
 import type { Engines } from "../application/processing.ts";
 import { JobOptions, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
 import type { Clock, FileStore } from "../application/ports.ts";
@@ -103,6 +104,8 @@ export class Engine {
 
   async #load_engines() {
     if (this.#options.engines) return this.#options.engines();
+    // The fake mode (the e2e's): no speech model is loaded (QR-06).
+    if (this.#options.model === "fake") return fake_engines(this.#files);
     const recognizer = await load_recogniser(this.#options.model, this.#options.dtype, (backend) => {
       this.#post({ event: "state", status: "loading", backend });
     });

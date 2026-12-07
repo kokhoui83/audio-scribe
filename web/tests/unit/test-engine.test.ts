@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import { Engine } from "../../src/engine/engine.ts";
 import { InMemoryFileStore } from "../../src/adapters/memory.ts";
-import { FakeDecoder, FakeDiarizer, FakeRecognizer, recording } from "../../src/application/fakes.ts";
+import { FakeDecoder, FakeDiarizer, FakeRecognizer, MICROPHONE_SAYS, recording } from "../../src/application/fakes.ts";
 import { JobStatus, RecordingPolicy } from "../../src/domain/job.ts";
 import type { Event } from "../../src/engine/protocol.ts";
 
@@ -144,6 +144,45 @@ describe("the engine worker", () => {
       assert.ok(text.ok, `${format}: ${text.error}`);
       assert.ok((text.result as string).length > 0, format);
     }
+  });
+});
+
+// The engine's fake mode (model === "fake"): no speech model is loaded (QR-06),
+// which is what the browser e2e runs against.
+describe("the engine's fake mode", () => {
+  const make_fake_engine = async () => {
+    const files = new InMemoryFileStore();
+    const engine = new Engine(
+      { model: "fake", dtype: "fp32", files, max_attempts: 3, diarize: true, tick_ms: 5, db_name: `fake-${(db_names += 1)}` },
+      () => {},
+    );
+    running.push(engine);
+    await engine.start();
+    return engine;
+  };
+
+  test("a text recording is transcribed without any speech model", async () => {
+    const engine = await make_fake_engine();
+    await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."]))] });
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    const list = await engine.handle({ id: 2, op: "list" });
+    const job_id = (list.result as Array<{ id: string }>)[0].id;
+    const text = await engine.handle({ id: 3, op: "transcript", args: [job_id, "txt"] });
+    assert.ok(text.ok, text.error);
+    assert.ok((text.result as string).includes("Hello there."));
+  });
+
+  test("real audio stands in for one known sentence", async () => {
+    const engine = await make_fake_engine();
+    // Bytes that are not valid UTF-8: the fake decoder cannot read them as a
+    // recording, so the microphone "says" the one sentence.
+    await engine.handle({ id: 1, op: "upload", args: ["call.webm", new Uint8Array([0xff, 0xfe, 0x00, 0x80, 0x10])] });
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    const list = await engine.handle({ id: 2, op: "list" });
+    const job_id = (list.result as Array<{ id: string }>)[0].id;
+    const text = await engine.handle({ id: 3, op: "transcript", args: [job_id, "txt"] });
+    assert.ok(text.ok, text.error);
+    assert.ok((text.result as string).includes(MICROPHONE_SAYS));
   });
 });
 
