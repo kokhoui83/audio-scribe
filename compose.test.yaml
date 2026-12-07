@@ -41,3 +41,17 @@ services:
       - ./tests:/app/tests:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
       - ./test-results:/app/test-results
+  # The web edition's end-to-end tests (./web/e2e.sh): the built page (web/dist,
+  # assembled by web/build.mjs) in a real browser. The image is the server's e2e
+  # one — one browser-test stack serves both (plan, decision 11); the page is
+  # built on the host and mounted in, so the container needs no node_modules.
+  webe2e:
+    build: { context: ., target: e2e }
+    image: audio-scribe-e2e
+    init: true  # reaps the browser processes
+    command: ["pytest", "web/tests/e2e", "--junitxml=test-results/junit.xml"]
+    volumes:
+      - ./web/dist:/app/web/dist:ro
+      - ./web/tests:/app/web/tests:ro
+      - ./pyproject.toml:/app/pyproject.toml:ro
+      - ./test-results:/app/test-results
