@@ -10,6 +10,10 @@
 // detail, so the page's problem reporting is unchanged.
 
 import type { Request, Response } from "./protocol.ts";
+// The model choice, before the engine boots: this module's side effect puts
+// the saved precision into window.__SCRIBE_ENGINE_OPTIONS__, which
+// engine_options() below merges over its defaults (FR-72).
+import "../page/models.ts";
 
 // The worker, and the requests awaiting their answer.
 let worker: Worker | null = null;

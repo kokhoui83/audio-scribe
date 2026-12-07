@@ -73,3 +73,19 @@ def test_a_recording_is_made_and_transcribed(ui):
     ui.page.locator("tr[data-job-id]", has_text="Recording ").get_by_role("button", name="View").click()
     expect(ui.page.locator("#viewer-text")).to_contain_text("Hello from the microphone.")
 
+
+
+def test_the_precision_choice_is_remembered(ui):
+    # FR-72: the precision is the user's choice, remembered per device.
+    select = ui.page.locator("#precision")
+    expect(select).to_be_visible()
+    # Every choice shows its download size.
+    expect(select.locator("option").first).to_contain_text("MB")
+    # Choosing a precision restarts the engine with it; the choice survives a
+    # reload — it is remembered per device.
+    values = select.locator("option").evaluate_all("els => els.map(e => e.value)")
+    other = next(v for v in values if v != select.input_value())
+    select.select_option(other)
+    expect(ui.page.locator("#precision")).to_have_value(other)
+    ui.page.reload()
+    expect(ui.page.locator("#precision")).to_have_value(other)

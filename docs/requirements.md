@@ -141,7 +141,7 @@ FR-30 ff.). The executable specifications are in [`web/tests/features/`](../web/
 | --- | --- |
 | FR-70 | The web edition runs entirely in the browser as a static web page: no server process, no database, no container. |
 | FR-71 | Audio files can be taken in through the page (chosen or dropped, folders included) and are transcribed on the device. |
-| FR-72 | Speech-to-text uses a local Whisper model; the model and precision are selectable, with the download size shown; the choice is remembered per device. |
+| FR-72 | Speech-to-text uses a local Whisper model (small, the spike's settled choice); the precision is selectable, with the download size shown; the choice is remembered per device. |
 | FR-73 | Speaker identification uses the same pyannote community-1 pipeline as the server, in the browser; it can be turned off globally or per job. |
 | FR-74 | A recording made in the page is transcribed while it goes on, and the text so far can be read. |
 | FR-75 | Jobs, transcripts, drafts and speaker names persist in the browser and survive a reload of the page. |

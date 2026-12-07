@@ -35,9 +35,9 @@ Feature: Taking audio in
 
   @FR-72
   Scenario: The model and precision are the user's choice
-    Given the page offers the model "small" at int8 and "large-v3-turbo" at q4f16
-    When the user chooses the model "small" at int8
-    Then the engine is told to use the model "small" at int8
+    Given the page offers the model "small" at fp32 and "small" at uint8
+    When the user chooses the model "small" at uint8
+    Then the engine is told to use the model "small" at uint8
     And the choice is remembered for the next visit
 
   @FR-79
