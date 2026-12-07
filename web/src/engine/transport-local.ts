@@ -100,3 +100,30 @@ export const archive = (job_id: string): Promise<unknown> => call("archive", [jo
 export const restore = (job_id: string): Promise<unknown> => call("restore", [job_id]);
 
 export const erase = (job_id: string): Promise<unknown> => call("erase", [job_id]);
+
+// ---------------------------------------------------------------- the boot
+//
+// The web edition boots the engine worker by importing this module: the page's
+// shared modules import ./transport.js, and in the web edition that is this
+// file, so importing it starts the engine. The server edition imports the HTTP
+// transport.js instead, so this never runs there; the node tests import this and
+// wire a channel shim through use_worker, and there is no Worker global there.
+
+// The engine's configuration. The page (or the e2e harness, before the page
+// loads) can set window.__SCRIBE_ENGINE_OPTIONS__ to choose the model and the
+// precision (FR-72); the defaults are the spike's settled choice (small, the
+// precision the device's backend runs fastest).
+const engine_options = (): Record<string, unknown> => {
+  const g = globalThis as { __SCRIBE_ENGINE_OPTIONS__?: Record<string, unknown> };
+  return { model: "small", dtype: "fp32", diarize: true, ...(g.__SCRIBE_ENGINE_OPTIONS__ ?? {}) };
+};
+
+const boot = (): void => {
+  if (typeof Worker === "undefined") return; // node: the tests wire a channel
+  // The engine worker sits beside this module in the built page (js/engine.js).
+  const w = new Worker(new URL("./engine.js", import.meta.url), { type: "module" });
+  use_worker(w);
+  w.postMessage({ op: "__start", engine_options: engine_options() });
+};
+
+boot();
