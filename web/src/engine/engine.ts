@@ -13,6 +13,7 @@ import { IndexedDbJobRepository } from "../adapters/idb.ts";
 import { OpfsFileStore } from "../adapters/opfs.ts";
 import { FfmpegWasmDecoder } from "../adapters/ffmpeg-decoder.ts";
 import { load_recogniser } from "../adapters/recogniser.ts";
+import { load_silero_vad } from "../adapters/silero-vad.ts";
 import { load_diarizer } from "../adapters/diarizer.ts";
 import { JobService } from "../application/service.ts";
 import { Worker } from "../application/worker.ts";
@@ -76,6 +77,10 @@ export interface EngineOptions {
   diarize?: boolean;
   // Where the diarization artifacts live, on the page's origin.
   artifacts_base?: string;
+  // The voice-activity pre-pass (FR-14): when true, the worker loads the
+  // Silero model from the artifacts base and silence never reaches the
+  // recogniser. Step 15 manages the download; the tests leave it off.
+  vad?: boolean;
   // The file store: OPFS in the browser, the in-memory one in the tests.
   files?: FileStore;
   // How often the job loop ticks; the tests drive it faster.
@@ -143,9 +148,16 @@ export class Engine {
     if (this.#options.engines) return this.#options.engines();
     // The fake mode (the e2e's): no speech model is loaded (QR-06).
     if (this.#options.model === "fake") return fake_engines(this.#files);
+    // The VAD pre-pass loads first: silence must never reach the recogniser
+    // (FR-14), and the recogniser is built around the detector.
+    const vad = this.#options.vad
+      ? await load_silero_vad(
+          new Uint8Array(await (await fetch(`${this.#options.artifacts_base ?? "/artifacts"}/silero_vad.onnx`)).arrayBuffer()),
+        )
+      : null;
     const recognizer = await load_recogniser(this.#options.model, this.#options.dtype, (backend) => {
       this.#post({ event: "state", status: "loading", backend });
-    });
+    }, vad);
     const diarizer = this.#options.diarize ? await load_diarizer(this.#options.artifacts_base ?? "/artifacts") : null;
     this.#post({ event: "state", status: "ready" });
     return {

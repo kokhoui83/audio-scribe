@@ -34,8 +34,10 @@ export interface SpeechSegment {
 // A voice-activity detector: where in the audio is there speech? Silence must
 // never reach the recogniser — whisper invents words in silence (FR-14) — so
 // the pre-pass runs first and the pipeline only ever sees speech. The real
-// detector is Silero (loaded in load_recogniser); the tests stub it.
-export type VoiceActivityDetector = (samples: Float32Array, sample_rate: number) => Promise<readonly SpeechSegment[]>;
+// detector is Silero (adapters/silero-vad.ts); the tests stub it.
+export interface VoiceActivityDetector {
+  detect(samples: Float32Array, sample_rate: number): Promise<readonly SpeechSegment[]>;
+}
 
 export class OnnxWhisperRecognizer implements SpeechRecognizer {
   #pipeline: SpeechPipeline;
@@ -63,7 +65,7 @@ export class OnnxWhisperRecognizer implements SpeechRecognizer {
     let input = samples;
     let segments: readonly SpeechSegment[] | null = null;
     if (this.#vad) {
-      segments = await this.#vad(samples, pcm.sample_rate);
+      segments = await this.#vad.detect(samples, pcm.sample_rate);
       if (segments.length === 0) {
         progress(1.0);
         return { language: this.#language ?? language ?? null, words: [] };
@@ -118,18 +120,21 @@ function to_original(segments: readonly SpeechSegment[], t: number): number {
 
 // Load (downloading on first use) a Whisper model and return the recogniser.
 // The backend is chosen at load and reported, never discovered from the speed
-// (QR-11): WebGPU where it is usable, the WASM CPU otherwise.
+// (QR-11): WebGPU where it is usable, the WASM CPU otherwise. The voice
+// activity detector, when the engine has one, is passed through: silence never
+// reaches the pipeline (FR-14).
 export async function load_recogniser(
   model: string,
   dtype: "int8" | "fp16" | "q4f16" | "fp32" | "uint8" | "q4" | "bnb4",
   on_backend?: (backend: string) => void,
+  vad: VoiceActivityDetector | null = null,
 ): Promise<OnnxWhisperRecognizer> {
   const { pipeline, env } = await import("@huggingface/transformers");
   env.allowLocalModels = false;
   const device = await choose_device();
   on_backend?.(device);
   const asr = await pipeline("automatic-speech-recognition", model, { device, dtype });
-  return new OnnxWhisperRecognizer(asr as SpeechPipeline);
+  return new OnnxWhisperRecognizer(asr as SpeechPipeline, null, vad);
 }
 
 // WebGPU where it is usable, the WASM CPU otherwise.

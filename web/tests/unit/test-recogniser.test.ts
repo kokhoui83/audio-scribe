@@ -70,7 +70,9 @@ describe("the ONNX recogniser", () => {
 // whisper invents words in it. Tested with a stub detector — the real Silero
 // model is measured by the spike and verified with the real models (step 19).
 describe("the VAD pre-pass", () => {
-  const vad_says = (segments: Array<{ start: number; end: number }>): VoiceActivityDetector => async () => segments;
+  const vad_says = (segments: Array<{ start: number; end: number }>): VoiceActivityDetector => ({
+    detect: async () => segments,
+  });
 
   test("silence makes an empty transcript: the pipeline is never asked", async () => {
     const { pipeline, seen } = stub_pipeline({ text: " you", chunks: [{ text: " you", timestamp: [0.0, 0.5] }] });
