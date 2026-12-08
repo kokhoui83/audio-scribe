@@ -80,6 +80,23 @@ describe("the engine worker", () => {
     assert.ok((await list_status(engine)).includes(JobStatus.DONE));
   });
 
+  test("jobs reach the page in the server's wire format", async () => {
+    // A slow tick keeps the job queued, so its queue position can be checked.
+    const { engine } = await make_engine({ tick_ms: 60_000 });
+    await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."]))] });
+    const list = await engine.handle({ id: 2, op: "list" });
+    const job = (list.result as Array<Record<string, unknown>>)[0];
+    // Timestamps are ISO strings, the way the server's JSON sends them: the
+    // page does new Date(created_at), and a bare number would be read as
+    // epoch milliseconds — January 1970, the "older" tab.
+    assert.equal(typeof job.created_at, "string");
+    assert.ok(Math.abs(Date.parse(job.created_at as string) - Date.now()) < 60_000);
+    // The computed fields the page reads are present, as on the server.
+    assert.equal(job.status, JobStatus.QUEUED);
+    assert.equal(job.recording, false);
+    assert.equal(job.queue_position, 1);
+  });
+
   test("a recording is transcribed while it goes on", async () => {
     // As the server's recording.feature holds back the newest second, the test
     // holds back 1 second; the settled words show up while the recording is

@@ -19,7 +19,7 @@ import { JobService } from "../application/service.ts";
 import { LOADING, Worker } from "../application/worker.ts";
 import { fake_engines } from "../application/fakes.ts";
 import type { Engines } from "../application/processing.ts";
-import { JobOptions, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
+import { Job, JobOptions, JobStatus, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
 import { FORMATS } from "../domain/rendering.ts";
 import type { Clock, FileStore } from "../application/ports.ts";
 import type { Event, Request, Response } from "./protocol.ts";
@@ -64,6 +64,43 @@ const parse_options = (wire: Record<string, unknown> | null): JobOptions => {
     max_speakers,
   });
 };
+
+// The job as the page reads it: the same shape as the server's API sends
+// (api.py's job_view), so the shared page code works against both editions
+// unchanged — timestamps as ISO strings, and the computed fields the page
+// reads (recording, queue_position, folder) present. The domain holds epoch
+// seconds; the wire holds ISO strings, the way the server's JSON does. (The
+// QR-13 principle, applied to the job list.)
+const iso = (seconds: number | null): string | null =>
+  seconds === null ? null : new Date(seconds * 1000).toISOString();
+
+const job_view = (job: Job, queue_position: number | null = null): Record<string, unknown> => ({
+  id: job.id,
+  filename: job.filename,
+  source: job.source,
+  folder: job.rel_dir,
+  stored_path: job.stored_path,
+  size_bytes: job.size_bytes,
+  options: job.options.to_dict(),
+  status: job.status,
+  stage: job.stage,
+  progress: job.progress,
+  attempts: job.attempts,
+  max_attempts: job.max_attempts,
+  run_after: iso(job.run_after),
+  error: job.error,
+  speaker_names: { ...job.speaker_names },
+  outputs: [...job.outputs],
+  duration_s: job.duration_s,
+  language: job.language,
+  num_speakers: job.num_speakers,
+  created_at: iso(job.created_at),
+  started_at: iso(job.started_at),
+  finished_at: iso(job.finished_at),
+  archived_at: iso(job.archived_at),
+  recording: job.is_live,
+  queue_position,
+});
 
 export interface EngineOptions {
   // Where the speech models come from and how they run; the page chooses
@@ -188,23 +225,36 @@ export class Engine {
     }
   }
 
+  // The job as the page reads it, with the queue position a waiting job holds —
+  // the same rule as the server's API: only a queued, non-live job has a place.
+  async #view(job: Job): Promise<Record<string, unknown>> {
+    const waiting = job.status === JobStatus.QUEUED && !job.is_live;
+    const positions = waiting ? await this.#service.queue_positions() : {};
+    return job_view(job, positions[job.id] ?? null);
+  }
+
   async #dispatch(request: Request): Promise<unknown> {
     const args = (request.args ?? []) as unknown[];
     switch (request.op) {
       case "health":
         return this.#health();
-      case "list":
-        return this.#service.list(args[0] as { archived?: boolean } | undefined);
+      case "list": {
+        const jobs = await this.#service.list(args[0] as { archived?: boolean } | undefined);
+        const positions = await this.#service.queue_positions();
+        return jobs.map((job) => job_view(job, positions[job.id] ?? null));
+      }
       case "get":
-        return this.#service.get(args[0] as string);
+        return this.#view(await this.#service.get(args[0] as string));
       case "upload":
-        return this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, parse_options(args[2] as Record<string, unknown> | null));
+        return this.#view(
+          await this.#service.submit_upload(args[0] as string, args[1] as Uint8Array, parse_options(args[2] as Record<string, unknown> | null)),
+        );
       case "startRecording":
-        return this.#service.start_recording(args[0] as string, parse_options(args[1] as Record<string, unknown> | null));
+        return this.#view(await this.#service.start_recording(args[0] as string, parse_options(args[1] as Record<string, unknown> | null)));
       case "piece":
-        return this.#service.add_audio(args[0] as string, args[1] as number, args[2] as Uint8Array);
+        return this.#view(await this.#service.add_audio(args[0] as string, args[1] as number, args[2] as Uint8Array));
       case "finish":
-        return this.#service.finish_recording(args[0] as string);
+        return this.#view(await this.#service.finish_recording(args[0] as string));
       case "draft":
         return this.#service.text_so_far(args[0] as string);
       case "transcript":
@@ -212,15 +262,15 @@ export class Engine {
       case "transcriptUrl":
         return this.#transcript_url(args[0] as string, args[1] as string);
       case "setSpeakers":
-        return this.#service.rename_speakers(args[0] as string, args[1] as Record<string, string>);
+        return this.#view(await this.#service.rename_speakers(args[0] as string, args[1] as Record<string, string>));
       case "retry":
-        return this.#service.retry(args[0] as string);
+        return this.#view(await this.#service.retry(args[0] as string));
       case "cancel":
-        return this.#service.cancel(args[0] as string);
+        return this.#view(await this.#service.cancel(args[0] as string));
       case "archive":
-        return this.#service.archive(args[0] as string);
+        return this.#view(await this.#service.archive(args[0] as string));
       case "restore":
-        return this.#service.restore(args[0] as string);
+        return this.#view(await this.#service.restore(args[0] as string));
       case "erase":
         await this.#service.delete(args[0] as string);
         return null;
