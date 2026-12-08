@@ -304,8 +304,9 @@ only change to the server side.
 - [x] 15. Model management on the page: the choice with sizes, the download
       and load states, the "takes no jobs" banner, the per-backend model
       guard.
-- [ ] 16. The PWA: the manifest, the service worker caching the page and
-      the models, offline after the first run (FR-80).
+- [x] 16. The PWA: the manifest, the service worker caching the page, the
+      models cached by transformers.js's own Cache API, offline after the
+      first run (FR-80).
 - [ ] 17. End-to-end: the journeys against the built page with the fake
       engine, in pytest and Playwright as the server's e2e; `web/e2e.sh`.
 - [ ] 18. Documentation: `docs/design/web-edition.md`, the
