@@ -107,3 +107,19 @@ def test_the_download_progress_line_renders(ui):
         "{detail: {event: 'progress', status: 'done'}}))"
     )
     expect(ui.page.locator("#model-progress")).to_be_hidden()
+
+
+def test_the_page_works_offline_after_its_first_run(ui):
+    # FR-80: the first online run caches the page's files in the service
+    # worker; with the network off the page still loads and works end to end
+    # (the fake engine needs no network; the real models' offline path is
+    # transformers.js's own Cache API cache, verified with the real models —
+    # plan, step 19). No speech model is loaded here (QR-06).
+    ui.page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=10_000)
+    ui.page.context.set_offline(True)
+    try:
+        ui.page.reload()
+        _upload(ui, "offline.mp3", _speech(("anna", "Hello from offline.")))
+        expect(_status(_row(ui, "offline.mp3"))).to_have_text("done", timeout=20_000)
+    finally:
+        ui.page.context.set_offline(False)

@@ -11,7 +11,7 @@
 // of the page modules are plain JavaScript and are copied as they are.
 
 import { build } from "esbuild";
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
+import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -33,6 +33,18 @@ const node_externals = [
 
 const bundle = (entry, outfile, external = []) =>
   build({ entryPoints: [entry], bundle: true, format: "esm", outfile, sourcemap: true, external, logLevel: "warning" });
+
+// Every file under dir, as URLs relative to the worker's own location ("./…"),
+// sourcemaps aside: the service worker's precache list is the build's own
+// output, so it cannot drift from what the build assembles.
+const walk = async (dir, prefix = ".") => {
+  const found = [];
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) found.push(...(await walk(join(dir, entry.name), `${prefix}/${entry.name}`)));
+    else if (!entry.name.endsWith(".map")) found.push(`${prefix}/${entry.name}`);
+  }
+  return found;
+};
 
 const main = async () => {
   await rm(dist, { recursive: true, force: true });
@@ -56,6 +68,26 @@ const main = async () => {
   for (const name of await readdir(static_dir)) {
     if (name.endsWith(".css") || name.endsWith(".svg")) await cp(join(static_dir, name), join(dist, "static", name));
   }
+
+  // The PWA (plan, step 16; FR-80): the manifest, the service worker with the
+  // build's own file list injected as its precache list, and the manifest link
+  // in the page's head. The worker's precache list is generated from the files
+  // above, so it cannot drift from what the build assembles.
+  await cp(join(here, "src", "page", "manifest.json"), join(dist, "manifest.json"));
+  const shell = ["./", ...(await walk(dist))];
+  await build({
+    entryPoints: [join(here, "src", "page", "sw.ts")],
+    bundle: true,
+    format: "iife",
+    define: { __PRECACHE__: JSON.stringify(shell) },
+    outfile: join(dist, "sw.js"),
+    logLevel: "warning",
+  });
+  const html = await readFile(join(dist, "index.html"), "utf8");
+  await writeFile(
+    join(dist, "index.html"),
+    html.replace("</head>", '  <link rel="manifest" href="./manifest.json">\n</head>'),
+  );
 
   console.log("assembled dist/");
 };

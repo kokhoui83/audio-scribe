@@ -14,6 +14,9 @@ import type { Request, Response } from "./protocol.ts";
 // the saved precision into window.__SCRIBE_ENGINE_OPTIONS__, which
 // engine_options() below merges over its defaults (FR-72).
 import "../page/models.ts";
+// The service worker, for the page to work offline after its first run
+// (FR-80): another side effect of this module's import.
+import "../page/pwa.ts";
 
 // The worker, and the requests awaiting their answer.
 let worker: Worker | null = null;
