@@ -30,6 +30,7 @@ import {
   transcriptUrl,
   upload,
   use_worker,
+  engine_options,
 } from "../../src/engine/transport-local.ts";
 
 const running: Engine[] = [];
@@ -108,6 +109,24 @@ const statuses = async (): Promise<string[]> =>
   ((await list()) as Array<{ status: string }> | undefined)?.map((job) => job.status) ?? [];
 
 describe("the local transport", () => {
+  test("the browser's engine options turn the VAD pre-pass on by default", () => {
+    // FR-14: whisper hallucinates on silence, so the browser's default must
+    // run the VAD pre-pass; a page-set option still wins over the default.
+    const g = globalThis as { __SCRIBE_ENGINE_OPTIONS__?: Record<string, unknown> };
+    const saved = g.__SCRIBE_ENGINE_OPTIONS__;
+    delete g.__SCRIBE_ENGINE_OPTIONS__;
+    try {
+      assert.equal(engine_options().vad, true);
+      assert.equal(engine_options().model, "small");
+      g.__SCRIBE_ENGINE_OPTIONS__ = { model: "fake" };
+      assert.equal(engine_options().model, "fake");
+      assert.equal(engine_options().vad, true);
+    } finally {
+      if (saved === undefined) delete g.__SCRIBE_ENGINE_OPTIONS__;
+      else g.__SCRIBE_ENGINE_OPTIONS__ = saved;
+    }
+  });
+
   test("operations refuse while the engine is not running", async () => {
     use_worker(null);
     await assert.rejects(() => health(), /the engine is not running/);

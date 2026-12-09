@@ -135,10 +135,14 @@ export const erase = (job_id: string): Promise<unknown> => call("erase", [job_id
 // The engine's configuration. The page (or the e2e harness, before the page
 // loads) can set window.__SCRIBE_ENGINE_OPTIONS__ to choose the model and the
 // precision (FR-72); the defaults are the spike's settled choice (small, the
-// precision the device's backend runs fastest).
-const engine_options = (): Record<string, unknown> => {
+// precision the device's backend runs fastest). Exported for the tests: the
+// browser's defaults are a contract (FR-14's VAD pre-pass is on by default).
+export const engine_options = (): Record<string, unknown> => {
   const g = globalThis as { __SCRIBE_ENGINE_OPTIONS__?: Record<string, unknown> };
-  return { model: "small", dtype: "fp32", diarize: true, ...(g.__SCRIBE_ENGINE_OPTIONS__ ?? {}) };
+  // The VAD pre-pass is on by default in the browser (FR-14): Whisper
+  // hallucinates on silence, so Silero keeps it from the recogniser and a
+  // recording without speech makes an empty transcript.
+  return { model: "small", dtype: "fp32", diarize: true, vad: true, ...(g.__SCRIBE_ENGINE_OPTIONS__ ?? {}) };
 };
 
 const boot = (): void => {
