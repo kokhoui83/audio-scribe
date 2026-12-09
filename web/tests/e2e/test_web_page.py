@@ -123,3 +123,41 @@ def test_the_page_works_offline_after_its_first_run(ui):
         expect(_status(_row(ui, "offline.mp3"))).to_have_text("done", timeout=20_000)
     finally:
         ui.page.context.set_offline(False)
+
+
+def test_a_job_is_cancelled_retried_archived_restored_and_deleted(ui):
+    # The management journey, as on the server: a queued job is cancelled and
+    # run again; a finished job is archived, put back, and only deleted for
+    # good after the user has agreed (FR-78). The fake speech engine makes the
+    # job finish on its own; no speech model is loaded (QR-06).
+    _upload(ui, "memo.mp3", _speech(("anna", "Hello there.")))
+    row = _row(ui, "memo.mp3")
+    expect(row).to_be_visible()
+    # A queued job can be cancelled, and a cancelled job run again.
+    _button(ui, "Cancel", "memo.mp3").click()
+    expect(_status(row)).to_have_text("cancelled", timeout=20_000)
+    _button(ui, "Retry", "memo.mp3").click()
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    # A finished job is archived without being asked, and put back.
+    _button(ui, "Archive", "memo.mp3").click()
+    expect(row).to_have_count(0)
+    ui.page.locator("#tab-archive").click()
+    expect(_row(ui, "memo.mp3")).to_be_visible()
+    _button(ui, "Restore", "memo.mp3").click()
+    expect(row).to_have_count(0)
+    ui.page.locator("#tab-today").click()
+    expect(_row(ui, "memo.mp3")).to_be_visible()
+    # An archived job is only deleted for good after the user has agreed — and
+    # a cancelled answer leaves it be. The question is the page's own dialog.
+    _button(ui, "Archive", "memo.mp3").click()
+    ui.page.locator("#tab-archive").click()
+    question = ui.page.locator("dialog#erase[open]")
+    delete_button = ui.page.get_by_role("button", name="Delete memo.mp3 permanently", exact=True)
+    delete_button.click()
+    expect(question).to_contain_text("memo.mp3")
+    expect(question).to_contain_text("cannot be undone")
+    question.get_by_role("button", name="Cancel", exact=True).click()
+    expect(row).to_be_visible()
+    delete_button.click()
+    question.get_by_role("button", name="Delete permanently", exact=True).click()
+    expect(row).to_have_count(0, timeout=20_000)
