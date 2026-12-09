@@ -307,7 +307,7 @@ only change to the server side.
 - [x] 16. The PWA: the manifest, the service worker caching the page, the
       models cached by transformers.js's own Cache API, offline after the
       first run (FR-80).
-- [ ] 17. End-to-end: the journeys against the built page with the fake
+- [x] 17. End-to-end: the journeys against the built page with the fake
       engine, in pytest and Playwright as the server's e2e; `web/e2e.sh`.
 - [ ] 18. Documentation: `docs/design/web-edition.md`, the
       `architecture.md` reference, a how-to, the README table, the CC-BY
