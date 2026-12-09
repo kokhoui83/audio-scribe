@@ -83,10 +83,18 @@ const main = async () => {
     outfile: join(dist, "sw.js"),
     logLevel: "warning",
   });
+  // The page shell, with the manifest link and the models' license line the
+  // plan asks for (its risks table: the CC-BY-4.0 weights are attributed on
+  // the page, as the server's README does). The server's page keeps its
+  // no-build character; only the web edition's copy carries these.
   const html = await readFile(join(dist, "index.html"), "utf8");
+  const license =
+    '  <footer class="sub">The models it downloads have their own licenses: the Whisper models are MIT, the Silero VAD model is MIT, and the speaker-diarization weights (wespeaker embeddings, PLDA) are CC-BY-4.0.</footer>\n';
   await writeFile(
     join(dist, "index.html"),
-    html.replace("</head>", '  <link rel="manifest" href="./manifest.json">\n</head>'),
+    html
+      .replace("</head>", '  <link rel="manifest" href="./manifest.json">\n</head>')
+      .replace("</main>", `${license}</main>`),
   );
 
   console.log("assembled dist/");

@@ -146,6 +146,17 @@ data/
               a recording grows here, piece by piece, until it has ended
 ```
 
+## The web edition
+
+The same system also runs entirely in the browser, as a static page: the same
+domain rules ported to TypeScript (a change to the domain changes the port and
+both test suites in the same change), the same page with its transport swapped
+for a local one over an engine worker, no server process, database or
+container. It is a reduced edition — no inbox watching, no HTTP API, no
+multi-worker durability. The mechanics are in
+[design/web-edition.md](design/web-edition.md); running it is in
+[how-to/web-edition.md](how-to/web-edition.md).
+
 ## Key decisions
 
 **Dedicated speech models, no LLM.** Whisper is an encoder–decoder speech

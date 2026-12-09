@@ -16,6 +16,7 @@
 - [Record a meeting](how-to/recording.md)
 - [Use the HTTP API](how-to/api.md)
 - [Operate and troubleshoot](how-to/operations.md)
+- [Run the whole system in the browser (web edition)](how-to/web-edition.md)
 
 **Change it**
 

@@ -1,7 +1,8 @@
 # Plan: the web edition (the system running entirely in the browser)
 
-Status: **proposed** (branch `feature/web-edition`). The measurements table at
-the end is filled by the spike, the rest by the verification.
+Status: **in implementation** (branch `feature/web-edition-impl`); steps 1–18
+are done, step 19 (verification with the real models) is open. The measurements
+table at the end is filled by the spike, the rest by the verification.
 
 ## Why
 
@@ -309,7 +310,7 @@ only change to the server side.
       first run (FR-80).
 - [x] 17. End-to-end: the journeys against the built page with the fake
       engine, in pytest and Playwright as the server's e2e; `web/e2e.sh`.
-- [ ] 18. Documentation: `docs/design/web-edition.md`, the
+- [x] 18. Documentation: `docs/design/web-edition.md`, the
       `architecture.md` reference, a how-to, the README table, the CC-BY
       attribution line.
 - [ ] 19. Verification with the real models, below.
