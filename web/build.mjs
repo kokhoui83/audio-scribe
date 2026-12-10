@@ -55,6 +55,26 @@ const main = async () => {
   await bundle(join(here, "src", "engine", "main.ts"), join(dist, "static", "js", "engine.js"), node_externals);
   await bundle(join(here, "src", "engine", "transport-local.ts"), join(dist, "static", "js", "transport.js"));
 
+  // The two wasm runtimes the engine worker fetches at runtime, beside the
+  // worker itself: onnxruntime-web's glue resolves its wasm against
+  // import.meta.url (the worker's own URL, so /static/js/), and @ffmpeg/core
+  // does the same (new URL("ffmpeg-core.wasm", import.meta.url)). esbuild
+  // bundles neither — they are fetched, so they must be served: without them
+  // the page fetches a 404 (an HTML error page) and WebAssembly.instantiate
+  // fails on it ("expected magic word … found 3c 21 44 4f"). The ort variant
+  // is the one the pinned bundle is built against (ort.bundle.min.mjs names
+  // ort-wasm-simd-threaded.jsep.wasm); a version bump that changes it changes
+  // the file name here. Shipped, not fetched from a CDN: the service worker
+  // precaches the build's own output, so the page works offline after the
+  // first run (FR-80) on any static host.
+  const runtime_wasm = [
+    ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm", "ort-wasm-simd-threaded.jsep.wasm"],
+    ["node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm", "ffmpeg-core.wasm"],
+  ];
+  for (const [from, to] of runtime_wasm) {
+    await cp(join(here, from), join(dist, "static", "js", to));
+  }
+
   // The page's own modules: plain JavaScript, copied as they are — except
   // transport.js, which is the local transport bundled above.
   const js = join(static_dir, "js");
