@@ -1,0 +1,22 @@
+[
+  {
+    "what": "A. model_repo(\"small\") maps to a repository",
+    "ok": true,
+    "detail": "Xenova/whisper-small"
+  },
+  {
+    "what": "A. the recogniser loads through the friendly name",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "what": "B. six minutes of audio reach the end of the transcript",
+    "ok": true,
+    "detail": "404 words, last end 362.0 s of 363 s, RTF 0.134"
+  },
+  {
+    "what": "C. a language given by the user is honoured",
+    "ok": true,
+    "detail": "\"Bonjour, je m'appelle Jacques. Aujourd'hui, nous parlons de la musique et du tem\""
+  }
+]

@@ -4,7 +4,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { OnnxWhisperRecognizer, type AsrResult, type SpeechPipeline, type VoiceActivityDetector } from "../../src/adapters/recogniser.ts";
+import { OnnxWhisperRecognizer, model_repo, type AsrResult, type SpeechPipeline, type VoiceActivityDetector } from "../../src/adapters/recogniser.ts";
 import { PcmAudio } from "../../src/adapters/ffmpeg-decoder.ts";
 import type { Audio } from "../../src/application/ports.ts";
 
@@ -65,17 +65,19 @@ describe("the ONNX recogniser", () => {
     assert.equal(seen[0].language, "fr");
   });
 
-  test("an empty language lets the model detect, it does not default to English", async () => {
+  test("an empty language leaves the forcing to the library", async () => {
     // transformers.js forces <|en|> when no language is given (its
-    // _retrieve_init_tokens); is_multilingual:false leaves the language token
-    // unforced so the model predicts it from the audio — the auto-detect the
-    // page promises (FR-10). The effect is verified with the real models
-    // (plan, step 19); here the contract with the pipeline is pinned.
+    // _retrieve_init_tokens). The is_multilingual:false escape that was meant
+    // to leave the language token unforced — so the model would predict it —
+    // was measured against the real model in step 19: it produces empty
+    // transcripts for every language, English included. The flag is not
+    // passed; FR-10's auto-detect is a documented limitation of the web
+    // edition until a real answer exists (plan, verification notes).
     const { pipeline, seen } = stub_pipeline({ text: "", chunks: [] });
     const recogniser = new OnnxWhisperRecognizer(pipeline, null);
     await recogniser.recognize(audio_of(1.0), null, () => {});
     assert.equal(seen[0].language, undefined);
-    assert.equal(seen[0].is_multilingual, false);
+    assert.ok(!("is_multilingual" in seen[0]));
   });
 
   test("a chosen language is passed through, unforced", async () => {
@@ -84,6 +86,32 @@ describe("the ONNX recogniser", () => {
     await recogniser.recognize(audio_of(1.0), "fr", () => {});
     assert.equal(seen[0].language, "fr");
     assert.ok(!("is_multilingual" in seen[0]));
+  });
+
+  test("the pipeline is asked for chunks, under the option name it reads", async () => {
+    // transformers.js reads chunk_length_s; a differently named option is
+    // silently ignored and audio longer than the encoder's 30 s window is
+    // truncated to it (step 19 measured: 6 minutes of audio became 30 s).
+    const { pipeline, seen } = stub_pipeline({ text: "", chunks: [] });
+    const recogniser = new OnnxWhisperRecognizer(pipeline, "en");
+    await recogniser.recognize(audio_of(60.0), null, () => {});
+    assert.equal(seen[0].chunk_length_s, 30);
+    assert.ok(!("chunk_s" in seen[0]));
+  });
+});
+
+// The page and the engine options speak in friendly model names ("small", the
+// feature files pin them); transformers.js needs a repository id it can
+// resolve on the Hub. The mapping is the adapter's: it is the layer that
+// knows what the pipeline takes. A name that is not ours passes through, so
+// a full repository id works as it is.
+describe("the model name resolves to a repository", () => {
+  test("the page's 'small' is the repository the spike measured", () => {
+    assert.equal(model_repo("small"), "Xenova/whisper-small");
+  });
+
+  test("a repository id passes through unchanged", () => {
+    assert.equal(model_repo("onnx-community/whisper-large-v3-turbo"), "onnx-community/whisper-large-v3-turbo");
   });
 });
 

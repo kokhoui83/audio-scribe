@@ -76,13 +76,19 @@ export class OnnxWhisperRecognizer implements SpeechRecognizer {
     const result = await this.#pipeline(input, {
       language: lang ?? undefined,
       return_timestamps: "word",
-      chunk_s: 0,
-      // transformers.js forces English when no language is given (its
-      // _retrieve_init_tokens defaults the language token to <|en|>); passing
-      // is_multilingual:false leaves the language token unforced, so the model
-      // predicts it from the audio — the auto-detect the page promises (FR-10).
-      // The effect is verified with the real models (plan, step 19).
-      ...(lang ? {} : { is_multilingual: false }),
+      // transformers.js reads chunk_length_s; without it, audio longer than
+      // the encoder's 30 s window is truncated to it (step 19 measured: 6
+      // minutes of audio became its first 30 s). 30 s is the window the model
+      // was trained on; the pipeline overlaps chunks by chunk_length_s / 6.
+      chunk_length_s: 30,
+      // When no language is given, transformers.js forces <|en|> (its
+      // _retrieve_init_tokens). The is_multilingual:false escape that was
+      // meant to leave the language token unforced — so the model would
+      // predict it from the audio — was measured against the real model in
+      // step 19: it produces empty transcripts for every language, English
+      // included. It is not passed; FR-10's auto-detect is a documented
+      // limitation of the web edition until a real answer exists (the plan's
+      // verification notes record what was measured).
     });
     const words: Word[] = [];
     for (const chunk of result.chunks ?? []) {
@@ -125,6 +131,17 @@ function to_original(segments: readonly SpeechSegment[], t: number): number {
   return segments[segments.length - 1].end; // past the last segment: clamp
 }
 
+// The page and the engine options speak in friendly model names ("small",
+// the feature files pin them); transformers.js needs a repository id it can
+// resolve on the Hub. The map is the adapter's: only this module knows what
+// the pipeline takes. A name that is not ours passes through, so a full
+// repository id works as it is.
+const MODEL_REPOS: Record<string, string> = {
+  small: "Xenova/whisper-small",
+};
+
+export const model_repo = (model: string): string => MODEL_REPOS[model] ?? model;
+
 // Load (downloading on first use) a Whisper model and return the recogniser.
 // The backend is chosen at load and reported, never discovered from the speed
 // (QR-11): WebGPU where it is usable, the WASM CPU otherwise. The voice
@@ -142,7 +159,7 @@ export async function load_recogniser(
   env.allowLocalModels = false;
   const device = await choose_device();
   on_backend?.(device);
-  const asr = await pipeline("automatic-speech-recognition", model, {
+  const asr = await pipeline("automatic-speech-recognition", model_repo(model), {
     device,
     dtype,
     ...(on_progress ? { progress_callback: on_progress } : {}),
