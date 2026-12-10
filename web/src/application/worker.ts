@@ -41,6 +41,14 @@ export class Worker {
   #engines: Engines | null = null;
   #stopping = false;
   #problem: string | null = null;
+  // The load in flight, if any. The engine's loop ticks every couple of
+  // seconds; while the models are arriving — hundreds of megabytes on the
+  // first run — every tick must wait for this load instead of starting
+  // another one. Concurrent attempts at the same files contend until none
+  // of them finishes (step 19 measured exactly that: the job stayed queued
+  // forever while the attempts piled up). The Python worker needs no such
+  // guard: its _load is synchronous, so the loop thread is simply inside it.
+  #loading: Promise<boolean> | null = null;
 
   constructor(deps: WorkerDeps) {
     this.#deps = deps;
@@ -66,7 +74,12 @@ export class Worker {
   // empty, models not loaded, or stopping) so the caller can wait.
   async tick(): Promise<boolean> {
     if (this.#stopping) return false;
-    if (this.#processor === null && !(await this.#load())) return false;
+    if (this.#processor === null) {
+      this.#loading ??= this.#load().finally(() => {
+        this.#loading = null;
+      });
+      if (!(await this.#loading)) return false;
+    }
     this.#report();
     return (await this.#processor!.process_next()) !== null;
   }
