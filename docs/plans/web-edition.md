@@ -314,20 +314,20 @@ only change to the server side.
       `architecture.md` reference, a how-to, the README table, the CC-BY
       attribution line.
 - [ ] 19. Verification with the real models, below.
-      - [x] Add opt-in Node and Playwright verification commands; retain the
-            fake-model suites as the default CI path.
-      - [x] Load `Xenova/whisper-small` through the production adapter; verify
-            six-minute transcript coverage and forced-language handling.
-      - [ ] Complete a real-model upload in Chromium. The production page
-            uploaded the reference recording, but the job remained queued
-            through the 15-minute timeout.
-      - [ ] Measure WebGPU RTF and peak memory for the available precisions.
-      - [ ] Compare the browser transcript word for word with the server.
-      - [ ] Compare browser diarization turns with server pyannote output and
-            record DER.
-      - [ ] Verify live recording with real or fake microphone capture.
-      - [ ] Verify reload during transcription and during recording.
-      - [ ] Verify transcription offline after model caching.
+  - [x] Add opt-in Node and Playwright verification commands; retain the
+        fake-model suites as the default CI path.
+  - [x] Load `Xenova/whisper-small` through the production adapter; verify
+        six-minute transcript coverage and forced-language handling.
+  - [ ] Complete a real-model upload in Chromium. The production page uploaded
+        the reference recording, but the job remained queued through the
+        15-minute timeout.
+  - [ ] Measure WebGPU RTF and peak memory for the available precisions.
+  - [ ] Compare the browser transcript word for word with the server.
+  - [ ] Compare browser diarization turns with server pyannote output and
+        record DER.
+  - [ ] Verify live recording with real or fake microphone capture.
+  - [ ] Verify reload during transcription and during recording.
+  - [ ] Verify transcription offline after model caching.
 
 ## Risks
 
