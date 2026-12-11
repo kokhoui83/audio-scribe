@@ -9,3 +9,8 @@ models
 .host-worker
 node_modules/
 test-results/
+web/spike/models
+web/spike/artifacts/*.onnx
+web/spike/artifacts/*.json
+web/artifacts/
+web/dist/

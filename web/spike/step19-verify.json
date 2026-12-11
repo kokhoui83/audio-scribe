@@ -1,0 +1,37 @@
+[
+  {
+    "what": "A. model name \"small\" resolves",
+    "ok": false,
+    "detail": "Unauthorized access to file: \"https://huggingface.co/small/resolve/main/config.json\"."
+  },
+  {
+    "what": "B. chunk_s: 0 (what the recogniser passes)",
+    "ok": true,
+    "detail": "5.3 s, 33 word chunks, last timestamp 29.9 s"
+  },
+  {
+    "what": "B. chunk_length_s: 30 (what transformers.js reads)",
+    "ok": true,
+    "detail": "95.1 s, 404 word chunks, last timestamp 362.0 s"
+  },
+  {
+    "what": "C. fr_FR is_multilingual:false (the recogniser's trick)",
+    "ok": true,
+    "detail": "\"\""
+  },
+  {
+    "what": "C. fr_FR no flag (transformers.js default)",
+    "ok": true,
+    "detail": "\"Banjur, Jeh-Emma Pellshok, Ajord Way, Naus-Parland's Dala-Muzika-Dut-Temp-Skil-Fate-Dehers\""
+  },
+  {
+    "what": "C. de_DE is_multilingual:false (the recogniser's trick)",
+    "ok": true,
+    "detail": "\"\""
+  },
+  {
+    "what": "C. de_DE no flag (transformers.js default)",
+    "ok": true,
+    "detail": "\"Guband tag, itch he sanha, we're spretchen heut a uber die muzie gunt das wetter draussen.\""
+  }
+]

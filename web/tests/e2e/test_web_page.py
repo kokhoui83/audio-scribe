@@ -1,0 +1,163 @@
+"""The web edition's journeys in a real browser: the built page in Chromium,
+with the fake speech engine (QR-06). These prove the chain the node tests
+cannot — the page assembly, the transport swap, the engine worker, the OPFS
+file store and the IndexedDB queue all working together in a browser.
+
+The journeys mirror the server's e2e where the behaviour is the same (plan,
+decision 11); they are added as the web edition's steps land.
+"""
+
+try:
+    import playwright  # noqa: F401
+except ImportError:
+    collect_ignore_glob = ["test_*.py"]
+
+from playwright.sync_api import expect
+
+
+def _row(ui, name: str):
+    return ui.page.locator("tr[data-job-id]", has_text=name)
+
+
+def _button(ui, label: str, name: str):
+    # The accessible name is "<label> <filename>" (jobs.js); match it exactly —
+    # a substring would also match the other buttons when the filename contains
+    # the label (e.g. "inVIEW" in "interview.mp3").
+    return ui.page.get_by_role("button", name=f"{label} {name}", exact=True)
+
+
+def _status(row):
+    return row.locator("span[class^='status-']").first
+
+
+def _upload(ui, name: str, content: str) -> None:
+    ui.page.locator("#file").set_input_files(files=[{"name": name, "mimeType": "audio/mpeg", "buffer": content.encode()}])
+
+
+def _speech(*lines: tuple[str, str]) -> str:
+    """The fake "recording": one line per utterance, `voice: what is said`."""
+    return "".join(f"{voice}: {text}\n" for voice, text in lines)
+
+
+def test_a_file_is_uploaded_transcribed_and_read(ui):
+    # FR-71, FR-72: the page takes a file and transcribes it on the device.
+    _upload(ui, "interview.mp3", _speech(("anna", "Good morning Ben."), ("ben", "Morning. Shall we start?")))
+    row = _row(ui, "interview.mp3")
+    expect(row).to_be_visible()
+    # The engine's own loop takes the job; nothing on the page ticks a worker (QR-13).
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    # FR-76: the job survives a reload of the page — the queue is the browser's.
+    ui.page.reload()
+    expect(_status(_row(ui, "interview.mp3"))).to_have_text("done", timeout=20_000)
+    # FR-73: speakers are identified — the viewer shows them, labelled as on the server.
+    _button(ui, "View", "interview.mp3").click()
+    viewer = ui.page.locator("#viewer-text")
+    expect(viewer).to_contain_text("Speaker 1")
+    expect(viewer).to_contain_text("Good morning Ben.")
+    expect(viewer).to_contain_text("Speaker 2")
+    expect(viewer).to_contain_text("Morning. Shall we start?")
+
+
+def test_a_recording_is_made_and_transcribed(ui):
+    # FR-74: a recording is made in the page and transcribed. The fake
+    # microphone makes a real tone, which is not text: the fake decoder stands
+    # in for one known sentence. (The text-so-far preview is covered by the
+    # recording.feature scenarios, where the fake audio is controlled.)
+    ui.page.locator("#record").click()
+    row = ui.page.locator("tr[data-job-id]", has_text="Recording ")
+    expect(row).to_be_visible()
+    # A piece every few seconds goes to the engine's OPFS file at its offset.
+    ui.page.wait_for_timeout(6_000)  # let one piece arrive
+    ui.page.locator("#record").click()  # Stop
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    ui.page.locator("tr[data-job-id]", has_text="Recording ").get_by_role("button", name="View").click()
+    expect(ui.page.locator("#viewer-text")).to_contain_text("Hello from the microphone.")
+
+
+
+def test_the_precision_choice_is_remembered(ui):
+    # FR-72: the precision is the user's choice, remembered per device.
+    select = ui.page.locator("#precision")
+    expect(select).to_be_visible()
+    # Every choice shows its download size.
+    expect(select.locator("option").first).to_contain_text("MB")
+    # Choosing a precision restarts the engine with it; the choice survives a
+    # reload — it is remembered per device.
+    values = select.locator("option").evaluate_all("els => els.map(e => e.value)")
+    other = next(v for v in values if v != select.input_value())
+    select.select_option(other)
+    expect(ui.page.locator("#precision")).to_have_value(other)
+    ui.page.reload()
+    expect(ui.page.locator("#precision")).to_have_value(other)
+
+
+def test_the_download_progress_line_renders(ui):
+    # Step 15: the engine's progress events reach the page as window events;
+    # the line shows the share of bytes and goes away when the download is
+    # done. (The real events come from the model download, verified with the
+    # real models — plan, step 19; here the page-side contract is pinned with
+    # synthetic events, and no speech model is loaded, QR-06.)
+    ui.page.evaluate(
+        "window.dispatchEvent(new CustomEvent('scribe-engine-event', "
+        "{detail: {event: 'progress', status: 'progress_total', progress: 42}}))"
+    )
+    expect(ui.page.locator("#model-progress")).to_contain_text("42%")
+    ui.page.evaluate(
+        "window.dispatchEvent(new CustomEvent('scribe-engine-event', "
+        "{detail: {event: 'progress', status: 'done'}}))"
+    )
+    expect(ui.page.locator("#model-progress")).to_be_hidden()
+
+
+def test_the_page_works_offline_after_its_first_run(ui):
+    # FR-80: the first online run caches the page's files in the service
+    # worker; with the network off the page still loads and works end to end
+    # (the fake engine needs no network; the real models' offline path is
+    # transformers.js's own Cache API cache, verified with the real models —
+    # plan, step 19). No speech model is loaded here (QR-06).
+    ui.page.wait_for_function("navigator.serviceWorker.controller !== null", timeout=10_000)
+    ui.page.context.set_offline(True)
+    try:
+        ui.page.reload()
+        _upload(ui, "offline.mp3", _speech(("anna", "Hello from offline.")))
+        expect(_status(_row(ui, "offline.mp3"))).to_have_text("done", timeout=20_000)
+    finally:
+        ui.page.context.set_offline(False)
+
+
+def test_a_job_is_cancelled_retried_archived_restored_and_deleted(ui):
+    # The management journey, as on the server: a queued job is cancelled and
+    # run again; a finished job is archived, put back, and only deleted for
+    # good after the user has agreed (FR-78). The fake speech engine makes the
+    # job finish on its own; no speech model is loaded (QR-06).
+    _upload(ui, "memo.mp3", _speech(("anna", "Hello there.")))
+    row = _row(ui, "memo.mp3")
+    expect(row).to_be_visible()
+    # A queued job can be cancelled, and a cancelled job run again.
+    _button(ui, "Cancel", "memo.mp3").click()
+    expect(_status(row)).to_have_text("cancelled", timeout=20_000)
+    _button(ui, "Retry", "memo.mp3").click()
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    # A finished job is archived without being asked, and put back.
+    _button(ui, "Archive", "memo.mp3").click()
+    expect(row).to_have_count(0)
+    ui.page.locator("#tab-archive").click()
+    expect(_row(ui, "memo.mp3")).to_be_visible()
+    _button(ui, "Restore", "memo.mp3").click()
+    expect(row).to_have_count(0)
+    ui.page.locator("#tab-today").click()
+    expect(_row(ui, "memo.mp3")).to_be_visible()
+    # An archived job is only deleted for good after the user has agreed — and
+    # a cancelled answer leaves it be. The question is the page's own dialog.
+    _button(ui, "Archive", "memo.mp3").click()
+    ui.page.locator("#tab-archive").click()
+    question = ui.page.locator("dialog#erase[open]")
+    delete_button = ui.page.get_by_role("button", name="Delete memo.mp3 permanently", exact=True)
+    delete_button.click()
+    expect(question).to_contain_text("memo.mp3")
+    expect(question).to_contain_text("cannot be undone")
+    question.get_by_role("button", name="Cancel", exact=True).click()
+    expect(row).to_be_visible()
+    delete_button.click()
+    question.get_by_role("button", name="Delete permanently", exact=True).click()
+    expect(row).to_have_count(0, timeout=20_000)

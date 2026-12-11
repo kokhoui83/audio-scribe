@@ -125,3 +125,40 @@ is unrelated to "Speaker 1" in another).
   real time, and it does not shorten speaker identification, which on a CPU
   is the larger part of the work.
 - A browser only gives access to the microphone on `localhost` or over HTTPS.
+
+## 5. Web edition
+
+The web edition runs the same pipeline entirely in the browser: the same page,
+the same rules, and needs no application server, database or worker. It is a
+reduced edition: no inbox watching (FR-01 to FR-03), no HTTP API, and no
+multi-worker durability. It can be delivered by any static host, including an
+optional Docker container; audio processing remains in the browser. The
+requirements below refer to the server ones for the values they share (the
+formats of FR-21, the speaker labels of FR-11, the queue rules of FR-30 ff.).
+The executable specifications are in
+[`web/tests/features/`](../web/tests/features).
+
+### Functional requirements
+
+| ID | Requirement |
+| --- | --- |
+| FR-70 | The web edition processes audio entirely in the browser and can be delivered as static files without an application server, database or worker. |
+| FR-71 | Audio files can be taken in through the page (chosen or dropped, folders included) and are transcribed on the device. |
+| FR-72 | Speech-to-text uses a local Whisper model (small, the spike's settled choice); the precision is selectable, with the download size shown; the choice is remembered per device. |
+| FR-73 | Speaker identification uses the same pyannote community-1 pipeline as the server, in the browser; it can be turned off globally or per job. |
+| FR-74 | A recording made in the page is transcribed while it goes on, and the text so far can be read. |
+| FR-75 | Jobs, transcripts, drafts and speaker names persist in the browser and survive a reload of the page. |
+| FR-76 | After a reload, a job that was processing returns to the queue without using an attempt; a recording that receives no more audio is finished by the idle rule. |
+| FR-77 | A transcript can be downloaded in every supported format; a kept original can be downloaded. |
+| FR-78 | A finished, failed or cancelled job can be re-run, archived, restored and deleted for good, as on the server. |
+| FR-79 | A model that cannot be loaded takes no jobs and reports the reason and what to do, as on the server. |
+| FR-80 | After the one-time model download, the web edition works without network access. |
+| FR-81 | The optional Compose web profile keeps its diarization and VAD artifacts in a persistent volume, downloads missing pinned files, and refuses to serve incomplete or checksum-invalid files. |
+
+### Quality requirements
+
+| ID | Requirement |
+| --- | --- |
+| QR-11 | The compute mode (GPU-accelerated or CPU) is shown on the page, not discovered from the speed. |
+| QR-12 | Nothing — audio, text or results — leaves the device, not even to localhost. |
+| QR-13 | One page, one user: there is no multi-worker queue; the "worker state" is the local engine's state. |

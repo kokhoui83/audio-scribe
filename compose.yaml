@@ -23,6 +23,33 @@ x-env: &env
   RECORDING_IDLE_SECONDS: ${RECORDING_IDLE_SECONDS:-120}
 
 services:
+  web:
+    profiles: ["web"]
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: web
+    image: audio-scribe-web
+    restart: unless-stopped
+    ports:
+      - "${WEB_BIND_ADDR:-127.0.0.1}:${WEB_PORT:-8091}:80"
+    depends_on:
+      web-artifacts-init:
+        condition: service_completed_successfully
+    volumes:
+      - web-artifacts:/usr/share/nginx/html/artifacts:ro
+
+  web-artifacts-init:
+    profiles: ["web"]
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+      target: artifacts-init
+    image: audio-scribe-web-artifacts-init
+    restart: "no"
+    volumes:
+      - web-artifacts:/artifacts
+
   db:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -83,3 +110,4 @@ services:
 volumes:
   db:
   models:
+  web-artifacts:

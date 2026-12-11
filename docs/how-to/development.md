@@ -119,3 +119,23 @@ To exercise whisper.cpp without a GPU, use the Vulkan image on the CPU:
 WHISPER_MODEL=tiny SPEECH_ENGINE=whisper-cpp docker compose \
   -f compose.yaml -f compose.vulkan.yaml run --rm -e DEVICE=cpu worker
 ```
+
+## Verifying the web edition with real models
+
+The normal web tests use fake speech models. Real-model, WebGPU, and browser
+measurements are opt-in because they depend on downloaded weights and machine
+hardware:
+
+```sh
+cd web
+npm run verify:node
+npm run verify:model-adapter
+npm run verify:browser
+```
+
+`verify:node` measures decoding, CPU/WASM transcription, and diarization.
+`verify:model-adapter` checks the real Whisper adapter and six-minute chunking.
+`verify:browser` builds no fake-engine substitution: against a running built
+page, it uploads the reference recording, reloads it, checks the offline cache,
+and records Chromium memory counters. Set `CHROMIUM_PATH` if Playwright needs
+an explicit Chromium executable.

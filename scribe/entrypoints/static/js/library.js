@@ -1,11 +1,10 @@
 // The job list as a library: tabs for when jobs were added, filters for their state, and the totals of
 // what is shown. The rows themselves are drawn by jobs.js.
 
-import { $, api } from "./dom.js";
+import { $ } from "./dom.js";
 import { syncJobRows } from "./jobs.js";
+import { list as listJobs } from "./transport.js";
 import { PERIODS, audioLength, matchesFilter, periodOf } from "./periods.js";
-
-const FETCH_LIMIT = 500;  // the most the server gives; the older tabs need what the newest ones do not show
 
 let jobs = [];
 let archive = [];      // jobs that were archived, of any age
@@ -127,8 +126,7 @@ export async function refreshJobs() {
   let list, archived;
   // Not reaching the server is reported by the health check; the page keeps what it shows.
   try {
-    [list, archived] = await Promise.all([`/api/jobs?limit=${FETCH_LIMIT}`, `/api/jobs?archived=true&limit=${FETCH_LIMIT}`]
-      .map(async (path) => (await (await api(path)).json()).jobs));
+    [list, archived] = await Promise.all([listJobs(), listJobs({ archived: true })]);
   } catch (_) { return; }
   showLibrary(list, new Date(), archived);
 }

@@ -1,0 +1,30 @@
+{
+  "name": "audio-scribe-web-edition",
+  "private": true,
+  "description": "The web edition: the system running entirely in the browser.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test \"tests/unit/*.test.ts\" \"tests/acceptance/*.test.ts\"",
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit",
+    "verify:node": "node spike/measure.mjs",
+    "verify:model-adapter": "node spike/verify-step19c.mjs",
+    "verify:browser": "node spike/verify-user-journey.mjs",
+    "verify:step19": "./verify-step19.sh"
+  },
+  "devDependencies": {
+    "@cucumber/gherkin": "^43.1.0",
+    "@types/node": "24.10.1",
+    "esbuild": "0.27.0",
+    "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.65.2",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "@ffmpeg/core": "^0.12.10",
+    "@huggingface/transformers": "^4.3.2",
+    "diarization-js": "^0.1.0",
+    "onnxruntime-node": "^1.31.1",
+    "onnxruntime-web": "^1.31.1"
+  }
+}
