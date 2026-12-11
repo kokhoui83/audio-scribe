@@ -47,8 +47,10 @@ the full one. See Out of scope.
 
 ## Goal
 
-A static web page (installable as a PWA) that, with no server process,
-database or container, does the core of the system on the device:
+A static web page (installable as a PWA) that processes the core of the
+system on the device, with no application server, database or worker. Any
+static host can deliver the files; an optional Docker Compose profile serves
+them from nginx:
 
 - takes audio files (chosen or dropped, folders included) and transcribes
   them with a local Whisper model,
@@ -94,7 +96,9 @@ network.
 **1. A separate edition, not a mode of the server app.** The web edition
 lives in `web/`, has its own `package.json` and tests, and shares with the
 server system only the page (decision 8) and the domain rules (decision 9).
-The server system is untouched except for the seam in decision 8. Considered
+The server system is untouched except for the seam in decision 8. It may be
+served by a static host or the optional nginx container; neither handles audio
+or runs the application. Considered
 and rejected: a "browser mode" of the same FastAPI app (it keeps the server,
 so nothing is removed), and Pyodide (see Out of scope; it would also carry
 a whole Python runtime to run a slower pipeline).
@@ -237,7 +241,7 @@ lands with step 1):
 
 | ID | Requirement |
 | --- | --- |
-| FR-70 | The web edition runs entirely in the browser as a static web page: no server process, no database, no container. |
+| FR-70 | The web edition processes audio entirely in the browser and can be delivered as static files without an application server, database or worker. |
 | FR-71 | Audio files can be taken in through the page (chosen or dropped, folders included) and are transcribed on the device. |
 | FR-72 | Speech-to-text uses a local Whisper model; the model and precision are selectable, with the download size shown; the choice is remembered per device. |
 | FR-73 | Speaker identification uses the same pyannote community-1 pipeline as the server, in the browser; it can be turned off globally or per job. |

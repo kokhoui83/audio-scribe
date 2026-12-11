@@ -25,6 +25,13 @@ every domain change.
 
 ## How it runs
 
+- **Static delivery is separate from processing.** The page can be served by
+  any static host. The optional `web` Compose profile builds it into an nginx
+  image; that container only serves files and never receives audio for
+  processing. A one-shot initializer downloads missing, pinned diarization
+  and VAD files into a persistent volume, verifies their SHA-256 checksums,
+  and nginx mounts that volume read-only at `/artifacts/`. Compose waits for
+  successful initialization before starting the page.
 - **One worker, one page.** The engine is a module worker (plan, decision
   10): it owns the job store, the job loop and the speech models, so a
   long transcription never holds the UI. The page thread owns the interface

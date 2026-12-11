@@ -1,10 +1,10 @@
 # The web edition: running it
 
-The web edition is the whole system in a static page: the same domain rules,
-the same page, no server process, no database, no container (FR-70). Audio,
-transcripts and results never leave the device (QR-12); the only network
-traffic is the one-time model download. After it, the page works with the
-network off (FR-80).
+The web edition processes audio in the browser, with no application server,
+database or worker required (FR-70). A static host serves the page; an optional
+Docker Compose profile is provided below. Audio, transcripts and results never
+leave the device (QR-12); the only network traffic is the one-time model
+download. After it, the page works with the network off (FR-80).
 
 What it is not: no inbox watching, no HTTP API, no multi-worker durability.
 Those are the server system's; the plan's "Out of scope" section
@@ -33,6 +33,27 @@ worker need an origin.
 python3 -m http.server -d web/dist 8091    # then open http://localhost:8091
 ```
 
+### Serve it with Docker Compose
+
+The optional `web` profile builds the page into an nginx image. It serves only
+static files; it does not start the Audio Scribe API, database or worker, and
+audio remains in the browser. From the repository root:
+
+```sh
+docker compose --profile web up --build -d web
+```
+
+On first start, Compose downloads any missing diarization/VAD artifacts and
+verifies their SHA-256 checksums before making them available to nginx. The
+files are kept in the persistent `web-artifacts` volume; subsequent starts
+verify and reuse them without downloading again. A failed download or
+checksum check prevents the page container from starting.
+
+Open <http://localhost:8091>. To stop it, run
+`docker compose --profile web stop web`. Change the published port with
+`WEB_PORT` (default `8091`) or its bind address with `WEB_BIND_ADDR` (default
+`127.0.0.1`).
+
 ## The models
 
 Two kinds of weights are involved, and they arrive differently:
@@ -48,21 +69,21 @@ Two kinds of weights are involved, and they arrive differently:
   decision 3): the engine fetches them from the page's origin, at
   `/artifacts/` by default. Serve these four files there:
 
-| File | From | License |
+| File | Pinned source | License |
 | --- | --- | --- |
-| `segmentation-3.0.onnx` | the `briox/diarization-js-community-1` mirror on Hugging Face, or upstream `pyannote/segmentation-3.0` | MIT |
-| `embedding-resnet34.onnx` | the same mirror, or upstream `pyannote/wespeaker-voxceleb-resnet34-LM` | CC-BY-4.0 |
-| `plda-params-vbx.json` | the same mirror | CC-BY-4.0 |
-| `silero_vad.onnx` | the `snakers4/silero-vad` project | MIT |
+| `segmentation-3.0.onnx` | Hugging Face `briox/diarization-js-community-1`, revision `7f02c43` | MIT |
+| `embedding-resnet34.onnx` | Same Hugging Face revision | CC-BY-4.0 |
+| `plda-params-vbx.json` | Same Hugging Face revision | CC-BY-4.0 |
+| `silero_vad.onnx` | GitHub `snakers4/silero-vad`, commit `446da2a` | MIT |
 
 Without them the engine cannot load and takes no jobs, reporting why (FR-79)
 — the VAD pre-pass is what keeps silence from reaching Whisper (FR-14):
 whisper hallucinates on silence, so a recording without speech makes an
 empty transcript, not invented words.
 
-`npm run build` empties `dist/`, so copy the artifacts in after each build
-(or keep them beside it and serve a directory that maps `/artifacts/` to
-them).
+For manual static hosting, serve these files under `/artifacts/` alongside
+the built page. `npm run build` empties `dist/`, so copy them in after each
+build or serve them from a separate directory.
 
 ## Install it as an app
 

@@ -71,3 +71,58 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14
+
+  web-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the web edition image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          target: web
+          tags: audio-scribe-web
+          load: true
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      - name: Smoke-test web model initialization and static hosting
+        run: |
+          WEB_PORT=18091 docker compose --profile web up --build -d web
+          trap 'docker compose --profile web down --volumes' EXIT
+
+          base_url="http://127.0.0.1:18091"
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "${base_url}/" -o /tmp/web-index.html; then
+              break
+            fi
+            sleep 1
+          done
+
+          grep -q '<title>Audio Scribe</title>' /tmp/web-index.html
+          curl --fail --silent --head "${base_url}/static/js/engine.js"
+          curl --fail --silent --head "${base_url}/static/js/ort-wasm-simd-threaded.jsep.wasm" \
+            | grep -iq '^content-type: application/wasm'
+
+          docker compose --profile web run --rm web-artifacts-init \
+            | tee /tmp/web-artifacts-init.log
+          for artifact in \
+            segmentation-3.0.onnx \
+            embedding-resnet34.onnx \
+            plda-params-vbx.json \
+            silero_vad.onnx; do
+            grep -q "Already verified: ${artifact}" /tmp/web-artifacts-init.log
+            curl --fail --silent --head "${base_url}/artifacts/${artifact}"
+          done
+
+          docker compose --profile web run --rm --entrypoint /bin/sh \
+            web-artifacts-init -c 'printf corrupt > /artifacts/segmentation-3.0.onnx'
+          if docker compose --profile web run --rm web-artifacts-init; then
+            echo "initializer accepted an artifact with a bad checksum" >&2
+            exit 1
+          fi
