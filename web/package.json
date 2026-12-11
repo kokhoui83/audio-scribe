@@ -6,13 +6,18 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.ts\" \"tests/acceptance/*.test.ts\"",
     "build": "node build.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:node": "node spike/measure.mjs",
+    "verify:model-adapter": "node spike/verify-step19c.mjs",
+    "verify:browser": "node spike/verify-user-journey.mjs",
+    "verify:step19": "./verify-step19.sh"
   },
   "devDependencies": {
     "@cucumber/gherkin": "^43.1.0",
     "@types/node": "24.10.1",
     "esbuild": "0.27.0",
     "fake-indexeddb": "^6.2.9",
+    "playwright": "^1.65.2",
     "typescript": "5.9.3"
   },
   "dependencies": {

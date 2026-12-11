@@ -334,6 +334,13 @@ only change to the server side.
 
 ## Verification
 
+**The verification harness (step 19):** the normal unit and browser suites keep
+using fake models. Real-model checks are opt-in commands in `web/package.json`
+and `web/verify-step19.sh`: CPU/WASM and diarization measurements, the real
+Whisper adapter, and a Chromium upload/reload/offline journey with CDP memory
+counters. The browser journey is not a fake-engine CI substitute; it is run
+with the production worker and reports which backend was available.
+
 **Measurements (step 3):** the reference 6-minute clip (the one the
 live-recording plan used) and a longer file, on the reference machine; each
 row is the real-time factor (processing time ÷ audio length) and the peak
@@ -402,6 +409,15 @@ for word and recorded here; the live-recording journey in Chromium (real
 microphone, or a fake capture device — stated either way); a reload in the
 middle of a recording and in the middle of a transcription; an offline run
 after the models are cached.
+
+Verification run on 2026-12-11: the real `Xenova/whisper-small` adapter loaded
+through the production module, transcribed six repeated minutes end to end
+(404 words, last end 362.0 s of 363 s, RTF 0.086), and honoured a forced
+French language. Chromium ran the production page on the WASM/CPU backend and
+uploaded the reference recording with no page errors, but its first run remained
+queued for the 15-minute browser timeout during model startup. The reload,
+offline, WebGPU, and real-microphone portions therefore remain open on this
+machine rather than being reported as passed.
 
 **Not verified (stated honestly):** Firefox and Safari (the journeys are
 Chromium); a real shared-tab recording (needs a person); mobile; anything
