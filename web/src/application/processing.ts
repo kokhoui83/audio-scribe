@@ -14,6 +14,10 @@ import { Transcript, build_transcript } from "../domain/transcript.ts";
 import type { AudioDecoder, Clock, Diarizer, FileStore, JobRepository, Progress, SpeechRecognizer } from "./ports.ts";
 import { UnreadableAudio } from "./ports.ts";
 
+function iso_seconds(unix_seconds: number): string {
+  return new Date(unix_seconds * 1000).toISOString().replace(/\.\d{3}Z$/, "Z").replace(/Z$/, "+00:00");
+}
+
 // The loaded speech models. `diarizer` is null when speaker identification is
 // turned off.
 export interface Engines {
@@ -42,7 +46,6 @@ export interface ProcessorDeps {
   policy: RetryPolicy;
   default_language: string | null;
   recording?: RecordingPolicy | null;
-  on_stage?: (stage: string, progress: number) => void;
 }
 
 export class JobProcessor {
@@ -50,6 +53,11 @@ export class JobProcessor {
   #stop_requested = false;
   #current: string | null = null;
   #lost = false;
+  // The renewal the progress callback fired, if any. The repository's update is
+  // async and the callback is synchronous, so the failure cannot be raised where
+  // it happens; it is tracked here and settled before the next step that needs
+  // the lock, so a lost owner surfaces before the result is used.
+  #pending: Promise<void> | null = null;
 
   constructor(deps: ProcessorDeps) {
     this.#deps = deps;
@@ -160,7 +168,7 @@ export class JobProcessor {
       file: job.filename,
       language: draft.language,
       duration: whole,
-      created: new Date(this.#deps.clock.now() * 1000).toISOString(),
+      created: iso_seconds(this.#deps.clock.now()),
     });
   }
 
@@ -239,7 +247,6 @@ export class JobProcessor {
       await this.#update(job.id, (current) =>
         current.renew(this.#deps.worker_id, this.#deps.clock.now(), stage, progress),
       );
-      this.#deps.on_stage?.(stage, progress);
     } catch (error) {
       if (error instanceof NotOwner) {
         this.#lost = true;
@@ -253,15 +260,30 @@ export class JobProcessor {
     return (fraction: number) => {
       this.#check();
       // The recogniser calls this synchronously, so the renewal cannot be
-      // awaited here; a lost job surfaces on the next step that needs the lock.
-      void this.#deps.jobs
+      // awaited here. It is tracked and settled before the next step that needs
+      // the lock, so a lost owner surfaces before the result is used.
+      this.#pending = this.#deps.jobs
         .update(job.id, (current) =>
           current.renew(this.#deps.worker_id, this.#deps.clock.now(), null, low + (high - low) * Math.min(Math.max(fraction, 0.0), 1.0)),
         )
-        .catch((error) => {
-          if (error instanceof NotOwner) this.#lost = true;
-        });
+        .then(
+          () => {},
+          (error: unknown) => {
+            if (error instanceof NotOwner) this.#lost = true;
+          },
+        );
     };
+  }
+
+  // Settle the renewal the progress callback fired, then confirm we still hold
+  // the job. Called before any step that needs the lock, so a renewal that failed
+  // surfaces here rather than being swallowed.
+  async #settle(): Promise<void> {
+    if (this.#pending) {
+      await this.#pending;
+      this.#pending = null;
+    }
+    this.#check();
   }
 
   #check(): void {
@@ -269,6 +291,7 @@ export class JobProcessor {
   }
 
   async #update(job_id: string, mutate: (job: Job) => void): Promise<Job> {
+    await this.#settle();
     const job = await this.#deps.jobs.update(job_id, mutate);
     if (job === null) throw new NotOwner(`job ${job_id} no longer exists`);
     return job;

@@ -1,7 +1,7 @@
 // The message protocol between the page thread and the engine worker (plan,
 // decision 10). The page thread owns the UI and the recording capture; the
-// worker owns the job store, the job loop and the speech models. Audio crosses
-// as transferables; progress and results come back as messages, so a
+// worker owns the job store, the job loop and the speech models. Binary audio
+// crosses as transferables; progress and results come back as messages, so a
 // ten-minute transcription never holds the UI.
 //
 // The page sends a request and awaits its answer by id; the worker also posts
@@ -29,7 +29,7 @@ export interface Response {
 // An unsolicited event from the worker: the engine's state, a job's progress,
 // or a change in the queue.
 export interface Event {
-  event: "state" | "progress" | "queue";
+  event: "state" | "progress";
   [key: string]: unknown;
 }
 

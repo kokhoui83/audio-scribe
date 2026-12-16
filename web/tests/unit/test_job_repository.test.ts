@@ -351,6 +351,22 @@ for (const [name, make_store] of stores) {
 // back to the queue without using an attempt. The in-memory store has
 // nothing to reload.
 describe("the reload rule (FR-76)", () => {
+  test("reload keeps a processing job's stored draft", async () => {
+    const name = `reload-draft-${(db_name += 1)}`;
+    const before = new IndexedDbJobRepository(new FakeClock(), name);
+    await before.open();
+    await before.add(make_job(1));
+    await before.claim_next("w1", T0 + 60);
+    const draft = new Draft(4.2, "en", [new Word(0.0, 1.0, " text", 0, 0.9)]);
+    await before.update(make_job(1).id, (job) => job.checkpoint("w1", draft, 9.0));
+
+    const after = new IndexedDbJobRepository(new FakeClock(), name);
+    await after.open();
+    const restored = await after.get(make_job(1).id, true);
+    assert.equal(restored!.status, JobStatus.QUEUED);
+    assert.deepEqual(restored!.draft, draft);
+  });
+
   test("a job that was processing returns to the queue without using an attempt", async () => {
     const name = `reload-${(db_name += 1)}`;
     const before = new IndexedDbJobRepository(new FakeClock(), name);

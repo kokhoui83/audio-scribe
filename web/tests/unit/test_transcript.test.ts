@@ -104,6 +104,12 @@ test("a transcript survives a round trip through a dict", () => {
   assert.deepEqual(Transcript.from_dict(t.to_dict()).to_dict(), t.to_dict());
 });
 
+test("word timings use Python's exact banker's rounding", () => {
+  assert.equal(build(words([0.1235, 0.1235, " x"])).segments[0].words[0].start, 0.123);
+  assert.equal(build(words([2.6755, 2.6755, " x"])).segments[0].words[0].start, 2.675);
+  assert.equal(build(words([-0.1235, -0.1235, " x"])).segments[0].words[0].start, -0.123);
+});
+
 test("the dict form is plain json data", () => {
   const d = build(words([0, 1, " Hi"]), [new SpeakerTurn(0, 1, "A")]).to_dict();
   assert.deepEqual(d.speakers, ["Speaker 1"]);

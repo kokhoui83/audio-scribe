@@ -40,8 +40,23 @@ ensure_artifact() {
     actual_sha256=$(sha256sum "$temporary_path" | cut -d ' ' -f 1)
     if [ "$actual_sha256" != "$expected_sha256" ]; then
         rm -f "$temporary_path"
-        printf >&2 "Checksum mismatch for downloaded artifact '%s'; the partial file was removed.\n" "$name"
-        exit 1
+        mismatch=1
+        for attempt in 1 2 3; do
+            printf "Checksum mismatch for '%s'; retry %d/3.\n" "$name" "$attempt" >&2
+            if curl --fail --location --retry 3 --retry-all-errors \
+                --connect-timeout 20 --max-time 900 --output "$temporary_path" "$url"; then
+                actual_sha256=$(sha256sum "$temporary_path" | cut -d ' ' -f 1)
+                if [ "$actual_sha256" = "$expected_sha256" ]; then
+                    mismatch=0
+                    break
+                fi
+                rm -f "$temporary_path"
+            fi
+        done
+        if [ "$mismatch" -eq 1 ]; then
+            printf >&2 "Checksum mismatch for downloaded artifact '%s' after 3 retries.\n" "$name"
+            exit 1
+        fi
     fi
 
     mv "$temporary_path" "$path"

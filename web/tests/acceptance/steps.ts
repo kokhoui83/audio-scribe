@@ -45,18 +45,6 @@ const name = (match: RegExpMatchArray): string => match[1];
 export const steps: StepDef[] = [
   // ------------------------------------------------------------- settings
   {
-    pattern: /^speaker identification is turned off$/,
-    run: (world) => {
-      world.diarize = false;
-    },
-  },
-  {
-    pattern: /^the default language is "(.+)"$/,
-    run: (world, match) => {
-      world.default_language = match[1];
-    },
-  },
-  {
     pattern: /^the newest (\d+) second of a recording is held back$/,
     run: (world, match) => {
       const seconds = Number(match[1]);
@@ -67,12 +55,6 @@ export const steps: StepDef[] = [
     pattern: /^the speech models cannot be loaded because "(.+)"$/,
     run: (world, match) => {
       world.engines_error = match[1];
-    },
-  },
-  {
-    pattern: /^the speech models become available$/,
-    run: (world) => {
-      world.engines_error = null;
     },
   },
 
@@ -178,12 +160,6 @@ export const steps: StepDef[] = [
     },
   },
   {
-    pattern: /^the job for "(.+)" is no longer live$/,
-    run: async (world, match) => {
-      assert.equal((await world.job(match[1])).is_live, false);
-    },
-  },
-  {
     pattern: /^the job for "(.+)" took (\d+) attempts$/,
     run: async (world, match) => {
       assert.equal((await world.job(match[1])).attempts, Number(match[2]));
@@ -193,34 +169,6 @@ export const steps: StepDef[] = [
     pattern: /^the job for "(.+)" reports (\d+) speakers?$/,
     run: async (world, match) => {
       assert.equal((await world.job(match[1])).num_speakers, Number(match[2]));
-    },
-  },
-  {
-    pattern: /^the job for "(.+)" reports the language "(.+)"$/,
-    run: async (world, match) => {
-      assert.equal((await world.job(match[1])).language, match[2]);
-    },
-  },
-  {
-    pattern: /^the job for "(.+)" has the error "(.+)"$/,
-    run: async (world, match) => {
-      assert.ok((await world.job(match[1])).error!.includes(match[2]));
-    },
-  },
-  {
-    pattern: /^the job took (\d+) attempts?$/,
-    run: async (world, match) => {
-      const jobs = await world.jobs.list();
-      assert.equal(jobs.length, 1);
-      assert.equal(jobs[0].attempts, Number(match[1]));
-    },
-  },
-  {
-    pattern: /^the job is queued again$/,
-    run: async (world) => {
-      const jobs = await world.jobs.list();
-      assert.equal(jobs.length, 1);
-      assert.equal(jobs[0].status, "queued");
     },
   },
   {
@@ -273,13 +221,6 @@ export const steps: StepDef[] = [
     run: (world) => {
       assert.ok(world.refusal instanceof Error);
       assert.ok(world.refusal.message.includes("not audio"), String(world.refusal));
-    },
-  },
-  {
-    pattern: /^the request is refused because the transcript is not ready$/,
-    run: (world) => {
-      assert.ok(world.refusal instanceof Error);
-      assert.ok(world.refusal.message.includes("job is"));
     },
   },
 
@@ -449,15 +390,6 @@ export const steps: StepDef[] = [
     },
   },
   {
-    pattern: /^the page reports the reason and takes no jobs$/,
-    run: async (world) => {
-      // The engine reports its state; the queue is left alone while it cannot load.
-      await world.worker.tick();
-      assert.equal(world.worker.state.status, "error");
-      assert.ok(world.worker.state.message);
-    },
-  },
-  {
     pattern: /^the worker reports the error "(.+)"$/,
     run: (world, match) => {
       assert.equal(world.worker.state.status, "error");
@@ -468,12 +400,6 @@ export const steps: StepDef[] = [
     pattern: /^the worker reports that it is ready$/,
     run: (world) => {
       assert.equal(world.worker.state.status, "ready");
-    },
-  },
-  {
-    pattern: /^a queued recording "(.+)" waits instead of failing$/,
-    run: async (world, match) => {
-      assert.equal((await world.job(match[1])).status, "queued");
     },
   },
 

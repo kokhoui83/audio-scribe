@@ -14,6 +14,7 @@ import { build } from "esbuild";
 import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createHash } from "node:crypto";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -90,23 +91,16 @@ const main = async () => {
   }
 
   // The PWA (plan, step 16; FR-80): the manifest, the service worker with the
-  // build's own file list injected as its precache list, and the manifest link
-  // in the page's head. The worker's precache list is generated from the files
-  // above, so it cannot drift from what the build assembles.
+  // build's own output injected as its precache list and cache name, and the
+  // manifest link in the page's head. The worker's precache list is generated
+  // from the files above, so it cannot drift from what the build assembles.
   await cp(join(here, "src", "page", "manifest.json"), join(dist, "manifest.json"));
-  const shell = ["./", ...(await walk(dist))];
-  await build({
-    entryPoints: [join(here, "src", "page", "sw.ts")],
-    bundle: true,
-    format: "iife",
-    define: { __PRECACHE__: JSON.stringify(shell) },
-    outfile: join(dist, "sw.js"),
-    logLevel: "warning",
-  });
+
   // The page shell, with the manifest link and the models' license line the
   // plan asks for (its risks table: the CC-BY-4.0 weights are attributed on
   // the page, as the server's README does). The server's page keeps its
-  // no-build character; only the web edition's copy carries these.
+  // no-build character; only the web edition's copy carries these. This runs
+  // before the cache name is computed, so the name reflects the bytes served.
   const html = await readFile(join(dist, "index.html"), "utf8");
   const license =
     '  <footer class="sub">The models it downloads have their own licenses: the Whisper models are MIT, the Silero VAD model is MIT, and the speaker-diarization weights (wespeaker embeddings, PLDA) are CC-BY-4.0.</footer>\n';
@@ -116,6 +110,27 @@ const main = async () => {
       .replace("</head>", '  <link rel="manifest" href="./manifest.json">\n</head>')
       .replace("</main>", `${license}</main>`),
   );
+
+  // The cache name is a hash of the build's own output — each path and the
+  // bytes under it — so any change (an edit, an addition, a removal, a rename)
+  // produces a new name and activate evicts the old cache. The paths are sorted
+  // so the name does not depend on the filesystem's entry order.
+  const paths = (await walk(dist)).sort();
+  const digest = createHash("sha256");
+  for (const path of paths) {
+    digest.update(path);
+    digest.update(await readFile(join(dist, path.slice(2))));
+  }
+  const cache_name = `scribe-page-${digest.digest("hex").slice(0, 12)}`;
+  const shell = ["./", ...paths];
+  await build({
+    entryPoints: [join(here, "src", "page", "sw.ts")],
+    bundle: true,
+    format: "iife",
+    define: { __PRECACHE__: JSON.stringify(shell), __CACHE_NAME__: JSON.stringify(cache_name) },
+    outfile: join(dist, "sw.js"),
+    logLevel: "warning",
+  });
 
   console.log("assembled dist/");
 };

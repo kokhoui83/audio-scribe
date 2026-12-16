@@ -10,12 +10,40 @@
 // here is the synchronous one (the gpu object exists); the engine's own
 // choice is the truth and the page shows it (QR-11).
 
-// Download sizes of the whisper-small ONNX exports per precision (encoder +
-// decoder, as listed on the Hugging Face hub on 2026-12-08), in MB.
-const SIZES_MB: Record<string, number> = { uint8: 407, fp32: 968, fp16: 484, q4f16: 199 };
 const BY_BACKEND: Record<string, string[]> = { webgpu: ["fp16", "q4f16"], cpu: ["uint8", "fp32"] };
 const DEFAULTS: Record<string, string> = { webgpu: "fp16", cpu: "uint8" };
 const STORE_KEY = "scribe.model-choice";
+const HUB_TREE = "https://huggingface.co/api/models/Xenova/whisper-small/tree/main/onnx";
+
+// transformers.js names a precision's two files `encoder_model<.suffix>.onnx`
+// and `decoder_model<.suffix>.onnx`, the suffix empty for the default (fp32)
+// and `_<dtype>` otherwise. The hub's tree endpoint reports each file's size;
+// the download size of a precision is what the hub lists for its two files.
+// Pure, so the arithmetic is tested without a network.
+export function sizes_from_files(
+  files: Array<{ path: string; size: number }>,
+  precisions: string[],
+): Record<string, number> {
+  const by_name = new Map(files.map((f) => [f.path.split("/").pop() ?? f.path, f.size]));
+  const total = (precision: string): number => {
+    const suffix = precision === "fp32" ? "" : `_${precision}`;
+    const enc = by_name.get(`encoder_model${suffix}.onnx`) ?? 0;
+    const dec = by_name.get(`decoder_model${suffix}.onnx`) ?? 0;
+    return Math.round((enc + dec) / 1e6);
+  };
+  return Object.fromEntries(precisions.map((p) => [p, total(p)]));
+}
+
+// Ask the hub what the files weigh, when the page is built, so a re-export
+// never leaves a stale number on the button.
+async function sizes_mb(precisions: string[]): Promise<Record<string, number>> {
+  try {
+    const files = (await (await fetch(HUB_TREE)).json()) as Array<{ path: string; size: number }>;
+    return sizes_from_files(files, precisions);
+  } catch (_) {
+    return {}; // the hub is unreachable; the options show the precision alone
+  }
+}
 
 const browser = typeof document !== "undefined" && typeof navigator !== "undefined";
 const backend = browser && "gpu" in navigator ? "webgpu" : "cpu";
@@ -54,13 +82,23 @@ if (browser) {
     const select = document.createElement("select");
     select.id = "precision";
     select.className = "deckinput";
+    const option_els = new Map<string, HTMLOptionElement>();
     for (const precision of allowed) {
       const option = document.createElement("option");
       option.value = precision;
-      option.textContent = `${precision} — about ${SIZES_MB[precision]} MB`;
+      option.textContent = precision; // the size is filled in once the hub answers
       option.selected = precision === choice;
+      option_els.set(precision, option);
       select.append(option);
     }
+    // The hub lists the real download size; until it answers, the option shows
+    // the precision alone rather than a number that could be stale.
+    void sizes_mb(allowed).then((sizes) => {
+      for (const [precision, option] of option_els) {
+        const mb = sizes[precision];
+        option.textContent = mb ? `${precision} — about ${mb} MB` : precision;
+      }
+    });
     // A new precision is a new model: the engine restarts with it.
     select.onchange = () => {
       remember(select.value);

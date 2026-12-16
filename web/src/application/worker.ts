@@ -107,7 +107,6 @@ export class Worker {
       policy: this.#deps.policy,
       default_language: this.#deps.default_language,
       recording: this.#deps.recording,
-      on_stage: undefined,
     });
     return true;
   }

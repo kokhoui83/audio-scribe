@@ -262,9 +262,33 @@ function distance(turn: SpeakerTurn, moment: number): number {
 
 // Python's round(): banker's rounding, to three places.
 function round3(value: number): number {
-  const scaled = value * 1000;
-  const floor = Math.floor(scaled);
-  const fraction = scaled - floor;
-  if (Math.abs(fraction - 0.5) < 1e-9) return (floor % 2 === 0 ? floor : floor + 1) / 1000;
-  return Math.round(scaled) / 1000;
+  if (!Number.isFinite(value)) return value;
+  const sign = value < 0 ? -1 : 1;
+  const magnitude = Math.abs(value);
+  const bits = new ArrayBuffer(8);
+  const view = new DataView(bits);
+  view.setFloat64(0, magnitude, false);
+  const high = view.getUint32(0, false);
+  const low = view.getUint32(4, false);
+  const exponent = ((high >>> 20) & 0x7ff);
+  if (exponent === 0) return 0;
+  const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low);
+  let fraction = mantissa;
+  if (exponent !== 0) fraction |= 1n << 52n;
+  const binary_exponent = exponent - 1023 - 52;
+  let numerator: bigint;
+  let denominator: bigint;
+  if (binary_exponent >= 0) {
+    numerator = fraction * 1000n * (1n << BigInt(binary_exponent));
+    denominator = 1n;
+  } else {
+    numerator = fraction * 1000n;
+    denominator = 1n << BigInt(-binary_exponent);
+  }
+  let rounded = numerator / denominator;
+  const remainder = numerator % denominator;
+  if (remainder * 2n > denominator || (remainder * 2n === denominator && (rounded & 1n) !== 0n)) {
+    rounded += 1n;
+  }
+  return sign * Number(rounded) / 1000;
 }

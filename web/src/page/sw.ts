@@ -13,7 +13,8 @@
 // build (web/build.mjs) from the files it assembled into dist/.
 declare const __PRECACHE__: readonly string[];
 
-const CACHE = "scribe-page-v1";
+declare const __CACHE_NAME__: string;
+const CACHE = __CACHE_NAME__;
 
 // The worker's globals and events, typed locally so this file does not depend
 // on the runtime's lib at build time (the same reason silero-vad.ts types
@@ -39,7 +40,7 @@ interface WorkerScopeLike {
 }
 
 // The worker's fetch, reached without the runtime's types at build time.
-declare function fetch(input: unknown): Promise<{ clone(): unknown }>;
+declare function fetch(input: unknown): Promise<{ ok: boolean; clone(): unknown }>;
 
 const sw = globalThis as unknown as WorkerScopeLike;
 
@@ -78,7 +79,7 @@ const network_first = async (request: { method: string; url: string }): Promise<
   const cache = await sw.caches.open(CACHE);
   try {
     const response = await fetch(request);
-    await cache.put(request, response.clone());
+    if (response.ok) await cache.put(request, response.clone());
     return response;
   } catch (error) {
     const cached = await cache.match(request);

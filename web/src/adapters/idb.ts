@@ -188,6 +188,12 @@ export class IndexedDbJobRepository implements JobRepository {
             fail(error);
             return;
           }
+          // Releasing a job does not touch its transcript or the draft, so the
+          // stored ones are left alone (the server's rule, to the letter) —
+          // otherwise the hand-back would erase them with the nulls of the
+          // unloaded record.
+          if (job.transcript === null && record.transcript) job.transcript = Transcript.from_dict(record.transcript);
+          if (job.draft === null && record.draft) job.draft = Draft.from_dict(record.draft);
           released.push(to_record(job));
         }
         for (const record of released) store.put(record);

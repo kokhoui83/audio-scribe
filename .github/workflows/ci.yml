@@ -1,6 +1,7 @@
 # Format check, lint and every test, exactly as ./t.sh runs them: in the
-# `test` image, with PostgreSQL for the contract tests; and the end-to-end
-# tests of the web page, exactly as ./e2e.sh runs them.
+# `test` image, with PostgreSQL for the contract tests; the end-to-end tests of
+# the web page, exactly as ./e2e.sh runs them; and the web edition's own suite
+# (typecheck, unit and acceptance under node --test, and its browser journeys).
 name: CI
 
 on:
@@ -68,6 +69,41 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The web edition's own tests: typecheck, the unit and acceptance suites under
+  # node --test, and the built page in a real browser (the same e2e image above).
+  web-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install, typecheck, and run the unit and acceptance tests
+        run: |
+          cd web
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      # e2e.sh assembles web/dist and runs the journeys in Chromium, with the
+      # fake speech engine, exactly as a developer does.
+      - name: End-to-end tests
+        run: ./web/e2e.sh
+
+      - name: Keep the results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-e2e-results
           path: test-results/
           if-no-files-found: ignore
           retention-days: 14

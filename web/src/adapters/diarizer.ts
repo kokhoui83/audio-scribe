@@ -16,7 +16,9 @@ import type { PcmAudio } from "./ffmpeg-decoder.ts";
 
 // The part of the diarization-js pipeline the adapter uses.
 export interface DiarizationJsPipeline {
-  run(samples: Float32Array, sampleRate: number, options?: { onProgress?: (fraction: number) => void }): Promise<{
+  run(samples: Float32Array, sampleRate: number, options?: {
+    onProgress?: (progress: { step: number; current: number; total: number; fraction: number }) => void;
+  }): Promise<{
     result: { numSpeakers: number; segments: Array<{ start: number; end: number; speaker: string }> };
     metrics: { rtf?: number };
   }>;
@@ -32,7 +34,7 @@ export class Community1Diarizer implements Diarizer {
   async diarize(audio: Audio, options: JobOptions, progress: (fraction: number) => void): Promise<readonly SpeakerTurn[]> {
     const samples = (audio as PcmAudio).samples;
     const { result } = await this.#pipeline.run(samples, (audio as PcmAudio).sample_rate, {
-      onProgress: progress,
+      onProgress: (pipeline_progress) => progress(pipeline_progress.fraction),
     });
     progress(1.0);
     return result.segments.map((turn) => new SpeakerTurn(turn.start, turn.end, turn.speaker));

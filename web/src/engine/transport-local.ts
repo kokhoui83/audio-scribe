@@ -21,7 +21,12 @@ import "../page/pwa.ts";
 // The worker, and the requests awaiting their answer.
 let worker: Worker | null = null;
 let next_id = 1;
-const pending = new Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+const pending = new Map<number, {
+  resolve: (value: unknown) => void;
+  reject: (error: Error) => void;
+  timeout: ReturnType<typeof setTimeout>;
+}>();
+const CALL_TIMEOUT_MS = 5 * 60 * 1000;
 
 // The channel the page uses to reach the worker. The browser edition sets it to
 // a real Worker; the tests set it to a stand-in. Until then, operations refuse
@@ -29,9 +34,15 @@ const pending = new Map<number, { resolve: (value: unknown) => void; reject: (er
 export const use_worker = (value: Worker | null): void => {
   if (worker && worker !== value) {
     worker.removeEventListener("message", on_message);
+    worker.removeEventListener("error", on_worker_error);
+    worker.removeEventListener("messageerror", on_worker_error);
   }
   worker = value;
-  if (worker) worker.addEventListener("message", on_message);
+  if (worker) {
+    worker.addEventListener("message", on_message);
+    worker.addEventListener("error", on_worker_error);
+    worker.addEventListener("messageerror", on_worker_error);
+  }
 };
 
 const on_message = (event: MessageEvent): void => {
@@ -40,6 +51,7 @@ const on_message = (event: MessageEvent): void => {
     const entry = pending.get(data.id);
     if (!entry) return;
     pending.delete(data.id);
+    clearTimeout(entry.timeout);
     if (data.ok) entry.resolve(data.result);
     else entry.reject(new Error(data.error ?? "the engine failed"));
     return;
@@ -52,13 +64,30 @@ const on_message = (event: MessageEvent): void => {
   }
 };
 
+const on_worker_error = (event: ErrorEvent | MessageEvent): void => {
+  const detail = "error" in event && event.error instanceof Error
+    ? event.error.message
+    : "the engine worker stopped unexpectedly";
+  for (const [id, entry] of pending) {
+    clearTimeout(entry.timeout);
+    entry.reject(new Error(detail));
+    pending.delete(id);
+  }
+};
+
 // Post a request and await its answer. `transfer` lists the argument positions
 // whose buffers move to the worker without copying.
 const call = (op: string, args: unknown[] = [], transfer: number[] = []): Promise<unknown> => {
   if (!worker) return Promise.reject(new Error("the engine is not running"));
   return new Promise((resolve, reject) => {
     const id = next_id++;
-    pending.set(id, { resolve, reject });
+    const timeout = setTimeout(() => {
+      const entry = pending.get(id);
+      if (!entry) return;
+      pending.delete(id);
+      entry.reject(new Error("the engine did not answer in time"));
+    }, CALL_TIMEOUT_MS);
+    pending.set(id, { resolve, reject, timeout });
     const request: Request = { id, op, args, transfer };
     const buffers: ArrayBuffer[] = [];
     for (const position of transfer) {
@@ -74,7 +103,8 @@ const call = (op: string, args: unknown[] = [], transfer: number[] = []): Promis
 
 export const health = (): Promise<unknown> => call("health");
 
-export const list = (options?: { archived?: boolean }): Promise<unknown> => call("list", [options ?? {}]);
+export const list = (options?: { archived?: boolean }): Promise<unknown> =>
+  call("list", [{ ...(options ?? {}), limit: 500 }]);
 
 export const get = (job_id: string): Promise<unknown> => call("get", [job_id]);
 
@@ -95,13 +125,13 @@ const wire_options = (options?: Record<string, unknown>): Record<string, string>
 });
 
 export const upload = async (file: File, options?: Record<string, unknown>): Promise<unknown> =>
-  call("upload", [file.name, await bytes_of(file), wire_options(options)]);
+  call("upload", [file.name, await bytes_of(file), wire_options(options)], [1]);
 
 export const startRecording = (filename: string, options?: Record<string, unknown>): Promise<unknown> =>
   call("startRecording", [filename, wire_options(options)]);
 
 export const piece = async (job_id: string, blob: Blob, offset: number): Promise<unknown> =>
-  call("piece", [job_id, offset, await bytes_of(blob)]);
+  call("piece", [job_id, offset, await bytes_of(blob)], [2]);
 
 export const finish = (job_id: string): Promise<unknown> => call("finish", [job_id]);
 

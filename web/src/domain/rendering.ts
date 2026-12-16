@@ -31,12 +31,41 @@ export function clock(seconds: number): string {
 }
 
 function timestamp(seconds: number, separator: string): string {
-  const ms = Math.round(Math.max(seconds, 0) * 1000);
+  const ms = round_exact_milliseconds(Math.max(seconds, 0));
   const hours = Math.floor(ms / 3_600_000);
   const minutes = Math.floor((ms % 3_600_000) / 60_000);
   const secs = Math.floor((ms % 60_000) / 1000);
   const pad = (n: number, width: number) => String(n).padStart(width, "0");
   return `${pad(hours, 2)}:${pad(minutes, 2)}:${pad(secs, 2)}${separator}${pad(ms % 1000, 3)}`;
+}
+
+function round_exact_milliseconds(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  const bits = new ArrayBuffer(8);
+  const view = new DataView(bits);
+  view.setFloat64(0, value, false);
+  const high = view.getUint32(0, false);
+  const low = view.getUint32(4, false);
+  const exponent = (high >>> 20) & 0x7ff;
+  if (exponent === 0) return 0;
+  const mantissa = (BigInt(high & 0xfffff) << 32n) | BigInt(low);
+  const fraction = mantissa | (1n << 52n);
+  const binary_exponent = exponent - 1023 - 52;
+  let numerator: bigint;
+  let denominator: bigint;
+  if (binary_exponent >= 0) {
+    numerator = fraction * 1000n * (1n << BigInt(binary_exponent));
+    denominator = 1n;
+  } else {
+    numerator = fraction * 1000n;
+    denominator = 1n << BigInt(-binary_exponent);
+  }
+  let rounded = numerator / denominator;
+  const remainder = numerator % denominator;
+  if (remainder * 2n > denominator || (remainder * 2n === denominator && (rounded & 1n) !== 0n)) {
+    rounded += 1n;
+  }
+  return Number(rounded);
 }
 
 function markdown(t: Transcript): string {
