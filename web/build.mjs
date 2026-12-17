@@ -32,8 +32,23 @@ const node_externals = [
   "node:async_hooks", "node:assert", "node:performance",
 ];
 
+// onnxruntime-web is pinned to the top-level install: the nested one under
+// @huggingface/transformers is a dev build whose version string the loader
+// turns into a CDN URL, and the aliases below keep esbuild's node resolution
+// from picking it up.
+const ort_web = join(here, "node_modules", "onnxruntime-web");
+
 const bundle = (entry, outfile, external = []) =>
-  build({ entryPoints: [entry], bundle: true, format: "esm", outfile, sourcemap: true, external, logLevel: "warning" });
+  build({
+    entryPoints: [entry],
+    bundle: true,
+    format: "esm",
+    outfile,
+    sourcemap: true,
+    external,
+    alias: { "onnxruntime-web": ort_web, "onnxruntime-web/webgpu": join(ort_web, "dist", "ort.webgpu.bundle.min.mjs") },
+    logLevel: "warning",
+  });
 
 // Every file under dir, as URLs relative to the worker's own location ("./…"),
 // sourcemaps aside: the service worker's precache list is the build's own
