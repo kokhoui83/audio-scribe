@@ -83,8 +83,19 @@ const main = async () => {
   // the file name here. Shipped, not fetched from a CDN: the service worker
   // precaches the build's own output, so the page works offline after the
   // first run (FR-80) on any static host.
+  // onnxruntime-web resolves its glue and binary against import.meta.url, and
+  // transformers.js's loader points it at a CDN unless the adapters override it.
+  // Each pair below is copied next to the worker and then pinned by the adapters'
+  // wasmPaths, so the runtime never reaches for a CDN URL. The variant is the one
+  // the bundle the adapter imports asks for: the default entry (ort.bundle.min.mjs,
+  // used by the VAD and the diarizer) names the jsep variant, the webgpu entry
+  // (ort.webgpu.bundle.min.mjs, used through transformers.js) names the asyncify
+  // one. A version bump that changes either name changes the file names here.
   const runtime_wasm = [
+    ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.mjs", "ort-wasm-simd-threaded.jsep.mjs"],
     ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.jsep.wasm", "ort-wasm-simd-threaded.jsep.wasm"],
+    ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs", "ort-wasm-simd-threaded.asyncify.mjs"],
+    ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm", "ort-wasm-simd-threaded.asyncify.wasm"],
     ["node_modules/@ffmpeg/core/dist/esm/ffmpeg-core.wasm", "ffmpeg-core.wasm"],
   ];
   for (const [from, to] of runtime_wasm) {

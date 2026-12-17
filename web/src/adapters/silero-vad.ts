@@ -177,6 +177,15 @@ export async function load_silero_vad(
   const ort = (await import("onnxruntime-web")) as unknown as {
     Tensor: new (type: string, data: Float32Array | BigInt64Array, dims: number[]) => unknown;
     InferenceSession: { create(source: Uint8Array, options?: unknown): Promise<RawSession> };
+    env: { wasm: { wasmPaths?: { mjs: string; wasm: string } } };
+  };
+  // onnxruntime-web resolves its glue and binary against import.meta.url, and
+  // the loader points it at a CDN unless it is already set; pin it to the
+  // same-origin copies the build ships beside the worker, so the runtime never
+  // reaches for a CDN URL (the page works offline, FR-80).
+  ort.env.wasm.wasmPaths = {
+    mjs: new URL("ort-wasm-simd-threaded.jsep.mjs", import.meta.url).href,
+    wasm: new URL("ort-wasm-simd-threaded.jsep.wasm", import.meta.url).href,
   };
   const session = await ort.InferenceSession.create(model, {
     executionProviders: ["wasm"],

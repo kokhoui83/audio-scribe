@@ -46,6 +46,14 @@ export class Community1Diarizer implements Diarizer {
 export async function load_diarizer(artifacts_base: string): Promise<Community1Diarizer> {
   const { DiarizationPipeline } = await import("diarization-js");
   const ort = await import("onnxruntime-web");
+  // onnxruntime-web resolves its glue and binary against import.meta.url, and
+  // the loader points it at a CDN unless it is already set; pin it to the
+  // same-origin copies the build ships beside the worker, so the runtime never
+  // reaches for a CDN URL (the page works offline, FR-80).
+  (ort.env.wasm as { wasmPaths?: { mjs: string; wasm: string } }).wasmPaths = {
+    mjs: new URL("ort-wasm-simd-threaded.jsep.mjs", import.meta.url).href,
+    wasm: new URL("ort-wasm-simd-threaded.jsep.wasm", import.meta.url).href,
+  };
   const fetch_artifact = async (name: string) => new Uint8Array(await (await fetch(`${artifacts_base}/${name}`)).arrayBuffer());
   const pipeline = await DiarizationPipeline.create({
     ort: ort as never,

@@ -157,6 +157,14 @@ export async function load_recogniser(
 ): Promise<OnnxWhisperRecognizer> {
   const { pipeline, env } = await import("@huggingface/transformers");
   env.allowLocalModels = false;
+  // transformers.js's loader points onnxruntime's wasm at a CDN unless it is
+  // already set; pin it to the same-origin copies the build ships beside the
+  // worker, so the runtime never reaches for a CDN URL (the page works offline,
+  // FR-80).
+  env.backends.onnx.wasm!.wasmPaths = {
+    mjs: new URL("ort-wasm-simd-threaded.asyncify.mjs", import.meta.url).href,
+    wasm: new URL("ort-wasm-simd-threaded.asyncify.wasm", import.meta.url).href,
+  };
   const device = await choose_device();
   on_backend?.(device);
   const asr = await pipeline("automatic-speech-recognition", model_repo(model), {
