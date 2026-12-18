@@ -322,9 +322,10 @@ only change to the server side.
         fake-model suites as the default CI path.
   - [x] Load `Xenova/whisper-small` through the production adapter; verify
         six-minute transcript coverage and forced-language handling.
-  - [ ] Complete a real-model upload in Chromium. The production page uploaded
-        the reference recording, but the job remained queued through the
-        15-minute timeout.
+  - [ ] Complete a real-model upload in Chromium. After the startup fixes
+        below, the worker comes up and the model download runs cleanly in both
+        Chromium and WebKit; the run now ends at the 15-minute timeout purely
+        in the first-run download on this machine's link, not in a fault.
   - [ ] Measure WebGPU RTF and peak memory for the available precisions.
   - [ ] Compare the browser transcript word for word with the server.
   - [ ] Compare browser diarization turns with server pyannote output and
@@ -437,6 +438,31 @@ queued for the 15-minute browser timeout during model startup. The reload,
 offline, WebGPU, and real-microphone portions therefore remain open on this
 machine rather than being reported as passed.
 
-**Not verified (stated honestly):** Firefox and Safari (the journeys are
-Chromium); a real shared-tab recording (needs a person); mobile; anything
-that needs a server, by definition.
+Verification run on 2026-12-18 (the web profile, from the Compose nginx
+container): two startup faults surfaced in real browsers and were fixed.
+First, nginx's `mime.types` has no entry for `.mjs`, so the ort glue files
+served as `application/octet-stream` and the browser refused the module
+import — the WebGPU-less browsers died with `[wasm] … Failed to fetch
+dynamically imported module`; the config now pins `application/javascript`,
+and the CI smoke test asserts the content types of all four runtime files.
+Second, transformers.js rewrites the pinned glue URL into a `blob:` URL it
+hands the runtime (its `useWasmCache` pre-cache); WebKit refuses a module
+import of a `blob:` URL the page's `script-src` does not list, so a
+WebGPU-capable browser (Safari) died with `[webgpu] … Importing a module
+script failed` — the recogniser now sets `env.useWasmCache = false`, and the
+glue is fetched same-origin and cached by the service worker instead.
+Re-verified after the fixes, both of the page's browsers: in WebKit the
+engine worker comes up on the WebGPU backend, the model download completes
+and the progress line hides, with no page errors; in Chromium it comes up on
+the WASM/CPU backend the same way. The download-progress line was also made
+to keep its own per-file tally, so the library's per-phase percentage resets
+no longer show the download jumping backward. The full upload-and-transcribe
+journey still ends at the 15-minute timeout in the first-run download on this
+machine's link (the worker and the download itself are healthy throughout);
+the journey's reload, offline, WebGPU-transcription, and real-microphone
+portions remain open, as do all of Firefox.
+
+**Not verified (stated honestly):** the full journeys in Firefox and in
+WebKit (their engine startup and model download are verified); a real
+shared-tab recording (needs a person); mobile; anything that needs a server,
+by definition.

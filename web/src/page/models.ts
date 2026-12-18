@@ -110,18 +110,64 @@ if (browser) {
     // The download's progress (step 15): the engine posts it while the model
     // downloads on first use; the line shows the share of bytes, and goes away
     // when the download is done.
+    //
+    // The library's own total is best-effort: files whose size it could not
+    // learn in advance join the total when their download starts, so its
+    // percentage jumps backward. The page keeps its own per-file tally across
+    // the whole download and never shows a lower percentage than it already
+    // did — a download that reached 80% has not shrunk.
     const line = document.createElement("p");
     line.id = "model-progress";
     line.className = "sub";
     line.hidden = true;
+    const files = new Map<string, { loaded: number; total: number }>();
+    let shown = 0;
+    const share = (): number => {
+      let loaded = 0;
+      let total = 0;
+      for (const file of files.values()) {
+        loaded += file.loaded;
+        total += file.total;
+      }
+      return total > 0 ? Math.min(100, (loaded / total) * 100) : 0;
+    };
+    const show = (percent: number): void => {
+      shown = Math.max(shown, percent);
+      line.textContent = `Downloading the model — ${Math.round(shown)}%`;
+      line.hidden = false;
+    };
     window.addEventListener("scribe-engine-event", (event: Event) => {
-      const info = (event as CustomEvent).detail as { event?: string; status?: string; progress?: number };
+      const info = (event as CustomEvent).detail as {
+        event?: string;
+        status?: string;
+        file?: string;
+        loaded?: number;
+        total?: number;
+        progress?: number;
+        files?: Record<string, { loaded?: number; total?: number }>;
+      };
       if (info?.event !== "progress") return;
-      if (info.status === "done") {
+      // A finished file or a finished pipeline hides the line; a file that
+      // finished mid-download is not.
+      if ((info.status === "done" || info.status === "ready") && !info.file) {
         line.hidden = true;
-      } else if (info.status === "progress_total" && typeof info.progress === "number") {
-        line.textContent = `Downloading the model — ${Math.round(info.progress)}%`;
-        line.hidden = false;
+        files.clear();
+        shown = 0;
+        return;
+      }
+      if (info.status === "progress" && info.file) {
+        files.set(info.file, { loaded: info.loaded ?? 0, total: info.total ?? 0 });
+      }
+      if (info.status === "progress_total" && info.files) {
+        for (const [name, file] of Object.entries(info.files)) {
+          files.set(name, { loaded: file.loaded ?? 0, total: file.total ?? 0 });
+        }
+      }
+      if (info.status === "progress" || info.status === "progress_total") {
+        // The library's per-event percentage is used only when the page has
+        // no byte counts of its own (a synthetic event, in the tests).
+        const percent = files.size > 0 || info.status === "progress" ? share() : info.progress ?? 0;
+        if (Number.isFinite(percent)) show(percent);
       }
     });
     options.append(line);

@@ -68,8 +68,16 @@ every domain change.
   download size and the choice is remembered per device (FR-72). The
   backend — WebGPU where it is usable, the WASM CPU otherwise — is chosen
   at load and shown on the page, never discovered from the speed (QR-11).
-  The diarization and VAD artifacts are self-hosted at the page's origin
-  (decision 3); the how-to lists what to serve there.
+  The recogniser turns off transformers.js's WASM pre-cache (`useWasmCache`):
+  the library rewrites the glue URL into a `blob:` URL for the runtime to
+  import, and WebKit refuses a module import of a `blob:` URL the page's
+  `script-src` does not list, so the engine would die at startup (the same
+  import passes in Chrome); the glue the runtime fetches directly instead is
+  cached by the service worker, so nothing is lost offline (FR-80). The
+  page's download line keeps its own per-file tally: the library's aggregate
+  restarts on each phase of the download, so the line only ever moves
+  forward. The diarization and VAD artifacts are self-hosted at the page's
+  origin (decision 3); the how-to lists what to serve there.
 - **The VAD pre-pass is on by default in the browser** (FR-14): Whisper
   hallucinates on silence, so Silero keeps it from the recogniser and a
   recording without speech makes an empty transcript, not invented words.

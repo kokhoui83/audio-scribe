@@ -157,6 +157,15 @@ export async function load_recogniser(
 ): Promise<OnnxWhisperRecognizer> {
   const { pipeline, env } = await import("@huggingface/transformers");
   env.allowLocalModels = false;
+  // transformers.js pre-loads the wasm glue (.mjs) and hands the runtime a
+  // blob: URL to import (env.useWasmCache, on whenever the Cache API exists);
+  // WebKit refuses a module import of a blob: URL that the page's script-src
+  // does not list, so the engine worker dies with "no available backend
+  // found". Off, the glue stays at the same-origin URL below and the runtime
+  // fetches it directly: the page's service worker already caches the glue and
+  // the wasm binary for offline use (FR-80), and the models keep their own
+  // cache (useBrowserCache, left on).
+  env.useWasmCache = false;
   // transformers.js's loader points onnxruntime's wasm at a CDN unless it is
   // already set; pin it to the same-origin copies the build ships beside the
   // worker, so the runtime never reaches for a CDN URL (the page works offline,

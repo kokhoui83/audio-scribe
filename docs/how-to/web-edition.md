@@ -98,8 +98,10 @@ transformers.js itself — the worker does not cache them twice.
   pre-pass skips silence, and the model and backend are a visible choice.
   The server system, with its worker and its queue, is the better tool for
   hour-long meetings.
-- **Browsers.** The journeys are verified in Chromium; Firefox and Safari
-  are not verified (the plan says so, rather than leaving it out).
+- **Browsers.** The journeys are verified in Chromium, and the engine's
+  startup and the model download in WebKit (Safari); the full journey in
+  WebKit and everything in Firefox are not verified (the plan says so, rather
+  than leaving it out).
 - **Your library is the browser's.** Jobs, transcripts, drafts and speaker
   names live in IndexedDB, audio in OPFS; clearing the site's data clears
   the library. There is no server-side copy to fall back on.
