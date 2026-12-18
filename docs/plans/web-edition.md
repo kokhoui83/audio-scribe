@@ -268,7 +268,7 @@ only change to the server side.
 - [x] 2. Scenarios: `web/tests/features/` (intake, transcription, recording,
       management), tagged FR-70 ff.; the step vocabulary reuses the
       server's phrasing where the behaviour is the same.
-- [x] 3. Spike: in `web/spike/`, decode samples (mp3, m4a, webm, opus, a
+- [x] 3. Spike: in `web/verify/` (then called `web/spike/`), decode samples (mp3, m4a, webm, opus, a
       cut-off WebM) with ffmpeg.wasm; transcribe the reference 6-minute
       clip and a longer file with the ONNX pipeline (small int8/fp16, turbo
       q4f16/int8; WebGPU and WASM); diarize the clip with `diarization-js`,
@@ -355,7 +355,7 @@ only change to the server side.
 
 **The verification harness (step 19):** the normal unit and browser suites keep
 using fake models. Real-model checks are opt-in commands in `web/package.json`
-and `web/verify-step19.sh`: CPU/WASM and diarization measurements, the real
+and `web/verify/run-all.sh`: CPU/WASM and diarization measurements, the real
 Whisper adapter, and a Chromium upload/reload/offline journey with CDP memory
 counters. The browser journey is not a fake-engine CI substitute; it is run
 with the production worker and reports which backend was available.

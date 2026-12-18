@@ -12,10 +12,14 @@ The longer explanations are in [docs/how-to/development.md](docs/how-to/developm
 ./t.sh -m FR-34                 # the scenarios that verify one requirement
 ./e2e.sh                        # the web page in a real browser (Chromium, in Docker)
 docker compose up -d --build    # run the system at http://localhost:8090
+(cd web && npm ci && npm run typecheck && npm test)   # the web edition's unit and acceptance tests
+./web/e2e.sh                    # the web edition in a real browser (Chromium, in Docker)
 ```
 
-A change is finished when `./t.sh` passes; a change to the web page also needs
-`./e2e.sh`. After changing
+A change is finished when `./t.sh` passes; a change to the server's web page
+also needs `./e2e.sh`. A change under `web/` is finished when its typecheck,
+`npm test` and `./web/e2e.sh` pass: `./t.sh` does not run them. A change to the
+shared page scripts in `scribe/entrypoints/static/js` needs both. After changing
 `requirements/*.txt` or the `Dockerfile`, add `--build`:
 `docker compose -f compose.test.yaml run --rm --build test`.
 
