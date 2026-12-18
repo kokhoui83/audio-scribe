@@ -109,3 +109,18 @@ for (const fmt of Object.keys(FORMATS)) {
     assert.ok(out.includes("Speaker 2"));
   });
 }
+
+// Python's round() is half-to-even on the exact value, and the two editions
+// must emit the same bytes (review finding 10). 0.0625 s and 0.1875 s are
+// exactly 62.5 and 187.5 ms, so half-up rounding would give .063 and .188.
+test("a subtitle time that is exactly half a millisecond rounds to the even one, as Python does", () => {
+  const halves = build_transcript([new Word(0.0625, 0.5, " one"), new Word(0.1875, 0.75, " two")], null, {
+    file: "x.wav",
+    language: "en",
+    duration: 1,
+  });
+  const srt = render(halves, "srt");
+  assert.match(srt, /^00:00:00,062 --> /m);
+  const vtt = render(build_transcript([new Word(0.1875, 0.75, " two")], null, { file: "x.wav", language: "en", duration: 1 }), "vtt");
+  assert.match(vtt, /00:00:00\.188 --> /);
+});

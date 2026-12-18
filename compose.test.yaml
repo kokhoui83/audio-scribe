@@ -27,6 +27,7 @@ services:
       - ./tests:/app/tests:ro
       - ./scripts:/app/scripts:ro
       - ./docker:/app/docker:ro
+      - ./.github:/app/.github:ro
       - ./.env.example:/app/.env.example:ro
       - ./pyproject.toml:/app/pyproject.toml:ro
     depends_on:

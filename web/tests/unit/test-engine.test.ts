@@ -15,6 +15,7 @@ import { InMemoryFileStore } from "../../src/adapters/memory.ts";
 import { FakeDecoder, FakeDiarizer, FakeRecognizer, MICROPHONE_SAYS, recording } from "../../src/application/fakes.ts";
 import { JobStatus, RecordingPolicy } from "../../src/domain/job.ts";
 import type { Event } from "../../src/engine/protocol.ts";
+import { Worker } from "../../src/application/worker.ts";
 
 const running: Engine[] = [];
 let db_names = 0;
@@ -205,6 +206,34 @@ describe("the engine worker", () => {
       assert.ok(text.ok, `${format}: ${text.error}`);
       assert.ok((text.result as string).length > 0, format);
     }
+  });
+});
+
+describe("what the engine reports and hands out", () => {
+  test("a failure of the job loop reaches the page as an error state (finding 7)", async () => {
+    const original = Worker.prototype.tick;
+    Worker.prototype.tick = async () => {
+      throw new Error("the browser's storage is full");
+    };
+    try {
+      const { events } = await make_engine();
+      await wait_for(async () =>
+        events.some((e) => (e as { event?: string; status?: string }).event === "state" && (e as { status?: string }).status === "error"),
+      );
+      const failure = events.find((e) => (e as { status?: string }).status === "error") as unknown as { message: string };
+      assert.match(failure.message, /storage is full/);
+    } finally {
+      Worker.prototype.tick = original;
+    }
+  });
+
+  test("a transcript is stamped with second precision and +00:00, as the server does (finding 11)", async () => {
+    const { engine } = await make_engine();
+    await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello there."]))] });
+    await wait_for(async () => (await list_status(engine)).includes(JobStatus.DONE));
+    const job_id = (((await engine.handle({ id: 2, op: "list" })).result as Array<{ id: string }>)[0]).id;
+    const json = await engine.handle({ id: 3, op: "transcript", args: [job_id, "json"] });
+    assert.match(JSON.parse(json.result as string).created, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$/);
   });
 });
 

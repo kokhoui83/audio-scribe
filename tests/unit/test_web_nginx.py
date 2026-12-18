@@ -39,3 +39,21 @@ def test_the_connect_src_allows_the_model_hub_and_its_cdns():
     assert "https://huggingface.co" in sources
     assert "https://*.huggingface.co" in sources
     assert "https://*.hf.co" in sources
+
+
+def headers() -> dict[str, str]:
+    """Every add_header of the web nginx config, by header name."""
+    text = CONF.read_text(encoding="utf-8")
+    return dict(re.findall(r'add_header (\S+) "([^"]+)"', text))
+
+
+def test_the_page_is_served_with_security_headers():
+    # Review finding 17: the page runs untrusted audio through WebAssembly in the
+    # visitor's browser, so it must not be framed, sniffed or allowed to load
+    # code from anywhere but itself.
+    sent = headers()
+    assert sent["X-Content-Type-Options"] == "nosniff"
+    assert sent["X-Frame-Options"] == "DENY"
+    assert "Referrer-Policy" in sent
+    assert "'self'" in sources_of("script-src")
+    assert sources_of("frame-ancestors") == ["'none'"]
