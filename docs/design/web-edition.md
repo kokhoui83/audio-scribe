@@ -26,12 +26,21 @@ every domain change.
 ## How it runs
 
 - **Static delivery is separate from processing.** The page can be served by
-  any static host. The optional `web` Compose profile builds it into an nginx
-  image; that container only serves files and never receives audio for
-  processing. A one-shot initializer downloads missing, pinned diarization
-  and VAD files into a persistent volume, verifies their SHA-256 checksums,
-  and nginx mounts that volume read-only at `/artifacts/`. Compose waits for
-  successful initialization before starting the page.
+  any static host, with one contract: the JavaScript it serves must carry a
+  JavaScript content type. The engine worker and the ort runtime's glue
+  (`.mjs`) load as ES modules, and the browser runs a MIME check on every
+  module load, refusing what is not served as JavaScript — so a host whose
+  MIME table predates `.mjs` would fail the page exactly as the one it
+  shipped in would. The bundled nginx pins `application/javascript` for `.mjs`
+  in its config (its `mime.types` file has no entry for the extension), the
+  e2e harness maps the same, and the CI smoke test asserts both the glue
+  files' and the wasm binaries' content types. The optional `web` Compose
+  profile builds the page into an nginx image; that container only serves
+  files and never receives audio for processing. A one-shot initializer
+  downloads missing, pinned diarization and VAD files into a persistent
+  volume, verifies their SHA-256 checksums, and nginx mounts that volume
+  read-only at `/artifacts/`. Compose waits for successful initialization
+  before starting the page.
 - **One worker, one page.** The engine is a module worker (plan, decision
   10): it owns the job store, the job loop and the speech models, so a
   long transcription never holds the UI. The page thread owns the interface

@@ -142,8 +142,18 @@ jobs:
 
           grep -q '<title>Audio Scribe</title>' /tmp/web-index.html
           curl --fail --silent --head "${base_url}/static/js/engine.js"
+          # The wasm binary streams into WebAssembly with a MIME check of its
+          # own; the .mjs glue files load as ES modules, and the browser
+          # refuses a module load whose content type is not JavaScript, so
+          # both pairs must be served with their exact content types.
           curl --fail --silent --head "${base_url}/static/js/ort-wasm-simd-threaded.jsep.wasm" \
             | grep -iq '^content-type: application/wasm'
+          curl --fail --silent --head "${base_url}/static/js/ort-wasm-simd-threaded.asyncify.wasm" \
+            | grep -iq '^content-type: application/wasm'
+          curl --fail --silent --head "${base_url}/static/js/ort-wasm-simd-threaded.jsep.mjs" \
+            | grep -iq '^content-type: application/javascript'
+          curl --fail --silent --head "${base_url}/static/js/ort-wasm-simd-threaded.asyncify.mjs" \
+            | grep -iq '^content-type: application/javascript'
 
           docker compose --profile web run --rm web-artifacts-init \
             | tee /tmp/web-artifacts-init.log
