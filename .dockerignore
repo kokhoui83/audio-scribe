@@ -8,3 +8,5 @@ models
 .host-worker
 node_modules
 test-results
+web/spike
+web/dist

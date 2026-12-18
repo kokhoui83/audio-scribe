@@ -105,6 +105,7 @@ Other GPUs: [AMD and Intel through Vulkan](docs/how-to/vulkan.md).
 | [Recording](docs/how-to/recording.md) | Recording a meeting in the web page: microphone, shared tab or screen, loopback device, OBS, and the deck that shows whether sound arrives |
 | [HTTP API](docs/how-to/api.md) | Endpoints with examples |
 | [Operations](docs/how-to/operations.md) | Monitoring, scaling, backup, troubleshooting |
+| [Web edition](docs/how-to/web-edition.md) | Browser-based processing, served as static files or with the optional Docker Compose web profile |
 | [Development](docs/how-to/development.md) | Running tests, the TDD workflow, extending the system |
 | [AGENTS.md](AGENTS.md) | The rules for changing this repository, for people and coding agents |
 

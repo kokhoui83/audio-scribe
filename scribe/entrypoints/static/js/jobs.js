@@ -1,12 +1,13 @@
 // The rows of the job list: a tape for every job, what is going on beside it, and the buttons.
 
-import { $, api, el } from "./dom.js";
+import { $, el } from "./dom.js";
 import { askToErase } from "./erase.js";
 import { kindOf, length, plural } from "./format.js";
 import { whenLabel } from "./periods.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
 import { openViewer } from "./viewer.js";
+import { archive, cancel, erase, restore, retry } from "./transport.js";
 
 const PERCENT = 100;
 const SEGMENTS = 20;
@@ -119,20 +120,19 @@ function actionsCell(job, inArchive) {
     };
     slots[slot].append(button);
   };
-  const url = `/api/jobs/${job.id}`;
   if (job.status === "done") act(0, "view", "View", () => openViewer(job), { primary: true });
   if (inArchive) {
-    act(1, "restore", "Restore", () => api(`${url}/restore`, { method: "POST" }));
+    act(1, "restore", "Restore", () => restore(job.id));
     act(2, "delete", "Delete", async () => {
-      if (await askToErase(job)) await api(url, { method: "DELETE" });
+      if (await askToErase(job)) await erase(job.id);
     }, { icon: BIN, title: "Delete permanently", danger: true, name: `Delete ${job.filename} permanently` });
     return el("td", { role: "cell", className: "actions" }, ...slots);
   }
-  if (["queued", "processing"].includes(job.status)) act(1, "cancel", "Cancel", () => api(`${url}/cancel`, { method: "POST" }));
+  if (["queued", "processing"].includes(job.status)) act(1, "cancel", "Cancel", () => cancel(job.id));
   if (["failed", "cancelled", "done"].includes(job.status)) {
-    act(1, "retry", job.status === "done" ? "Re-run" : "Retry", () => api(`${url}/retry`, { method: "POST" }));
+    act(1, "retry", job.status === "done" ? "Re-run" : "Retry", () => retry(job.id));
     // Nothing is erased, so there is nothing to ask: the job can be put back from the archive.
-    act(2, "archive", "Archive", () => api(`${url}/archive`, { method: "POST" }), { icon: BOX });
+    act(2, "archive", "Archive", () => archive(job.id), { icon: BOX });
   }
   return el("td", { role: "cell", className: "actions" }, ...slots);
 }

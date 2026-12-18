@@ -1,25 +1,26 @@
 // Sending files chosen or dropped on the page.
 
-import { $, api } from "./dom.js";
+import { $ } from "./dom.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
+import { upload as uploadFile } from "./transport.js";
 
-// What the user typed in the options, as the form fields the API takes.
-export function optionFields(form) {
-  form.append("language", $("language").value);
-  form.append("num_speakers", $("speakers").value);
-  form.append("diarize", $("diarize").checked ? "" : "false");
+// What the user typed in the options, as the fields the transport takes.
+export function optionValues() {
+  return {
+    language: $("language").value,
+    numSpeakers: $("speakers").value,
+    diarize: $("diarize").checked ? "" : "false",
+  };
 }
 
 async function upload(files) {
   const note = $("uploading");
+  const options = optionValues();
   let n = 0;
   for (const file of files) {
     note.textContent = `Uploading ${++n} of ${files.length}: ${file.name}`;
-    const form = new FormData();
-    form.append("file", file);
-    optionFields(form);
-    try { await api("/api/jobs", { method: "POST", body: form }); }
+    try { await uploadFile(file, options); }
     catch (error) { showProblem(`${file.name}: ${error.message}`); }
   }
   note.textContent = "";

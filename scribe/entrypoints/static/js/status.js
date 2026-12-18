@@ -1,6 +1,7 @@
 // Worker state, job counts and the banners that say something is wrong with the service.
 
 import { $, el } from "./dom.js";
+import { health } from "./transport.js";
 
 let formats = ["md"];
 export const downloadFormats = () => formats;
@@ -15,10 +16,7 @@ function showBanners(texts) {
 }
 
 // The health endpoint answers 503 with a body when the database is down; null means no answer at all.
-async function readHealth() {
-  try { return await (await fetch("/api/health")).json(); }
-  catch (_) { return null; }
-}
+const readHealth = health;
 
 function showWorkers(workers, banners) {
   const chips = $("workers");

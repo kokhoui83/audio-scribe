@@ -59,3 +59,18 @@ Advanced, rarely needed (add them to the `x-env` block in `compose.yaml`):
 | --- | --- | --- |
 | `BIND_ADDR` | `127.0.0.1` | `0.0.0.0` exposes the page on the network. There is no login, so only do this on a trusted network or behind a reverse proxy with authentication. |
 | `PORT` | `8090` | Host port. |
+
+### Optional web-edition host
+
+These settings are used only by the `web` Compose profile; the static
+container does not run the API or process audio. Start it with
+`docker compose --profile web up --build -d web`.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `WEB_BIND_ADDR` | `127.0.0.1` | Host interface to bind the static page to. |
+| `WEB_PORT` | `8091` | Host port for the static page. |
+
+The Compose profile downloads missing diarization/VAD files into its
+persistent `web-artifacts` volume on first start; no host artifact directory
+is needed.

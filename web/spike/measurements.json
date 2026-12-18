@@ -1,0 +1,26 @@
+[
+  {
+    "what": "decode webm (real recording)",
+    "seconds": "0.03",
+    "peak_mb": "8",
+    "note": ""
+  },
+  {
+    "what": "decode webm (longer recording)",
+    "seconds": "0.06",
+    "peak_mb": "7",
+    "note": ""
+  },
+  {
+    "what": "decode wav (tone)",
+    "seconds": "0.02",
+    "peak_mb": "7",
+    "note": "RTF 0.001"
+  },
+  {
+    "what": "decode cut-off webm (half)",
+    "seconds": "0.01",
+    "peak_mb": "8",
+    "note": ""
+  }
+]

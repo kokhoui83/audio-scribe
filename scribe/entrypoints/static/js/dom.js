@@ -23,12 +23,15 @@ export const clock = (seconds) => {
 };
 
 // Resolves to the response, or throws an Error whose message is what the server said was wrong.
+// The error carries the HTTP status, so a caller can tell a refusal (4xx) from an outage (5xx).
 export async function api(path, options) {
   const response = await fetch(path, options);
   if (!response.ok) {
     let detail = response.statusText;
     try { detail = (await response.json()).detail || detail; } catch (_) { /* the body was not JSON */ }
-    throw new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    const error = new Error(typeof detail === "string" ? detail : JSON.stringify(detail));
+    error.status = response.status;
+    throw error;
   }
   return response.status === 204 ? null : response;
 }

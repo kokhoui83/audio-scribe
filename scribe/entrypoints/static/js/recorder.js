@@ -2,13 +2,14 @@
 // server can transcribe it meanwhile. A copy is kept here until the server has all of it, and offered
 // as a download if something goes wrong.
 
-import { $, api, clock, el, pad } from "./dom.js";
+import { $, clock, el, pad } from "./dom.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
 import { createInputTest } from "./inputtest.js";
 import { showIdleStrips, startMeters } from "./meters.js";
 import { chosenInputs, onSourceChosen, openSource, permissionPromptOpen, releaseListing, releaseSource, startUnderway } from "./source.js";
-import { optionFields } from "./upload.js";
+import { optionValues } from "./upload.js";
+import { draft as readDraft, erase, finish as finishJob, piece as sendPieceData, startRecording as beginRecording } from "./transport.js";
 
 const PIECE_MS = 5000;
 const SEND_ATTEMPTS = 5;
@@ -43,16 +44,13 @@ function recordingName(extension) {
 }
 
 async function createJob(filename) {
-  const form = new FormData();
-  form.append("filename", filename);
-  optionFields(form);
-  return (await api("/api/recordings", { method: "POST", body: form })).json();
+  return beginRecording(filename, optionValues());
 }
 
 // Sharing ended while the job was being created: nothing was recorded, so the empty job is removed.
 async function abandonJob(job) {
   let left = "";
-  try { await api(`/api/jobs/${job.id}`, { method: "DELETE" }); }
+  try { await erase(job.id); }
   catch (error) { left = ` The empty job "${job.filename}" could not be removed (${error.message}); delete it from the list below.`; }
   showProblem(`The audio cannot be recorded: sharing ended before the recording started.${left}`);
   refresh();
@@ -108,22 +106,20 @@ function begin(source, release, job, mime) {
 async function sendPiece(current, piece) {
   if (current.problem) return;
   for (let attempt = 1; ; attempt++) {
-    const form = new FormData();
-    form.append("piece", piece, "piece");
-    form.append("offset", String(current.sent));
-    let response = null;
-    try { response = await fetch(`/api/recordings/${current.job.id}/audio`, { method: "POST", body: form }); }
-    catch (_) { /* no answer: handled like a server error below */ }
-    if (response && response.ok) { current.sent += piece.size; return; }
-    if (response && response.status < 500) {  // refused: the job was cancelled, deleted or closed
-      let detail = response.statusText;
-      try { detail = (await response.json()).detail || detail; } catch (_) { /* the body was not JSON */ }
-      current.problem = `The server no longer accepts this recording (${detail}).`;
-    } else if (attempt >= SEND_ATTEMPTS) {
-      current.problem = "The server cannot be reached.";
-    } else {
-      await sleep(RETRY_DELAY_MS);
-      continue;
+    try {
+      await sendPieceData(current.job.id, piece, current.sent);
+      current.sent += piece.size;
+      return;
+    } catch (error) {
+      // A refusal (4xx) will not succeed by trying again: the job was cancelled, deleted or closed.
+      if (error.status && error.status < 500) {
+        current.problem = `The server no longer accepts this recording (${error.message}).`;
+      } else if (attempt >= SEND_ATTEMPTS) {
+        current.problem = "The server cannot be reached.";
+      } else {
+        await sleep(RETRY_DELAY_MS);
+        continue;
+      }
     }
     if (current.media.state !== "inactive") current.media.stop();
     return;
@@ -147,7 +143,7 @@ async function finishRecording(current) {
   recordNote("Sending the last of the recording…");
   await current.sending;
   if (!current.problem) {
-    try { await api(`/api/recordings/${current.job.id}/finish`, { method: "POST" }); }
+    try { await finishJob(current.job.id); }
     catch (error) { current.problem = `The recording could not be finished (${error.message}).`; }
   }
   $("record").disabled = false;
@@ -169,7 +165,7 @@ async function refreshRecording() {
   if (Date.now() - (current.textAt || 0) < PIECE_MS) return;
   current.textAt = Date.now();
   try {
-    const draft = await (await api(`/api/jobs/${current.job.id}/draft`)).json();
+    const draft = await readDraft(current.job.id);
     if (recording !== current || !draft.text) return;
     const box = $("so-far");
     box.hidden = false;
