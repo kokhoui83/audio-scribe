@@ -24,27 +24,24 @@ function showTape(job) {
   $("viewer-specs").textContent = specs.filter(Boolean).join(" · ");
 }
 
-// The blob URLs the viewer has handed out, so each is revoked when it is no longer
-// needed: a click starts the download and revokes a second later, and closing or
-// re-rendering the viewer revokes whatever is still live (finding 16).
+// The blob URLs the viewer shows, so each is revoked when it is no longer shown:
+// when the viewer re-renders or closes (finding 16). A click does not revoke: the
+// same link can be used again.
 const live_urls = new Set();
 
-const revoke = (url) => {
-  URL.revokeObjectURL(url);
-  live_urls.delete(url);
-};
-
-async function showDownloads(jobId) {
+async function showDownloads(job) {
   // A new set of links replaces the old ones: revoke the URLs they still point at.
   for (const url of live_urls) URL.revokeObjectURL(url);
   live_urls.clear();
   const links = [];
   for (const format of downloadFormats()) {
-    const href = await transcriptUrl(jobId, format);
+    const href = await transcriptUrl(job.id, format);
     const link = el("a", { className: "button", href }, `.${format}`);
     if (typeof href === "string" && href.startsWith("blob:")) {
       live_urls.add(href);
-      link.onclick = () => setTimeout(() => revoke(href), 1000);
+      // A blob URL has no file name of its own: without this the browser opens
+      // the text in a tab instead of saving it.
+      link.download = `${job.filename.replace(/\.[^.]+$/, "")}.${format}`;
     }
     links.push(link, " ");
   }
@@ -92,7 +89,7 @@ export async function openViewer(job) {
 
   showTape(fresh);
   $("viewer-problems").replaceChildren();
-  await showDownloads(job.id);
+  await showDownloads(job);
   showSpeakerNames(job, job.id, fresh.speaker_names, transcriptData.speakers.map((shown) => labelOf[shown] || shown));
   showTurns(transcriptData);
   if (!$("viewer").open) $("viewer").showModal();

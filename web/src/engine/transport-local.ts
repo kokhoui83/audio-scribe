@@ -139,7 +139,13 @@ export const draft = (job_id: string): Promise<unknown> => call("draft", [job_id
 
 export const transcript = (job_id: string, format: string): Promise<unknown> => call("transcript", [job_id, format]);
 
-export const transcriptUrl = (job_id: string, format: string): Promise<string> => call("transcriptUrl", [job_id, format]) as Promise<string>;
+// The download link is made here, in the page, from the transcript text: a blob
+// URL made in the worker was refused by some browsers' download managers
+// ("check internet connection"), and it would not outlive the worker. The viewer
+// revokes the URLs it asked for when it stops showing them. UTF-8 is stated so
+// non-ASCII names and text are saved as written.
+export const transcriptUrl = async (job_id: string, format: string): Promise<string> =>
+  URL.createObjectURL(new Blob([(await transcript(job_id, format)) as string], { type: "text/plain;charset=utf-8" }));
 
 export const setSpeakers = (job_id: string, names: Record<string, string>): Promise<unknown> =>
   call("setSpeakers", [job_id, names]);

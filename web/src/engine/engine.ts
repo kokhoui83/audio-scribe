@@ -140,9 +140,6 @@ export class Engine {
   #worker: Worker | null = null;
   #post: (message: Event | Response) => void;
   #loop: ReturnType<typeof setInterval> | null = null;
-  // The blob URLs the engine has created, so old ones can be revoked when new
-  // ones are requested (finding 16).
-  #live_urls: Set<string> = new Set();
 
   constructor(options: EngineOptions, post: (message: Event | Response) => void) {
     this.#options = options;
@@ -265,8 +262,6 @@ export class Engine {
         return this.#service.text_so_far(args[0] as string);
       case "transcript":
         return this.#service.transcript_text(args[0] as string, args[1] as string);
-      case "transcriptUrl":
-        return this.#transcript_url(args[0] as string, args[1] as string);
       case "setSpeakers":
         return this.#view(await this.#service.rename_speakers(args[0] as string, args[1] as Record<string, string>));
       case "retry":
@@ -303,21 +298,6 @@ export class Engine {
       formats: Object.keys(FORMATS),
       workers: [{ ...state, alive: true }],
     };
-  }
-
-  // The download href for a transcript: the web edition has no server, so the
-  // worker hands back a blob URL the page can download. Old URLs are revoked
-  // when a new one is requested, so unclicked URLs don't live until unload
-  // (finding 16).
-  async #transcript_url(job_id: string, format: string): Promise<string> {
-    // Revoke the old URLs before creating a new one.
-    for (const url of this.#live_urls) URL.revokeObjectURL(url);
-    this.#live_urls.clear();
-    
-    const text = await this.#service.transcript_text(job_id, format);
-    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    this.#live_urls.add(url);
-    return url;
   }
 }
 

@@ -7,6 +7,9 @@ The journeys mirror the server's e2e where the behaviour is the same (plan,
 decision 11); they are added as the web edition's steps land.
 """
 
+import re
+from pathlib import Path
+
 try:
     import playwright  # noqa: F401
 except ImportError:
@@ -56,6 +59,20 @@ def test_a_file_is_uploaded_transcribed_and_read(ui):
     expect(viewer).to_contain_text("Good morning Ben.")
     expect(viewer).to_contain_text("Speaker 2")
     expect(viewer).to_contain_text("Morning. Shall we start?")
+    # FR-77: the download links are real links to the text, not a stringified
+    # promise (review finding 2): each is a blob URL.
+    links = ui.page.locator("#downloads a")
+    expect(links.first).to_have_attribute("href", re.compile(r"^blob:"))
+    assert ui.page.locator("#downloads a").count() == 5
+    # Every link works, the first as well as the last (the viewer asks for them
+    # in a row), and saves a file named after the recording, instead of opening
+    # a tab with a "file not found" page.
+    for index in (0, 4):
+        with ui.page.expect_download() as download:
+            links.nth(index).click()
+        saved = Path(download.value.path()).read_text(encoding="utf-8")
+        assert "Good morning Ben." in saved
+        assert download.value.suggested_filename.startswith("interview.")
 
 
 def test_a_recording_is_made_and_transcribed(ui):
@@ -72,7 +89,6 @@ def test_a_recording_is_made_and_transcribed(ui):
     expect(_status(row)).to_have_text("done", timeout=20_000)
     ui.page.locator("tr[data-job-id]", has_text="Recording ").get_by_role("button", name="View").click()
     expect(ui.page.locator("#viewer-text")).to_contain_text("Hello from the microphone.")
-
 
 
 def test_the_precision_choice_is_remembered(ui):

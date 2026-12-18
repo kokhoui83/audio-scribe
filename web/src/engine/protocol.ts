@@ -44,7 +44,6 @@ export type Op =
   | "finish"
   | "draft"
   | "transcript"
-  | "transcriptUrl"
   | "setSpeakers"
   | "retry"
   | "cancel"

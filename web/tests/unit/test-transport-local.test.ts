@@ -5,7 +5,7 @@
 // sides of the seam; the browser halves (the real Worker, OPFS, the models)
 // are the e2e journeys' work (plan, step 17).
 
-import { test, describe, after } from "node:test";
+import { test, describe, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import { Engine } from "../../src/engine/engine.ts";
@@ -256,6 +256,130 @@ describe("the engine's unsolicited events", () => {
       });
     } finally {
       delete g.window;
+      use_worker(null);
+    }
+  });
+});
+
+// A worker that only records what is posted and lets the test raise events, to
+// see what the page side does with a worker that never answers.
+const silent_worker = () => {
+  const listeners = new Map<string, Array<(event: unknown) => void>>();
+  const posted: Array<{ request: { op: string; args: unknown[]; transfer: number[] }; transfer: unknown[] }> = [];
+  return {
+    posted,
+    raise: (type: string, event: unknown) => (listeners.get(type) ?? []).forEach((fn) => fn(event)),
+    addEventListener: (type: string, fn: (event: unknown) => void) => listeners.set(type, [...(listeners.get(type) ?? []), fn]),
+    removeEventListener: (type: string, fn: (event: unknown) => void) =>
+      listeners.set(type, (listeners.get(type) ?? []).filter((other) => other !== fn)),
+    postMessage: (request: never, transfer: unknown[]) => posted.push({ request, transfer }),
+  };
+};
+
+describe("the local transport and a worker that goes wrong", () => {
+  test("a worker that dies rejects the calls waiting for it (finding 6)", async () => {
+    // The call's own time limit is mocked, so a call that is never rejected
+    // fails this test at once instead of holding the process for five minutes.
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const worker = silent_worker();
+    use_worker(worker as never);
+    try {
+      const waiting = health();
+      worker.raise("error", { error: new Error("out of memory") });
+      const outcome = await Promise.race([
+        waiting.then(() => "was answered", (error: Error) => error.message),
+        Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve()).then(() => "was still waiting"),
+      ]);
+      assert.equal(outcome, "out of memory");
+    } finally {
+      mock.timers.reset();
+      use_worker(null);
+    }
+  });
+
+  test("a worker that never answers is given up on after the call's time limit (finding 6)", async () => {
+    mock.timers.enable({ apis: ["setTimeout"] });
+    const worker = silent_worker();
+    use_worker(worker as never);
+    try {
+      const waiting = health();
+      mock.timers.tick(5 * 60 * 1000);
+      await assert.rejects(waiting, /did not answer in time/);
+    } finally {
+      mock.timers.reset();
+      use_worker(null);
+    }
+  });
+
+  test("the list asks for up to 500 jobs, as the server's transport does (finding 14)", async () => {
+    const worker = silent_worker();
+    use_worker(worker as never);
+    try {
+      void list({ archived: true }).catch(() => {});
+      assert.deepEqual(worker.posted[0].request.args, [{ archived: true, limit: 500 }]);
+    } finally {
+      worker.raise("error", {});
+      use_worker(null);
+    }
+  });
+
+  test("an uploaded file's bytes move to the worker instead of being copied (finding 18)", async () => {
+    const worker = silent_worker();
+    use_worker(worker as never);
+    try {
+      void upload(new File(["hello"], "a.mp3")).catch(() => {});
+      await wait_for(async () => worker.posted.length > 0);
+      const { request, transfer } = worker.posted[0];
+      assert.deepEqual(request.transfer, [1]);
+      assert.equal(transfer.length, 1);
+      assert.equal(transfer[0], (request.args[1] as Uint8Array).buffer);
+    } finally {
+      worker.raise("error", {});
+      use_worker(null);
+    }
+  });
+
+  test("a recorded piece's bytes move to the worker instead of being copied (finding 18)", async () => {
+    const worker = silent_worker();
+    use_worker(worker as never);
+    try {
+      void piece("job-1", new Blob(["pcm"]), 0).catch(() => {});
+      await wait_for(async () => worker.posted.length > 0);
+      const { request, transfer } = worker.posted[0];
+      assert.deepEqual(request.transfer, [2]);
+      assert.equal(transfer[0], (request.args[2] as Uint8Array).buffer);
+    } finally {
+      worker.raise("error", {});
+      use_worker(null);
+    }
+  });
+});
+
+describe("the download links", () => {
+  test("are blob URLs made by the page from the transcript text, not by the worker", async () => {
+    // A worker that only answers "transcript": it has no way to make a URL.
+    const listeners: Array<(event: { data: unknown }) => void> = [];
+    const asked: string[] = [];
+    use_worker({
+      addEventListener: (_type: string, fn: (event: { data: unknown }) => void) => listeners.push(fn),
+      removeEventListener: () => {},
+      postMessage: (request: { id: number; op: string }) => {
+        asked.push(request.op);
+        const answer = request.op === "transcript" ? { id: request.id, ok: true, result: "Grüße, Anna." } : { id: request.id, ok: false, error: "unknown operation" };
+        queueMicrotask(() => listeners.forEach((fn) => fn({ data: answer })));
+      },
+    } as never);
+    const made: Blob[] = [];
+    const original = URL.createObjectURL;
+    URL.createObjectURL = (blob: Blob) => (made.push(blob), original(blob));
+    try {
+      const urls = [await transcriptUrl("job-1", "txt"), await transcriptUrl("job-1", "md")];
+      assert.deepEqual(asked, ["transcript", "transcript"]);
+      for (const url of urls) assert.match(url, /^blob:/);
+      assert.equal(await made[0].text(), "Grüße, Anna.");
+      assert.match(made[0].type, /charset=utf-8/);
+    } finally {
+      URL.createObjectURL = original;
       use_worker(null);
     }
   });
