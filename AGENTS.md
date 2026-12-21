@@ -31,7 +31,10 @@ Work in this order. Do not write production code before a test fails for it.
    behaviour gets a new ID (`FR-nn`, `QR-nn`); IDs are never reused.
 2. **Scenario.** Describe the behaviour in `tests/features/*.feature`, tagged
    with the requirement ID. Add steps to `tests/acceptance/test_features.py`
-   only when no existing phrase fits.
+   only when no existing phrase fits. A pytest test that verifies a
+   requirement on its own carries `@verifies("FR-nn")` (`tests/verifies.py`);
+   `tests/unit/test_requirements_traced.py` fails while any requirement is
+   named by no scenario or test.
 3. **Red.** Run it and check that it fails for the reason you expect.
 4. **Unit tests** for the domain rule or the adapter behaviour the scenario
    needs. Contract tests for anything a repository must do.
@@ -72,6 +75,9 @@ Further rules:
   both the in-memory and the PostgreSQL implementation.
 - Database changes are additive and idempotent (`CREATE … IF NOT EXISTS`,
   `ADD COLUMN IF NOT EXISTS`); existing installations upgrade on start.
+- In the test image a skipped test fails (`REQUIRE_ALL_TESTS=1`): everything
+  a test needs is there. A file a test reads from outside `scribe/` and
+  `tests/` must be mounted in `compose.test.yaml`.
 - Speech models are never loaded in tests. They sit behind ports and are
   replaced by the fakes in `tests/fakes.py`.
 

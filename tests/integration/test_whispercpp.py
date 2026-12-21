@@ -16,6 +16,7 @@ import pytest
 
 from scribe.adapters.whispercpp import EngineUnavailable, RecognitionFailed, WhisperCppRecognizer
 from scribe.domain.transcript import Word
+from tests.verifies import verifies
 
 OUTPUT = {
     "result": {"language": "de"},
@@ -196,6 +197,7 @@ def test_nothing_is_left_behind_in_the_temporary_folder(cli, tmp_path, monkeypat
     assert list(scratch.iterdir()) == []
 
 
+@verifies("QR-08")
 class TestGpuCheck:
     """whisper.cpp quietly falls back to the CPU when it finds no GPU. A worker
     that was told to use one must notice at start-up instead."""

@@ -5,8 +5,10 @@ from pathlib import Path
 import pytest
 
 from scribe.settings import ConfigError, Settings
+from tests.verifies import verifies
 
 
+@verifies("QR-02")  # CPU unless configured otherwise
 def test_defaults_work_without_any_configuration():
     s = Settings.from_env({})
     assert s.data_dir == Path("/data")
@@ -76,6 +78,7 @@ def test_mistakes_are_reported_with_the_variable_name(env):
     assert any(name in str(error.value) for name in env)
 
 
+@verifies("QR-02")  # a GPU by configuration alone
 def test_compute_type_and_batch_size_follow_the_device():
     cpu, gpu = Settings.from_env({}), Settings.from_env({"DEVICE": "cuda"})
     assert (cpu.compute_type, cpu.batch_size) == ("int8", 1)
