@@ -10,7 +10,7 @@ import { createInputTest } from "./inputtest.js";
 import { showIdleStrips, startMeters } from "./meters.js";
 import { chosenInputs, onSourceChosen, openSource, permissionPromptOpen, releaseListing, releaseSource, startUnderway } from "./source.js";
 import { optionValues } from "./upload.js";
-import { draft as readDraft, erase, finish as finishJob, piece as sendPieceData, startRecording as beginRecording } from "./transport.js";
+import { draft as readDraft, erase, finish as finishJob, get as readJob, piece as sendPieceData, startRecording as beginRecording } from "./transport.js";
 
 const PIECE_MS = 5000;
 const SEND_ATTEMPTS = 5;
@@ -85,7 +85,7 @@ export async function startRecording() {
 function begin(source, release, job, mime) {
   const media = new MediaRecorder(source.stream, mime ? { mimeType: mime } : {});
   const current = { job, media, releaseSource: release, stopMeters: () => {}, mime: media.mimeType || mime, pieces: [], sent: 0,
-                    sending: Promise.resolve(), problem: null, started: Date.now() };
+                    sending: Promise.resolve(), problem: null, cancelled: false, started: Date.now() };
   media.ondataavailable = (event) => {
     if (!event.data.size) return;
     current.pieces.push(event.data);
@@ -105,16 +105,25 @@ function begin(source, release, job, mime) {
   refresh();
 }
 
+// Whether the user cancelled the recording in the list: a refused piece then means what they asked
+// for, not a failure. Each edition refuses in its own words, so the job itself is asked.
+async function wasCancelled(jobId) {
+  try { return (await readJob(jobId)).status === "cancelled"; }
+  catch (_) { return false; }
+}
+
 async function sendPiece(current, piece) {
-  if (current.problem) return;
+  if (current.problem || current.cancelled) return;
   for (let attempt = 1; ; attempt++) {
     try {
       await sendPieceData(current.job.id, piece, current.sent);
       current.sent += piece.size;
       return;
     } catch (error) {
-      // A refusal (4xx) will not succeed by trying again: the job was cancelled, deleted or closed.
-      if (error.status && error.status < 500) {
+      if (await wasCancelled(current.job.id)) {
+        current.cancelled = true;
+      } else if (error.status && error.status < 500) {
+        // A refusal (4xx) will not succeed by trying again: the job was deleted or closed.
         current.problem = `The server no longer accepts this recording (${error.message}).`;
       } else if (attempt >= SEND_ATTEMPTS) {
         current.problem = "The server cannot be reached.";
@@ -145,13 +154,16 @@ async function finishRecording(current) {
   $("record").disabled = true;
   recordNote("Sending the last of the recording…");
   await current.sending;
-  if (!current.problem) {
+  if (!current.problem && !current.cancelled) {
     try { await finishJob(current.job.id); }
     catch (error) { current.problem = `The recording could not be finished (${error.message}).`; }
   }
   $("record").disabled = false;
   $("so-far").hidden = true;
-  if (current.problem) {
+  if (current.cancelled) {
+    logInfo(`recording cancelled: ${current.job.filename}`);
+    recordNote(`"${current.job.filename}" was cancelled.`);
+  } else if (current.problem) {
     logError(current.problem);  // shown in the recording's note, not as a problem, so logged here
     recordNote(el("span", { className: "error" }, `${current.problem} `), copyLink(current), " and upload it below to transcribe it.");
   } else {

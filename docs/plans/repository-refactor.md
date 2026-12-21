@@ -444,20 +444,15 @@ All five new tests failed.
 
 **Phase 3 is done.**
 
-**Open question found by phase 3** (behaviour, so not changed here):
+**Question found by phase 3, since answered:**
 
 - **What the page says when the user cancels their own recording.** Both
-  editions tell the user to save the recording and "upload it below to
-  transcribe it", which they just chose not to do.
-  - The server's note: "The server no longer accepts this recording (cannot
-    add audio to a job that is cancelled)."
-  - The web edition's note: "The server cannot be reached." The engine's
-    refusal reaches the page without a status, so `recorder.js` retries the
-    piece four more times, 2 seconds apart, before giving up; the web
-    edition has no server.
-
-  The tests assert only that the recording stops and the job is cancelled,
-  not the wording.
+  editions told the user to save the recording and "upload it below to
+  transcribe it", which they had just chosen not to do; the web edition
+  said "The server cannot be reached" after four more tries. Fixed spec-first
+  as FR-82 (branch `fix/cancelled-recording-note`): on a failed piece the
+  page asks for the job, and a cancelled one ends with "… was cancelled", no
+  error and no link. Both editions' cancel tests check the note.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

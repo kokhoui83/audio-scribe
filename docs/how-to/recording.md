@@ -220,7 +220,8 @@ transcribed later; nothing is lost.
 | "The shared screen or tab has no audio" | *Share audio* was not ticked, the chosen window has no audio, or the browser cannot share audio. **Firefox and Safari cannot capture the audio of a tab or screen at all**; the page then says so, in the note next to the Record and Test keys and at the top. | Share a tab or, on Windows, the entire screen, with audio ticked; use Chrome or Edge; or use a loopback device with the microphone. |
 | The recording is silent or has only my voice | The wrong device was chosen, or the call app does not play into the loopback device. | Watch the strips of the deck: the input that says NO SIGNAL is the one to check. Check the call app's speaker setting. |
 | "This browser cannot record here" | The page is not on `localhost` or HTTPS. | See above. |
-| "The server no longer accepts this recording", with a *Save the recording* link | The job was cancelled or deleted, or the server considered the recording ended. | Save the recording with the link and upload it as a file. |
+| "… was cancelled" | You cancelled the recording in the list; the page stopped recording. | Nothing; record again if you need to. |
+| "The server no longer accepts this recording", with a *Save the recording* link | The job was deleted, or the server considered the recording ended. | Save the recording with the link and upload it as a file. |
 | "The server cannot be reached", with the same link | The API did not answer five times in a row. | Save the recording; check `docker compose ps`; upload the file when the service is back. |
 | The text so far stays empty | No worker is running, or it is busy with a long file. | The banner at the top says if no worker is running. The recording is still stored and will be transcribed. |
 

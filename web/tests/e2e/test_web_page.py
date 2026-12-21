@@ -107,6 +107,11 @@ def test_a_cancelled_recording_stops_and_accepts_no_more_audio(ui):
     # A piece is sent every 5 seconds; the refusal of the next one stops it.
     expect(record).to_have_text("Record", timeout=20_000)
     expect(_status(row)).to_have_text("cancelled")
+    # FR-82: the page says it was cancelled, not that something failed.
+    note = ui.page.locator("#record-note")
+    expect(note).to_contain_text("was cancelled")
+    expect(note.get_by_role("link")).to_have_count(0)
+    expect(note.locator(".error")).to_have_count(0)
 
 
 def test_the_precision_choice_is_remembered(ui):
