@@ -1,7 +1,7 @@
 // Where does the fake capture device stop answering? Stage-by-stage probe:
 // launch, goto, getUserMedia, AudioContext, RMS — each timed, each raced with
 // a timeout so a hang names itself. Usage:
-//   node spike/probe-gum.mjs [chrome|brave] [headed|headless]
+//   node verify/probe-gum.mjs [chrome|brave] [headed|headless]
 import { chromium } from "playwright";
 
 const browser_name = process.argv[2] ?? "chrome";

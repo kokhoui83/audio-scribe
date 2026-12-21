@@ -48,6 +48,17 @@ and `pytest`; the PostgreSQL contract tests are skipped unless
 web page's script tests unless Node 22.22 or newer is installed and `npm ci`
 has been run (`npm test` runs them alone).
 
+**The web edition** (`web/`) has its own tests, which `./t.sh` does not run:
+
+```sh
+cd web && npm ci
+npm run typecheck
+npm test                                 # unit and acceptance, under node --test
+./web/e2e.sh                             # the built page in Chromium (Docker)
+```
+
+CI runs them in the `web-tests` job.
+
 The rules in short, for people and coding agents alike, are in
 [AGENTS.md](../../AGENTS.md).
 
@@ -131,7 +142,11 @@ cd web
 npm run verify:node
 npm run verify:model-adapter
 npm run verify:browser
+npm run verify:all        # build, serve dist/, then the last two
 ```
+
+The scripts and what each writes are described in
+[web/verify/README.md](../../web/verify/README.md).
 
 `verify:node` measures decoding, CPU/WASM transcription, and diarization.
 `verify:model-adapter` checks the real Whisper adapter and six-minute chunking.

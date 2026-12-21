@@ -1,4 +1,4 @@
-// Step 19 verification, part 3: the fixed adapter, end to end with the real
+// Real-model check of the Whisper adapter, end to end with the real
 // model. Parts 1 and 2 measured what was broken (the bare model name did not
 // resolve; audio over 30 s was truncated to it; the is_multilingual:false
 // escape produced empty transcripts). This runs the adapter as the engine
@@ -8,7 +8,7 @@
 //   B. six minutes of audio are transcribed to the end, not truncated;
 //   C. a language given by the user is honoured (French in, French out).
 //
-// Run with: node spike/verify-step19c.mjs
+// Run with: node verify/verify-model-adapter.mjs
 
 import fs from "node:fs";
 import path from "node:path";
@@ -95,4 +95,4 @@ const audio_seconds = six_minutes.length / 16000;
 }
 
 console.log(`\n${results.filter((r) => r.ok).length}/${results.length} passed`);
-fs.writeFileSync(path.join(HERE, "step19c-verify.json"), JSON.stringify(results, null, 2));
+fs.writeFileSync(path.join(HERE, "model-adapter-report.json"), JSON.stringify(results, null, 2));

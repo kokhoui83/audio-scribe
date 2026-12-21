@@ -1,5 +1,5 @@
 // The spike's measurement harness (plan, step 3): it measures and ships
-// nothing. Run with: node spike/measure.mjs
+// nothing. Run with: node verify/measure.mjs
 //
 // What it measures, and how:
 //   - ffmpeg.wasm decode: a sample of each format the server accepts, to the
@@ -124,7 +124,7 @@ console.log(`machine: ${process.platform} ${process.arch}, node ${process.versio
 }
 
 fs.writeFileSync(path.join(HERE, "measurements.json"), JSON.stringify(rows, null, 2));
-console.log(`\n${rows.length} rows written to spike/measurements.json`);
+console.log(`\n${rows.length} rows written to verify/measurements.json`);
 
 // 2. Whisper transcription, model by model and precision, on the CPU backend.
 // The audio: the real recording, repeated to about the 6 minutes the live-
@@ -174,7 +174,7 @@ console.log(`\n${rows.length} rows written to spike/measurements.json`);
 
 // 3. diarization-js against the server's pyannote output: the DER, and the
 // speaker count it finds. The reference turns come from the server's stack
-// (spike/pyannote-reference.py), run on the same audio.
+// (verify/pyannote-reference.py), run on the same audio.
 {
   const { DiarizationPipeline } = await import("diarization-js");
   const ort = await import("onnxruntime-node");

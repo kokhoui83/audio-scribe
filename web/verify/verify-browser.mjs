@@ -4,7 +4,7 @@
 // the page errored — the first run downloads the Whisper model from the Hub
 // (FR-72), so the wait is generous.
 //
-// Run with: CHROMIUM_PATH=… node spike/verify-user-journey.mjs
+// Run with: CHROMIUM_PATH=… node verify/verify-browser.mjs
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -106,9 +106,9 @@ const report = {
   progress_log,
   page_errors: [...new Set(errors)].slice(0, 20),
 };
-fs.writeFileSync(path.join(HERE, "step19-browser.json"), JSON.stringify(report, null, 2));
+fs.writeFileSync(path.join(HERE, "browser-report.json"), JSON.stringify(report, null, 2));
 console.log(`page errors: ${errors.length ? [...new Set(errors)].slice(0, 3).join(" | ") : "none"}`);
-console.log(`report: spike/step19-browser.json`);
+console.log(`report: verify/browser-report.json`);
 await browser.close();
 process.exit(
   last === "done" &&

@@ -1,10 +1,10 @@
 #!/bin/sh
 set -eu
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 npm run build
 
-python3 -m http.server 8099 --directory dist >/tmp/audio-scribe-step19.log 2>&1 &
+python3 -m http.server 8099 --directory dist >/tmp/audio-scribe-verify.log 2>&1 &
 server_pid=$!
 trap 'kill "$server_pid" 2>/dev/null || true' EXIT HUP INT TERM
 

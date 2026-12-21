@@ -7,10 +7,10 @@
     "test": "node --test \"tests/unit/*.test.ts\" \"tests/acceptance/*.test.ts\"",
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "verify:node": "node spike/measure.mjs",
-    "verify:model-adapter": "node spike/verify-step19c.mjs",
-    "verify:browser": "node spike/verify-user-journey.mjs",
-    "verify:step19": "./verify-step19.sh"
+    "verify:node": "node verify/measure.mjs",
+    "verify:model-adapter": "node verify/verify-model-adapter.mjs",
+    "verify:browser": "node verify/verify-browser.mjs",
+    "verify:all": "./verify/run-all.sh"
   },
   "devDependencies": {
     "@cucumber/gherkin": "^43.1.0",
