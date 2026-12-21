@@ -62,6 +62,7 @@ relative link in the documentation, headings included.
 | Folder | What it tests |
 | --- | --- |
 | `tests/unit` | The domain, the adapters, the entrypoints and the repository's own rules (layers, links, traceability), each in isolation. |
+| `tests/cases` | Domain cases as JSON (input, then the expected output or error), run by both `tests/unit` and `web/tests/unit`, so the two domains cannot drift apart. Rendering so far. |
 | `tests/contract` | What every `JobRepository` must do, run against each implementation. |
 | `tests/integration` | The API over HTTP, the file store, and the programs the server drives (ffmpeg, whisper.cpp, `scripts/mac.sh`), real or stand-ins. It also starts the `tests/js` run. |
 | `tests/acceptance` | The steps for the scenarios in `tests/features`. |

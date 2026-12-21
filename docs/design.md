@@ -382,7 +382,7 @@ cause.
 | Level | Where | What it proves | Needs |
 | --- | --- | --- | --- |
 | Acceptance (Gherkin) | `tests/features`, steps in `tests/acceptance` | Each requirement, through the real use cases and a real data folder | fake clock, fake speech models, in-memory queue |
-| Unit | `tests/unit` | Domain rules, settings, adapter translation logic, the dependency rule | nothing |
+| Unit | `tests/unit` | Domain rules, settings, adapter translation logic, the dependency rule; the shared domain cases in `tests/cases`, which the web edition's unit tests run as well | nothing |
 | Contract | `tests/contract` | In-memory and PostgreSQL repositories behave identically | PostgreSQL for one of the two runs |
 | Web page, served files | `tests/features/web_page.feature` | What can be read from the served markup, style sheet and script: roles and labels, colour contrast, that the mechanisms for refreshing in place and for pausing while hidden are there | nothing |
 | Web page, scripts | `tests/js`, started by `tests/integration/test_web_scripts.py` | What the scripts do to the page's real markup in jsdom: rows kept or replaced, keyboard focus, one refresh at a time, banners and problems, the call to the server. The strips of the deck and the rules for sound, with a hand-turned clock and fake levels. Not the recorder or the source picker, which need a real browser | node and jsdom (the `test` image has them) |
