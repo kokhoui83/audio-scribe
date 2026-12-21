@@ -157,8 +157,23 @@ nginx container. The Compose profile includes a one-shot initializer that
 downloads missing pinned diarization/VAD artifacts into a persistent volume;
 the nginx service starts only after initialization succeeds and mounts that
 volume read-only. Audio processing stays in the browser. It is a reduced
-edition — no inbox watching, no HTTP API, no multi-worker durability. The
-mechanics are in
+edition — no inbox watching, no HTTP API, no multi-worker durability.
+
+**What the two editions share, and what that means for a change:**
+
+| Shared | How | A change to it |
+| --- | --- | --- |
+| The page: `scribe/entrypoints/static/` (markup, styles, every module in `js/`) | `web/build.mjs` copies it into `web/dist/` unchanged, with two exceptions: `js/transport.js` is replaced by the local transport over the engine worker (`web/src/engine/transport-local.ts`), and `index.html` gains the web app manifest link and the models' license line. | Changes both editions at once. It needs `./t.sh` and `./e2e.sh` for the server and `npm test` and `./web/e2e.sh` for the web edition. The page must call the server only through `transport.js`; a direct `fetch` of `/api/…` elsewhere would work on the server and break the web edition. `tests/unit/test_page_transport_seam.py` enforces this, and checks that the local transport offers every operation of the server's. |
+| The domain rules: `scribe/domain` | Ported by hand, module for module, to `web/src/domain`. Nothing generates or checks one from the other. | Must change the port and both test suites in the same change. |
+| The application's ports and use cases | Mirrored in `web/src/application`, reduced to one page and one local engine. | Usually changes both; the web edition leaves out what it does not have (inbox, multi-worker queue). |
+
+So the page code that both editions run lives under the server's
+`entrypoints/`, although the web edition is not served by the server. It
+stays there because the server serves it as it is, with no build step. The
+moves that would change this are weighed in
+[plans/repository-refactor.md](plans/repository-refactor.md) (phase 4).
+
+The mechanics are in
 [design/web-edition.md](design/web-edition.md); running it is in
 [how-to/web-edition.md](how-to/web-edition.md).
 

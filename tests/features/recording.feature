@@ -1,3 +1,4 @@
+# Server edition. Run by ./t.sh (steps: tests/acceptance/test_features.py).
 Feature: Live recording
   A recording is transcribed while it is still going on, so that only the
   remainder and speaker identification are left when it ends.

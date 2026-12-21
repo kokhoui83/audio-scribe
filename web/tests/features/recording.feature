@@ -1,3 +1,4 @@
+# Web edition. Run by `npm test` in web/ (steps: web/tests/acceptance/steps.ts).
 Feature: Recording in the page
   A recording made in the page is transcribed while it goes on; the pieces
   arrive at their byte offset, as on the server, and the idle rule ends a

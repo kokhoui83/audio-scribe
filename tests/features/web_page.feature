@@ -1,3 +1,4 @@
+# Server edition. Run by ./t.sh (steps: tests/acceptance/test_features.py).
 Feature: The web page
   How the page behaves for someone who uses a keyboard or a screen reader,
   and how it keeps itself up to date. No browser runs in the test suite, so

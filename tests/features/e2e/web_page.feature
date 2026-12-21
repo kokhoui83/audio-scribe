@@ -1,3 +1,4 @@
+# Server edition, in a real browser. Run by ./e2e.sh (steps: tests/e2e).
 @e2e
 Feature: The web page in a browser
   The main journeys through the page, run in Chromium against the real API

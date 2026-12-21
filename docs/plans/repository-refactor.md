@@ -1,8 +1,9 @@
 # Plan: refactor the repository layout, guarded by tests
 
-Status: **phase 0 done** (branch `fix/test-safety-net`); phases 1 to 4 not
-started. Phase 0 added tests and tags only; no production code changed. See
-Progress at the end.
+Status: **phase 1 done** except 1.3, which waits for the web edition's
+step 19 (branch `fix/refactor-docs-phase-1`); phase 0 done (merged);
+phases 2 to 4 not started. No production code has changed. See Progress at
+the end.
 
 ## Why
 
@@ -220,6 +221,25 @@ missing database in the image. Each failed with a message naming the cause.
 | `npm run typecheck` | clean |
 | `npm test` | 262 passed |
 | `./web/e2e.sh` | 8 passed (was 6) |
+
+**Phase 1, done on 2026-12-21, except 1.3.**
+
+- 1.1: `architecture.md` ("The web edition") has a table of what the two
+  editions share, how, and what a change to each part needs. Writing it
+  found a rule that nothing enforced: the page must reach the server only
+  through `transport.js`. `tests/unit/test_page_transport_seam.py` now
+  checks that no other page module calls the server, and that the web
+  edition's transport offers every operation of the server's. Both checks
+  were tried against a deliberate break (a direct `fetch` in `library.js`;
+  `erase` removed from the local transport).
+- 1.2: every feature file starts with a comment naming its edition and what
+  runs it; `tests/unit/test_feature_files.py` keeps it so.
+- 1.3: not done. The web edition's plan is still open at step 19; merge its
+  fixes plan into it once that step is closed.
+
+**Baseline after phase 1 (2026-12-21):** `./t.sh` 525 passed, 0 skipped
+(was 492); `./e2e.sh` 18; `npm run typecheck` clean; `npm test` 262;
+`./web/e2e.sh` 8.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 
