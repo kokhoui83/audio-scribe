@@ -1,8 +1,8 @@
 # Plan: refactor the repository layout, guarded by tests
 
 Status: **phases 0 to 2 done**, except 1.3, which waits for the web
-edition's step 19. Phase 3 (the browser journeys) is planned; phases 4 and 5
-are not started. No behaviour has changed. See Progress at the end.
+edition's step 19. Phase 3 (the browser journeys): 3.1 to 3.4 done, 3.5 and
+3.6 open. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
 
 ## Why
 
@@ -78,7 +78,7 @@ by tests, not by a scenario. **13** are named nowhere.
 
 ## Browser journey coverage
 
-Measured on 2026-12-21, after phase 2. QR-06 asks that "the main journeys"
+Measured on 2026-12-21, after phase 2; updated by phase 3. QR-06 asks that "the main journeys"
 through the page also run in a real browser. These are `./e2e.sh` for the
 server (`tests/features/e2e/web_page.feature`) and `./web/e2e.sh` for the web
 edition (`web/tests/e2e/test_web_page.py`). Both run only in Chromium and
@@ -102,15 +102,15 @@ checked otherwise. Update it whenever a browser test is added or removed.
 | User flow | Server e2e | Web e2e | Covered elsewhere |
 | --- | --- | --- | --- |
 | Upload a file, transcribe it, read it | ✓ | ✓ (also after a reload) | |
-| Upload options: language, number of speakers, speakers off | ✗ | ✗ | Server: API and acceptance tests. Web: Node tests. The page's fields reaching the job is never checked. |
+| Upload options: language, number of speakers, speakers off | ✓ language and speakers off (3.1) | ✓ language and speakers off (3.1) | The number of speakers: server API and acceptance tests, web Node tests |
 | Several files, drag and drop, a folder | ✗ | ✗ | Web: a folder, under Node |
 | A file refused (empty, or not audio) | ✓ | ✗ | Web: Node |
-| A job that fails, shown with its reason | ✗ | ✗ | Server acceptance tests (no page) |
-| Re-run a finished or failed job | ✗ | ✗ | Both: below the page |
+| A job that fails, shown with its reason | ✓ (3.2) | ✓ (3.2) | |
+| Re-run a finished or failed job | ✓ (3.2) | ✓ (3.2) | |
 | Cancel and retry a queued job | ✓ | ✓ | |
 | Archive, restore, delete permanently | ✓ | ✓ | |
-| Download a transcript | ✗ | ✓ (all 5 formats; the first and last are saved and checked) | Server: jsdom and API tests |
-| Name the speakers | ✓ | ✗ | Web: Node |
+| Download a transcript | ✓ Markdown, saved and checked (3.3) | ✓ (all 5 formats; the first and last are saved and checked) | Server: the other formats in the API tests |
+| Name the speakers | ✓ | ✓, also after a reload (3.4) | |
 | Record the microphone | ✓ | ✓ | |
 | Read the text so far while recording | ✗ | ✗ | Both: acceptance tests |
 | Record a meeting (tab audio plus microphone) | ✗ (only "no audio in the share" and the option's lock) | ✗ | Nothing records a share with audio |
@@ -122,7 +122,7 @@ checked otherwise. Update it whenever a browser test is added or removed.
 | Refresh keeps the focus (FR-43) | ✗ | ✗ | Static and jsdom checks only |
 | Keyboard and screen reader (QR-10) | ✗ | ✗ | Static checks only |
 | Web only: precision, works offline, nothing leaves the device, compute mode, console | n/a | ✓ (the download progress line only with made-up events) | |
-| Web only: a reload while a job runs, names kept after a reload | n/a | ✗ | Node |
+| Web only: a reload while a job runs | n/a | ✗ | Node |
 
 The server-only flows outside the page (inbox folder, output files, archive
 folder, API) are covered by the acceptance scenarios. They have no browser
@@ -353,6 +353,40 @@ missing database in the image. Each failed with a message naming the cause.
 No test was changed to make a step pass. Counts before and after were equal:
 `./t.sh` 534, `./e2e.sh` 20, `npm run typecheck` clean, `npm test` 267,
 `./web/e2e.sh` 9.
+
+**Phase 3, steps 3.1 to 3.4, done on 2026-12-21.** Test code only.
+
+- **Server** (`tests/features/e2e/web_page.feature`), four scenarios:
+  - the options chosen for an upload reach the job (FR-05, FR-12);
+  - a file that is not audio fails, says why, and is tried again (FR-33,
+    FR-40);
+  - a finished job is run again (FR-40);
+  - a transcript is downloaded (FR-22, FR-41).
+- **Web edition** (`web/tests/e2e/test_web_page.py`), three tests:
+  - the upload options reach the job (FR-71, FR-73);
+  - a file that is not audio fails, says why, and is tried again, and a
+    finished job is run again (FR-78);
+  - speaker names survive a reload (FR-75).
+
+**Red, against deliberate breaks** in copies that were then restored:
+
+- `upload.js` sending no options;
+- `jobs.js` showing no reason and offering no Re-run for a finished job;
+- `transport.js` asking for no download;
+- the IndexedDB adapter storing no speaker names.
+
+Every new test failed, each on its own break. The web edition's failed-job
+test stopped at the missing reason, so its Re-run check was not seen failing
+on its own; the server's Re-run scenario was. No test found a bug.
+
+**Counts after:** `./t.sh` 534; `./e2e.sh` 24 (was 20); `./web/e2e.sh` 12
+(was 9). `npm test` was not rerun: no web source changed.
+
+Left in phase 3:
+
+- **3.5**, models that cannot be loaded: waits on the decision about a
+  failing mode for the web edition's fake engine.
+- **3.6**, the next tier.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

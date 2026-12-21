@@ -6,12 +6,13 @@ them (so the names the page gives its buttons are tested too). What the speech m
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from tests.fakes import recording
+from tests.fakes import NOT_AUDIO, recording
 
 scenarios("e2e/web_page.feature")
 
@@ -83,6 +84,29 @@ def _(ui, name, datatable):
 @when(parsers.parse('the user uploads an empty file "{name}"'))
 def _(ui, name):
     _upload(ui, name, "")
+
+
+@when(parsers.parse('the user uploads "{name}" that is not audio'))
+def _(ui, name):
+    _upload(ui, name, NOT_AUDIO)
+    expect(_row(ui, name)).to_be_visible()
+
+
+@when(parsers.parse('the user sets the language to "{language}"'))
+def _(ui, language):
+    ui.page.get_by_label("Language").fill(language)
+
+
+@when("the user turns speaker identification off")
+def _(ui):
+    ui.page.get_by_label("Identify speakers").uncheck()
+
+
+@when(parsers.parse('the user downloads the "{key}" transcript'))
+def _(ui, notes, key):
+    with ui.page.expect_download() as download:
+        ui.page.locator("#downloads a", has_text=key).click()
+    notes["download"] = download.value
 
 
 @when(parsers.parse('the user views "{name}"'))
@@ -224,6 +248,27 @@ def _(ui, name):
 def _(ui, speaker, words):
     turns = ui.page.locator("dialog[open] .turn").filter(has_text=speaker).filter(has_text=words)
     expect(turns).to_have_count(1)
+
+
+@then(parsers.parse('the transcript says "{words}"'))
+def _(ui, words):
+    expect(ui.page.locator("dialog[open] .turn").filter(has_text=words)).to_have_count(1)
+
+
+@then("the transcript names no speaker")
+def _(ui):
+    expect(ui.page.locator("dialog[open] .turn").first).to_be_visible()
+    expect(ui.page.locator("dialog[open] .turn .who")).to_have_count(0)
+
+
+@then(parsers.parse('the saved file is named "{name}"'))
+def _(notes, name):
+    assert notes["download"].suggested_filename == name
+
+
+@then(parsers.parse('the saved file says "{text}"'))
+def _(notes, text):
+    assert text in Path(notes["download"].path()).read_text(encoding="utf-8")
 
 
 @then(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))

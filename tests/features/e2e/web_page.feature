@@ -23,6 +23,47 @@ Feature: The web page in a browser
     And the transcript shows "Speaker 2" saying "Morning. Shall we start?"
     And the tape label of the transcript says "2 speakers"
 
+  @FR-05 @FR-12
+  Scenario: The options chosen for an upload reach the job
+    When the user sets the language to "de"
+    And the user turns speaker identification off
+    And the user uploads "interview.mp3" containing:
+      | voice | says                     |
+      | anna  | Good morning Ben.        |
+      | ben   | Morning. Shall we start? |
+    Then "interview.mp3" is listed as "queued"
+    When the worker processes the queue
+    Then "interview.mp3" is listed as "done"
+    And the tape of "interview.mp3" shows "DE"
+    When the user views "interview.mp3"
+    Then the transcript says "Good morning Ben."
+    And the transcript names no speaker
+
+  @FR-33 @FR-40
+  Scenario: A file that is not audio fails, says why, and is tried again
+    When the user uploads "notes.mp3" that is not audio
+    And the worker processes the queue
+    Then "notes.mp3" is listed as "failed"
+    And "notes.mp3" says "does not contain audio"
+    When the user presses "Retry" for "notes.mp3"
+    Then "notes.mp3" is listed as "queued"
+
+  @FR-40
+  Scenario: A finished job is run again
+    Given "memo.mp3" has been uploaded and transcribed
+    When the user presses "Re-run" for "memo.mp3"
+    Then "memo.mp3" is listed as "queued"
+    When the worker processes the queue
+    Then "memo.mp3" is listed as "done"
+
+  @FR-22 @FR-41
+  Scenario: A transcript is downloaded
+    Given "call.mp3" has been uploaded and transcribed
+    When the user views "call.mp3"
+    And the user downloads the ".md" transcript
+    Then the saved file is named "call.md"
+    And the saved file says "Hello there."
+
   @FR-25 @FR-41
   Scenario: Speakers are given names
     Given "call.mp3" has been uploaded and transcribed

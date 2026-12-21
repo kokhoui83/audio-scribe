@@ -181,6 +181,54 @@ def test_a_job_is_cancelled_retried_archived_restored_and_deleted(ui):
     expect(row).to_have_count(0, timeout=20_000)
 
 
+def test_the_options_chosen_for_an_upload_reach_the_job(ui):
+    # FR-71, FR-73: the language and "Identify speakers" off, set on the page,
+    # reach the engine's job: the tape says the language, the transcript has
+    # no speaker labels.
+    ui.page.get_by_label("Language").fill("de")
+    ui.page.get_by_label("Identify speakers").uncheck()
+    _upload(ui, "interview.mp3", _speech(("anna", "Good morning Ben."), ("ben", "Morning. Shall we start?")))
+    row = _row(ui, "interview.mp3")
+    expect(_status(row)).to_have_text("done", timeout=20_000)
+    expect(row.locator(".tape-specs")).to_contain_text("DE")
+    _button(ui, "View", "interview.mp3").click()
+    turns = ui.page.locator("dialog[open] .turn")
+    expect(turns.filter(has_text="Good morning Ben.")).to_have_count(1)
+    expect(ui.page.locator("dialog[open] .turn .who")).to_have_count(0)
+
+
+def test_a_file_that_is_not_audio_fails_says_why_and_is_tried_again(ui):
+    # FR-78 (as FR-33 and FR-40 on the server): the engine fails a file it
+    # cannot decode, the row says why, and Retry queues it again. A finished
+    # job is offered Re-run and is transcribed again.
+    _upload(ui, "notes.mp3", "this is not audio")
+    row = _row(ui, "notes.mp3")
+    expect(_status(row)).to_have_text("failed", timeout=20_000)
+    expect(row.locator(".info")).to_contain_text("does not contain audio")
+    _button(ui, "Retry", "notes.mp3").click()
+    expect(_status(row)).not_to_have_text("failed", timeout=5_000)
+    _upload(ui, "memo.mp3", _speech(("anna", "Hello there.")))
+    done = _row(ui, "memo.mp3")
+    expect(_status(done)).to_have_text("done", timeout=20_000)
+    _button(ui, "Re-run", "memo.mp3").click()
+    expect(_status(done)).not_to_have_text("done", timeout=5_000)
+    expect(_status(done)).to_have_text("done", timeout=20_000)
+
+
+def test_speaker_names_survive_a_reload(ui):
+    # FR-75: the names are kept in the browser's own store, not in the page.
+    _upload(ui, "call.mp3", _speech(("anna", "Hello there.")))
+    expect(_status(_row(ui, "call.mp3"))).to_have_text("done", timeout=20_000)
+    _button(ui, "View", "call.mp3").click()
+    ui.page.locator("#viewer-speakers input[placeholder='Speaker 1']").fill("Anna")
+    ui.page.get_by_role("button", name="Save names").click()
+    named = ui.page.locator("dialog[open] .turn").filter(has_text="Anna").filter(has_text="Hello there.")
+    expect(named).to_have_count(1)
+    ui.page.reload()
+    _button(ui, "View", "call.mp3").click()
+    expect(named).to_have_count(1)
+
+
 def test_the_compute_mode_is_shown(ui):
     # QR-11: the page says which backend the engine computes on, from the
     # engine's own state, not from how fast it is. The fake engine reports the
