@@ -1,8 +1,8 @@
 # Plan: refactor the repository layout, guarded by tests
 
 Status: **phases 0 to 2 done**, except 1.3, which waits for the web
-edition's step 19. Phase 3 (the browser journeys): 3.1 to 3.4 done, 3.5 and
-3.6 open. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
+edition's step 19. Phase 3 (the browser journeys): 3.1 to 3.5 done, 3.6
+open. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
 
 ## Why
 
@@ -118,7 +118,7 @@ checked otherwise. Update it whenever a browser test is added or removed.
 | Level meters; test the input without recording | ✓ | ✗ | |
 | Period tabs, the state filter, place in the queue, tape details | ✓ | ✗ (tabs only in passing) | |
 | Problem banner; server unreachable | ✓ | ✗ (the web edition has no server) | |
-| Worker or engine cannot load its models | ✗ | ✗ | Server: acceptance. Web: Node |
+| Worker or engine cannot load its models | ✓ (3.5) | ✓ (3.5) | |
 | Refresh keeps the focus (FR-43) | ✗ | ✗ | Static and jsdom checks only |
 | Keyboard and screen reader (QR-10) | ✗ | ✗ | Static checks only |
 | Web only: precision, works offline, nothing leaves the device, compute mode, console | n/a | ✓ (the download progress line only with made-up events) | |
@@ -382,11 +382,31 @@ on its own; the server's Re-run scenario was. No test found a bug.
 **Counts after:** `./t.sh` 534; `./e2e.sh` 24 (was 20); `./web/e2e.sh` 12
 (was 9). `npm test` was not rerun: no web source changed.
 
-Left in phase 3:
+**Phase 3, step 3.5, done on 2026-12-21.** Decided: the web edition's fake
+engine gets a failing mode (`model: 'fake-unloadable'` in
+`web/src/engine/engine.ts`). It throws `FAKE_LOAD_FAILURE` (from
+`web/src/application/fakes.ts`) before any real model would load. This is
+the only production change of phase 3, and it is reachable only by asking
+for that model name.
 
-- **3.5**, models that cannot be loaded: waits on the decision about a
-  failing mode for the web edition's fake engine.
-- **3.6**, the next tier.
+- **Server scenario** (FR-38): a second worker whose models cannot be loaded
+  is reported on the page as "Worker cannot start: …", and takes no job.
+- **Web edition test** (FR-79): the page started in the failing mode shows
+  the same banner, and an uploaded job stays queued.
+- **Unit test** in `web/tests/unit/engine.test.ts`. It was red first: the
+  engine tried to download a model named `fake-unloadable` from the model
+  hub.
+
+**Red, against deliberate breaks:**
+
+- the "Worker cannot start" banner removed from `status.js`: both browser
+  tests failed;
+- the failing mode removed: the unit test failed.
+
+**Counts after:** `./t.sh` 534; `./e2e.sh` 25; `npm test` 268;
+`./web/e2e.sh` 13; typecheck clean.
+
+Left in phase 3: **3.6**, the next tier.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

@@ -12,7 +12,14 @@ import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import { Engine } from "../../src/engine/engine.ts";
 import { InMemoryFileStore } from "../../src/adapters/memory.ts";
-import { FakeDecoder, FakeDiarizer, FakeRecognizer, MICROPHONE_SAYS, recording } from "../../src/application/fakes.ts";
+import {
+  FAKE_LOAD_FAILURE,
+  FakeDecoder,
+  FakeDiarizer,
+  FakeRecognizer,
+  MICROPHONE_SAYS,
+  recording,
+} from "../../src/application/fakes.ts";
 import { JobStatus, RecordingPolicy } from "../../src/domain/job.ts";
 import type { Event } from "../../src/engine/protocol.ts";
 import { Worker } from "../../src/application/worker.ts";
@@ -314,6 +321,24 @@ describe("the engine's fake mode", () => {
     const text = await engine.handle({ id: 3, op: "transcript", args: [job_id, "txt"] });
     assert.ok(text.ok, text.error);
     assert.ok((text.result as string).includes("Hello there."));
+  });
+
+  // FR-79: the e2e's way to see the page report models that cannot be loaded.
+  test("in its failing mode it cannot load, says why, and takes no jobs", async () => {
+    const files = new InMemoryFileStore();
+    const engine = new Engine(
+      { model: "fake-unloadable", dtype: "fp32", files, max_attempts: 3, tick_ms: 5, db_name: `fake-${(db_names += 1)}` },
+      () => {},
+    );
+    running.push(engine);
+    await engine.start();
+    await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hello."]))] });
+    const worker = async () =>
+      ((await engine.handle({ id: 2, op: "health" })).result as { workers: Array<{ status: string; message: string | null }> })
+        .workers[0];
+    await wait_for(async () => (await worker()).status === "error");
+    assert.equal((await worker()).message, FAKE_LOAD_FAILURE);
+    assert.deepEqual(await list_status(engine), [JobStatus.QUEUED]);
   });
 
   test("real audio stands in for one known sentence", async () => {

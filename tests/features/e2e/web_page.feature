@@ -56,6 +56,14 @@ Feature: The web page in a browser
     When the worker processes the queue
     Then "memo.mp3" is listed as "done"
 
+  @FR-38
+  Scenario: A worker that cannot load its models is reported on the page, and takes no jobs
+    Given a second worker cannot load its models because "HF_TOKEN is not set"
+    And "memo.mp3" has been uploaded
+    When the worker that cannot load its models tries to take a job
+    Then the page warns "Worker cannot start: HF_TOKEN is not set"
+    And "memo.mp3" is listed as "queued"
+
   @FR-22 @FR-41
   Scenario: A transcript is downloaded
     Given "call.mp3" has been uploaded and transcribed

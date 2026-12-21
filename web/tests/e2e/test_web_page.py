@@ -229,6 +229,21 @@ def test_speaker_names_survive_a_reload(ui):
     expect(named).to_have_count(1)
 
 
+def test_models_that_cannot_be_loaded_are_reported_and_take_no_jobs(ui):
+    # FR-79: the fake engine's failing mode stands in for a model that cannot
+    # be loaded. The page says why, and an uploaded job waits instead of failing.
+    ui.page.add_init_script("window.__SCRIBE_ENGINE_OPTIONS__ = { model: 'fake-unloadable' }")
+    ui.page.reload()
+    expect(ui.page.locator("#banners .banner")).to_contain_text(
+        "Worker cannot start: the fake speech models cannot be loaded", timeout=20_000
+    )
+    _upload(ui, "call.mp3", _speech(("anna", "Hello there.")))
+    row = _row(ui, "call.mp3")
+    expect(_status(row)).to_have_text("queued")
+    ui.page.wait_for_timeout(5_000)  # more than two of the engine's ticks
+    expect(_status(row)).to_have_text("queued")
+
+
 def test_the_compute_mode_is_shown(ui):
     # QR-11: the page says which backend the engine computes on, from the
     # engine's own state, not from how fast it is. The fake engine reports the
