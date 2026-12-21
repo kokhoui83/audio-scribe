@@ -15,11 +15,11 @@ every domain change.
 
 | Python (`scribe/domain`) | TypeScript (`web/src/domain`) | Tests (server) | Tests (web edition) |
 | --- | --- | --- | --- |
-| `job.py` | `job.ts` | `tests/unit/test_job.py` | `web/tests/unit/test_job.test.ts` |
-| `draft.py` | `draft.ts` | `tests/unit/test_draft.py` | `web/tests/unit/test_draft.test.ts` |
-| `transcript.py` | `transcript.ts` | `tests/unit/test_transcript.py` | `web/tests/unit/test_transcript.test.ts` |
-| `rendering.py` | `rendering.ts` | `tests/unit/test_rendering.py` | `web/tests/unit/test_rendering.test.ts` |
-| `worker_state.py` | `application/worker.ts` (minus the worker registry: the engine's state is the worker state, QR-13) | — | `web/tests/unit/test-engine.test.ts` |
+| `job.py` | `job.ts` | `tests/unit/test_job.py` | `web/tests/unit/job.test.ts` |
+| `draft.py` | `draft.ts` | `tests/unit/test_draft.py` | `web/tests/unit/draft.test.ts` |
+| `transcript.py` | `transcript.ts` | `tests/unit/test_transcript.py` | `web/tests/unit/transcript.test.ts` |
+| `rendering.py` | `rendering.ts` | `tests/unit/test_rendering.py` | `web/tests/unit/rendering.test.ts` |
+| `worker_state.py` | `application/worker.ts` (minus the worker registry: the engine's state is the worker state, QR-13) | — | `web/tests/unit/engine.test.ts` |
 | `application/ports.py` | `application/ports.ts` (step 6) | — | — |
 | `tests/fakes.py` | `application/fakes.ts` (step 6) | — | — |
 
