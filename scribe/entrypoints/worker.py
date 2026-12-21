@@ -18,6 +18,7 @@ RETRY_SECONDS = 5  # after an unexpected error, e.g. the database restarting
 def main() -> None:
     logs.configure()
     settings = bootstrap.settings()
+    logs.write_to(settings.data_dir / "logs" / f"worker-{bootstrap.worker_id()}.log")
     worker = bootstrap.worker()
     stop = threading.Event()
 

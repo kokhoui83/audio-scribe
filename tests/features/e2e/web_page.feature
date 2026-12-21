@@ -86,6 +86,27 @@ Feature: The web page in a browser
     When the server can be reached again
     Then the page says that nothing is wrong
 
+  @QR-14
+  Scenario: What happens on the page is written to the browser console
+    Then the browser console has the info "worker "
+    When the user uploads "interview.mp3" containing:
+      | voice | says              |
+      | anna  | Good morning Ben. |
+    Then the browser console has the info "submitted: interview.mp3"
+    When the worker processes the queue
+    Then "interview.mp3" is listed as "done"
+    And the browser console has the info "done: interview.mp3"
+    When the server cannot be reached
+    Then the browser console has the warning "The page cannot reach the server."
+    When the server can be reached again
+    Then the browser console has the info "resolved: The page cannot reach the server."
+
+  @QR-14
+  Scenario: A recording's start and end are written to the browser console
+    When the user records with the microphone for 2 seconds
+    Then the browser console has the info "recording started: Recording "
+    And the browser console has the info "recording stopped: Recording "
+
   @FR-50 @FR-59
   Scenario: A recording is made with the microphone and transcribed
     When the user records with the microphone for 2 seconds

@@ -243,10 +243,9 @@ missing database in the image. Each failed with a message naming the cause.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 
-- **QR-07 says "standard output"; the watcher and the worker log to standard
-  error** (Python's default). `docker compose logs` shows both, so operators
-  see the lines either way. Either reword QR-07 ("to the console") or log to
-  stdout; `tests/unit/test_logs.py` accepts both until that is decided.
+- **QR-07 said "standard output"; the watcher and the worker logged to
+  standard error.** Decided on 2026-12-21: standard output, and a rotated
+  file per component as well; done in [logging.md](logging.md).
 - **QR-08 is only tested for whisper.cpp.** faster-whisper on CUDA and
   pyannote on a GPU are not checked without the hardware (see `todo.md`).
 - **QR-11's real backend report** (`engine.ts` reports the backend it

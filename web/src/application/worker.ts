@@ -62,7 +62,8 @@ export class Worker {
     const engines = this.#engines;
     return {
       id: this.#deps.worker_id,
-      status: this.#problem ? ERROR : READY,
+      // Ready only once the models are loaded and the device is known (QR-11).
+      status: this.#problem ? ERROR : engines ? READY : LOADING,
       message: this.#problem,
       device: engines?.device ?? "",
       speech_model: engines?.speech_model ?? "",

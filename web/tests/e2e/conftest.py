@@ -98,9 +98,10 @@ def browser():
 
 
 class Ui:
-    def __init__(self, page, errors):
+    def __init__(self, page, errors, console):
         self.page = page
         self.errors = errors
+        self.console = console  # (type, text) of each browser console line, the engine worker's included
 
 
 @pytest.fixture
@@ -111,10 +112,12 @@ def ui(browser, site, request):
     page = context.new_page()
     errors: list[str] = []
     page.on("pageerror", lambda error: errors.append(str(error)))
+    console: list[tuple[str, str]] = []
+    page.on("console", lambda message: console.append((message.type, message.text)))
     # The fake engine: the worker uses it when the page asks for the fake model.
     page.add_init_script("window.__SCRIBE_ENGINE_OPTIONS__ = { model: 'fake' }")
     page.goto(site)
-    yield Ui(page, errors)
+    yield Ui(page, errors, console)
     call = getattr(request.node, "report_call", None)
     if call is None or call.failed or errors:
         # A screenshot of what the user was looking at, and a trace to step through (`playwright show-trace`).

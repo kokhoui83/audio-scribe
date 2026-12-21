@@ -117,10 +117,15 @@ def load_engines() -> Engines:
     )
 
 
+def worker_id() -> str:
+    """The worker's name on the page and in its log file's name: the host, which is the container."""
+    return socket.gethostname()
+
+
 def worker() -> Worker:
     s = settings()
     return Worker(
-        worker_id=socket.gethostname(),
+        worker_id=worker_id(),
         jobs=PostgresJobRepository(database()),
         files=files(),
         registry=PostgresWorkerRegistry(database()),

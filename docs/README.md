@@ -19,7 +19,7 @@
 - [Run on an NVIDIA GPU](how-to/gpu.md)
 - [Run on an AMD or Intel GPU (Vulkan)](how-to/vulkan.md)
 - [Run on a Mac GPU (Metal)](how-to/metal.md)
-- [Operate and troubleshoot](how-to/operations.md)
+- [Operate and troubleshoot](how-to/operations.md) — including where the logs are
 
 **Change it**
 
@@ -31,6 +31,7 @@
 
 | Plan | Status |
 | --- | --- |
+| [Logging to files, the console and the browser console](plans/logging.md) | done |
 | [Repository refactor, guarded by tests](plans/repository-refactor.md) | phases 0 and 1 done (1.3 waits for the web edition's step 19); phases 2–4 open |
 | [The web edition](plans/web-edition.md) | in implementation; step 19 (real-model verification) open |
 | [The web edition's review fixes](plans/web-edition-fixes.md) | done |

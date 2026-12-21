@@ -7,7 +7,7 @@
 // The engine's job loop runs on a timer; the tests drive it fast (tick_ms) and
 // stop it afterwards, so the process exits.
 
-import { test, describe, after } from "node:test";
+import { test, describe, after, mock } from "node:test";
 import assert from "node:assert/strict";
 import "fake-indexeddb/auto";
 import { Engine } from "../../src/engine/engine.ts";
@@ -186,6 +186,60 @@ describe("the engine worker", () => {
       result: { status: string };
     };
     assert.equal(status.result.status, JobStatus.QUEUED);
+  });
+
+  test("the engine logs that it loads and on which device it is ready (QR-14)", async () => {
+    const info = mock.method(console, "info", () => {});
+    try {
+      await make_engine();
+      await wait_for(async () => info.mock.calls.some((call) => String(call.arguments[1]).startsWith("engine ready")));
+    } finally {
+      info.mock.restore();
+    }
+    // Other tests' engines are still running and log too; this one's lines come in this order.
+    const lines = info.mock.calls.map((call) => call.arguments.slice(0, 2).join(" "));
+    const loading = lines.indexOf("scribe: engine loading fake (fp32)");
+    assert.ok(loading >= 0 && lines.indexOf("scribe: engine ready on cpu: fake", loading) > loading, String(lines));
+  });
+
+  test("a model that cannot be loaded is logged as an error, with its cause (QR-14)", async () => {
+    const error = mock.method(console, "error", () => {});
+    const info = mock.method(console, "info", () => {});
+    const cannot_load = () =>
+      error.mock.calls.find((call) => call.arguments[1] === "the engine cannot load:" && (call.arguments[2] as Error).message === "the download failed");
+    try {
+      await make_engine({
+        engines: () => {
+          throw new Error("the download failed");
+        },
+      });
+      await wait_for(async () => cannot_load() !== undefined);
+    } finally {
+      error.mock.restore();
+      info.mock.restore();
+    }
+    const [prefix, text, cause] = cannot_load()!.arguments;
+    assert.equal(`${prefix} ${text}`, "scribe: the engine cannot load:");
+    assert.equal((cause as Error).message, "the download failed");
+  });
+
+  test("an attempt that fails is logged as an error, with its cause (QR-14)", async () => {
+    const error = mock.method(console, "error", () => {});
+    const info = mock.method(console, "info", () => {});
+    // Other tests' engines are still running and may log errors of their own.
+    const attempt_failed = () => error.mock.calls.find((call) => String(call.arguments[1]).endsWith("attempt failed"));
+    try {
+      const { engine, recognizer } = await make_engine();
+      recognizer.failures.push("out of memory");
+      await engine.handle({ id: 1, op: "upload", args: ["call.mp3", new TextEncoder().encode(recording(["anna", "Hi."]))] });
+      await wait_for(async () => attempt_failed() !== undefined);
+    } finally {
+      error.mock.restore();
+      info.mock.restore();
+    }
+    const [prefix, text, cause] = attempt_failed()!.arguments;
+    assert.match(`${prefix} ${text}`, /^scribe: job [\w-]+: attempt failed$/);
+    assert.equal((cause as Error).message, "out of memory");
   });
 
   test("an unknown operation is answered with an error", async () => {

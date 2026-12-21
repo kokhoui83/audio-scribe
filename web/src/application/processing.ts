@@ -93,6 +93,8 @@ export class JobProcessor {
       } else if (error instanceof UnreadableAudio) {
         await this.#fail(job, String(error.message ?? error), false);
       } else {
+        // The job's error says what; the console keeps the cause, as the server's worker log does (QR-14).
+        console.error("scribe:", `job ${job.id}: attempt failed`, error);
         await this.#fail(job, error instanceof Error ? error.message : String(error), true);
       }
     } finally {

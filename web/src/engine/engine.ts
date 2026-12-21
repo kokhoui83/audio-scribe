@@ -24,6 +24,8 @@ import { FORMATS } from "../domain/rendering.ts";
 import type { Clock, FileStore } from "../application/ports.ts";
 import type { Event, Request, Response } from "./protocol.ts";
 
+const LOG = "scribe:";
+
 // The engine's own clock: the worker is not the page, and the page's clock is
 // the system's; the worker reads the same system time through this port.
 const system_clock: Clock = { now: () => Date.now() / 1000 };
@@ -164,7 +166,7 @@ export class Engine {
       jobs: this.#jobs,
       files: this.#files,
       clock: system_clock,
-      load_engines: () => this.#load_engines(),
+      load_engines: () => this.#load_logged(),
       policy: new RetryPolicy(this.#options.max_attempts ?? 3),
       default_language: this.#options.default_language ?? null,
       recording: this.#options.recording ?? new RecordingPolicy(),
@@ -173,6 +175,7 @@ export class Engine {
     // catches up on whatever changed.
     this.#loop = setInterval(() => {
       void this.#worker?.tick().catch((error) => {
+        console.error(LOG, "the engine's loop failed:", error);
         const message = error instanceof Error ? error.message : String(error);
         this.#post({ event: "state", status: "error", message });
       });
@@ -183,6 +186,21 @@ export class Engine {
     if (this.#loop) clearInterval(this.#loop);
     this.#loop = null;
     this.#worker?.request_stop();
+  }
+
+  // The engine runs in a Web Worker, whose console lines appear in the page's
+  // browser console; the same prefix as the page's (QR-14). The page logs the
+  // failure's message from its banner; this adds the cause, stack included.
+  async #load_logged() {
+    console.info(LOG, `engine loading ${this.#options.model} (${this.#options.dtype})`);
+    try {
+      const engines = await this.#load_engines();
+      console.info(LOG, `engine ready on ${engines.device}: ${engines.speech_model}`);
+      return engines;
+    } catch (error) {
+      console.error(LOG, "the engine cannot load:", error);
+      throw error;
+    }
   }
 
   async #load_engines() {

@@ -3,6 +3,7 @@
 
 import { $ } from "./dom.js";
 import { syncJobRows } from "./jobs.js";
+import { logError, logInfo } from "./log.js";
 import { list as listJobs } from "./transport.js";
 import { PERIODS, audioLength, matchesFilter, periodOf } from "./periods.js";
 
@@ -86,7 +87,23 @@ function render() {
   syncJobRows(shown, inArchive);
 }
 
+// The last status seen of every job, in play or archived, so that a job is logged when it finishes or
+// fails while the page is open (QR-14), whichever tab shows it. The first list only sets what is known.
+let known = null;
+function logFinished(list, archived) {
+  if (known) {
+    for (const job of list) {
+      if (known.get(job.id) === job.status) continue;
+      if (job.status === "done") logInfo(`done: ${job.filename}`);
+      else if (job.status === "failed") logError(`failed: ${job.filename}: ${job.error}`);
+    }
+  }
+  known ??= new Map();
+  for (const job of [...list, ...archived]) known.set(job.id, job.status);
+}
+
 export function showLibrary(list, at = new Date(), archived = []) {
+  logFinished(list, archived);
   jobs = list;
   archive = archived;
   now = at;

@@ -1,6 +1,7 @@
 // Sending files chosen or dropped on the page.
 
 import { $ } from "./dom.js";
+import { logInfo } from "./log.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
 import { upload as uploadFile } from "./transport.js";
@@ -20,7 +21,7 @@ async function upload(files) {
   let n = 0;
   for (const file of files) {
     note.textContent = `Uploading ${++n} of ${files.length}: ${file.name}`;
-    try { await uploadFile(file, options); }
+    try { await uploadFile(file, options); logInfo(`submitted: ${file.name}`); }
     catch (error) { showProblem(`${file.name}: ${error.message}`); }
   }
   note.textContent = "";
