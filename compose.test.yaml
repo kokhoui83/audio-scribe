@@ -35,6 +35,8 @@ services:
       # Read by the checks that every requirement has a test and that every link in the docs works.
       - ./docs:/app/docs:ro
       - ./web/tests:/app/web/tests:ro
+      # Compared with the server's transport.js by tests/unit/test_page_transport_seam.py.
+      - ./web/src/engine/transport-local.ts:/app/web/src/engine/transport-local.ts:ro
       - ./README.md:/app/README.md:ro
       - ./AGENTS.md:/app/AGENTS.md:ro
       # Files the documentation links to.

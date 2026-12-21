@@ -1,3 +1,4 @@
+# Server edition. Run by ./t.sh (steps: tests/acceptance/test_features.py).
 Feature: Managing jobs
   What the web page and the HTTP API let a user do.
 

@@ -1,3 +1,4 @@
+# Server edition. Run by ./t.sh (steps: tests/acceptance/test_features.py).
 Feature: Watching the inbox folder
   Audio files dropped into the inbox are queued for transcription without
   any further action by the operator.

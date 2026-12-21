@@ -1,3 +1,4 @@
+# Web edition. Run by `npm test` in web/ (steps: web/tests/acceptance/steps.ts).
 Feature: Taking audio in
   The web edition takes audio files through the page and transcribes them on
   the device. There is no inbox to watch (FR-01 to FR-03): a file is taken in

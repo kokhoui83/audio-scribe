@@ -1,3 +1,4 @@
+# Web edition. Run by `npm test` in web/ (steps: web/tests/acceptance/steps.ts).
 Feature: Transcription and speakers
   What the page shows about a finished job: the transcript in every format,
   the speaker labels, the names, and the language.

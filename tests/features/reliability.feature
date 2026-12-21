@@ -1,3 +1,4 @@
+# Server edition. Run by ./t.sh (steps: tests/acceptance/test_features.py).
 Feature: A robust queue
   Failures, crashes and restarts never lose a file and never loop forever.
 

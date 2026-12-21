@@ -1,3 +1,4 @@
+# Web edition. Run by `npm test` in web/ (steps: web/tests/acceptance/steps.ts).
 Feature: Managing jobs
   What the page lets a user do with the jobs it holds: read, name, re-run,
   archive, restore, delete. The rules are the server's (FR-40, FR-65, FR-66);
