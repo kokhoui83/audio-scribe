@@ -173,7 +173,7 @@ So the page code that both editions run lives under the server's
 `entrypoints/`, although the web edition is not served by the server. It
 stays there because the server serves it as it is, with no build step. The
 moves that would change this are weighed in
-[plans/repository-refactor.md](plans/repository-refactor.md) (phase 4).
+[plans/repository-refactor.md](plans/repository-refactor.md) (phase 5).
 
 The mechanics are in
 [design/web-edition.md](design/web-edition.md); running it is in

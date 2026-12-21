@@ -69,6 +69,10 @@ relative link in the documentation, headings included.
 | `tests/js` | The page's scripts under jsdom. |
 | `tests/tooling` | The files around the code: the CI workflow, the web profile's nginx config and its artifact download script. |
 
+Which user flows run in a real browser, in each edition, and where the others
+are checked: see [Browser journey coverage](../plans/repository-refactor.md#browser-journey-coverage).
+Update that table when you add or remove a browser test.
+
 **The web edition** (`web/`) has its own tests, which `./t.sh` does not run:
 
 ```sh

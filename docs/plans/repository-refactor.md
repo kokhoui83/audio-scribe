@@ -1,9 +1,8 @@
 # Plan: refactor the repository layout, guarded by tests
 
-Status: **phase 1 done** except 1.3, which waits for the web edition's
-step 19 (branch `fix/refactor-docs-phase-1`); phase 0 done (merged);
-phases 2 to 4 not started. No production code has changed. See Progress at
-the end.
+Status: **phases 0 to 2 done**, except 1.3, which waits for the web
+edition's step 19. Phase 3 (the browser journeys) is planned; phases 4 and 5
+are not started. No behaviour has changed. See Progress at the end.
 
 ## Why
 
@@ -77,6 +76,65 @@ by tests, not by a scenario. **13** are named nowhere.
 | QR-09 | `tests/integration/test_mac_script.py` | Never run on a Mac (see `todo.md`); keep it listed there. |
 | QR-13 | `web/tests` | Acceptable. |
 
+## Browser journey coverage
+
+Measured on 2026-12-21, after phase 2. QR-06 asks that "the main journeys"
+through the page also run in a real browser. These are `./e2e.sh` for the
+server (`tests/features/e2e/web_page.feature`) and `./web/e2e.sh` for the web
+edition (`web/tests/e2e/test_web_page.py`). Both run only in Chromium and
+only with fake speech models.
+
+Everything else is checked in layers without a browser:
+
+- **Server, page details:** `tests/features/web_page.feature` reads the
+  served page's markup and styles without running its scripts.
+- **Page scripts:** `tests/js` runs them under jsdom.
+- **Server, behaviour without the page:** the acceptance scenarios in
+  `tests/features`.
+- **Web edition:** the `.feature` files in `web/tests/features` run under
+  Node, with the fake engine.
+
+The table says, flow by flow, which browser suite runs it and where it is
+checked otherwise. Update it whenever a browser test is added or removed.
+
+✓ = covered in that browser suite; ✗ = not covered in it.
+
+| User flow | Server e2e | Web e2e | Covered elsewhere |
+| --- | --- | --- | --- |
+| Upload a file, transcribe it, read it | ✓ | ✓ (also after a reload) | |
+| Upload options: language, number of speakers, speakers off | ✗ | ✗ | Server: API and acceptance tests. Web: Node tests. The page's fields reaching the job is never checked. |
+| Several files, drag and drop, a folder | ✗ | ✗ | Web: a folder, under Node |
+| A file refused (empty, or not audio) | ✓ | ✗ | Web: Node |
+| A job that fails, shown with its reason | ✗ | ✗ | Server acceptance tests (no page) |
+| Re-run a finished or failed job | ✗ | ✗ | Both: below the page |
+| Cancel and retry a queued job | ✓ | ✓ | |
+| Archive, restore, delete permanently | ✓ | ✓ | |
+| Download a transcript | ✗ | ✓ (all 5 formats; the first and last are saved and checked) | Server: jsdom and API tests |
+| Name the speakers | ✓ | ✗ | Web: Node |
+| Record the microphone | ✓ | ✓ | |
+| Read the text so far while recording | ✗ | ✗ | Both: acceptance tests |
+| Record a meeting (tab audio plus microphone) | ✗ (only "no audio in the share" and the option's lock) | ✗ | Nothing records a share with audio |
+| Cancel a recording | ✗ | ✗ | Acceptance tests |
+| Level meters; test the input without recording | ✓ | ✗ | |
+| Period tabs, the state filter, place in the queue, tape details | ✓ | ✗ (tabs only in passing) | |
+| Problem banner; server unreachable | ✓ | ✗ (the web edition has no server) | |
+| Worker or engine cannot load its models | ✗ | ✗ | Server: acceptance. Web: Node |
+| Refresh keeps the focus (FR-43) | ✗ | ✗ | Static and jsdom checks only |
+| Keyboard and screen reader (QR-10) | ✗ | ✗ | Static checks only |
+| Web only: precision, works offline, nothing leaves the device, compute mode, console | n/a | ✓ (the download progress line only with made-up events) | |
+| Web only: a reload while a job runs, names kept after a reload | n/a | ✗ | Node |
+
+The server-only flows outside the page (inbox folder, output files, archive
+folder, API) are covered by the acceptance scenarios. They have no browser
+side, so they don't belong in e2e.
+
+The web e2e does not need to repeat the server's page-only scenarios (tabs,
+filter, meters, tape details). The page scripts are the same files in both
+editions. The web suite only needs flows where the web edition's own
+transport or engine behaves differently from the server's.
+
+Firefox, Safari and the real models stay outside every automated suite.
+
 ## Phase 0: the safety net (before any move)
 
 These steps add tests and tags only. Production code does not change. If a
@@ -93,7 +151,7 @@ own change, never as part of a refactor.
    QR-08 after reading its code path.
 3. **Documentation link test** (`tests/unit/test_docs_links.py`): every
    relative link in the Markdown files points at a file that exists, and at a
-   heading that exists when it has an anchor. Phases 1 and 4 move documents,
+   heading that exists when it has an anchor. Phases 1 and 5 move documents,
    and this test is what catches a broken link.
 4. **No silent skips in the test image.** In Docker, the PostgreSQL, ffmpeg
    and page-script tests skip when their dependency is missing. A move of
@@ -103,7 +161,7 @@ own change, never as part of a refactor.
    runs without Docker keep skipping.
 5. **Lazy import check.** `bootstrap.py` imports the speech adapters inside a
    function, so no test imports them. A test that parses `bootstrap.py` and
-   checks that every module it imports exists keeps the adapter move (phase 4)
+   checks that every module it imports exists keeps the adapter move (phase 5)
    honest without loading a model.
 6. **Record the new baseline** in this plan (the counts grow by the new
    tests).
@@ -132,7 +190,44 @@ Guarded by: the full baseline, with equal test counts.
 | 2.2 | Web unit tests named one way: `job.test.ts`, not a mix of `test_job.test.ts` and `test-engine.test.ts`. | low | `npm test` count stays 262 (the glob `tests/unit/*.test.ts` still matches) |
 | 2.3 | Tooling tests (`test_ci_workflow.py`, `test_web_nginx.py`, `test_web_artifacts_script.py`) → `tests/tooling/`. | low | pytest count stays equal; check that `ci.yml` and the docs name no old path |
 
-## Phase 3: shared test cases for the two domains (medium effort, high value)
+## Phase 3: the browser journeys (medium effort, high value)
+
+The gaps in [Browser journey coverage](#browser-journey-coverage) that a user
+would notice first. This phase adds tests only, like phase 0. It comes before
+the shared cases and the structural moves, because those (5.3 most of all)
+need the browser suites to notice a broken page.
+
+Most of these flows are already checked below the page. What no test proves
+is that the page, in a browser, gets the user's input to the job and shows
+the result.
+
+Each new test is tagged with the requirement it verifies; no requirement is
+added. Both editions' fakes already do what these journeys need. A file whose
+content starts with `this is not audio` fails as unreadable (FR-33). The fake
+recogniser reports the language it was given. 3.1 to 3.4 therefore need test
+code only.
+
+| # | Journey | Server e2e | Web e2e | Needs |
+| --- | --- | --- | --- | --- |
+| 3.1 | **Upload options reach the job.** Language `de` and "Identify speakers" off: the tape shows `DE`, and the transcript has no speaker labels. | FR-05, FR-12 | FR-71, FR-73 | Test code only |
+| 3.2 | **A failed job says why and can be re-run.** A file that is not audio is listed as failed, with its reason on the page; Re-run queues it again. A finished job is re-run as well. | FR-33, FR-40 | FR-78 | Test code only |
+| 3.3 | **A transcript is downloaded from the server.** A download link saves a file named after the recording, holding its text (as the web e2e already does). | FR-22, FR-41 | (already covered) | Test code only |
+| 3.4 | **Speaker names in the web edition survive a reload.** Name "Speaker 1", reload, and the transcript still says the name. | (already covered) | FR-75 | Test code only |
+| 3.5 | **Models that cannot be loaded are reported on the page.** The worker or engine state says why, and an uploaded job waits. | FR-38 | FR-79 | Server: an e2e fixture with a worker whose fake models fail. Web: the fake engine has no failing mode, so it needs one in `engine.ts`. That changes production code for a test, so decide it first; without it, the web case stays with the Node tests. |
+| 3.6 | **Next tier, where it is cheap:** text so far while recording (FR-54, FR-74); a recording cancelled (FR-58); a keyboard-only journey from upload to download (QR-10); a meeting recorded with tab audio (FR-59). | | | Chromium may not offer a fake screen share with audio. If it does not, record FR-59's tab audio as checked by hand, in `todo.md`. |
+
+Rules for this phase:
+
+1. **Order:** 3.1 to 3.4 first, because they need no production code. Then
+   3.5, once its web half is decided. 3.6 last.
+2. **Red first:** the behaviour already exists, so each new test is shown to
+   fail against a deliberate break of the page or the fakes, as in phase 0.
+3. **A failing test is a finding, not a fix:** a test that fails on unchanged
+   code has found a bug. That bug is fixed spec-first, in its own change.
+4. **Counts:** they rise by exactly the tests this phase adds. Update the
+   coverage table in the same change.
+
+## Phase 4: shared test cases for the two domains (medium effort, high value)
 
 The TypeScript domain in `web/src/domain` is a port of `scribe/domain`. Today
 two separate test suites keep it correct, and nothing notices when only one
@@ -150,24 +245,24 @@ Risk: the cases will find real differences. Each one is a behaviour question
 for `requirements.md`, decided and fixed spec-first in its own change. The
 refactor does not silently "fix" either side.
 
-## Phase 4: structural moves (medium to high risk; only on need)
+## Phase 5: structural moves (medium to high risk; only on need)
 
 Each one only when a concrete problem asks for it. Each is its own branch and
 commit, and needs all five baseline rows green.
 
 | # | Change | Risk | Why it is risky | Recommendation |
 | --- | --- | --- | --- | --- |
-| 4.1 | Group `scribe/adapters/` into `speech/`, `storage/`, `media/`. | medium | Lazy imports in `bootstrap.py`; patch targets in tests (`mock.patch("scribe.adapters.…")`); the import rules in `test_architecture.py`. | Do it once there are more than about ten adapters. Guarded by phase 0, step 5. |
-| 4.2 | One Node tooling root (fold the root `package.json` and `tests/js` into `web/` or a `frontend/` folder). | medium-high | The `Dockerfile` copies the root `node_modules`; the page-script test skips quietly when they are missing. | Only after phase 0, step 4. Alternative with no risk: explain in `development.md` why there are two. |
-| 4.3 | Move the shared page scripts out of `scribe/entrypoints/static/js` into a neutral folder that both editions read. | high | The server serves them as static files, the web build swaps one of them, and both e2e suites depend on the paths. | Only if the two editions' pages start to diverge. Phase 1.1 documents the coupling in the meantime. |
-| 4.4 | `design.md` → `design/server.md`. | low-medium | Many inbound links. | Guarded by the link test. Low value; optional. |
-| 4.5 | Runner scripts into `scripts/`, with thin root wrappers. | medium | CI, the docs and habits call `./t.sh` and `./e2e.sh`. | Skip unless the root becomes a problem. |
-| 4.6 | Compose overlays into `compose/`. | high | Every documented `-f` command changes, including in the GPU, Vulkan and Metal guides that nobody can test here. | Rejected for now: the cost falls on operators, the gain is a tidier root. |
+| 5.1 | Group `scribe/adapters/` into `speech/`, `storage/`, `media/`. | medium | Lazy imports in `bootstrap.py`; patch targets in tests (`mock.patch("scribe.adapters.…")`); the import rules in `test_architecture.py`. | Do it once there are more than about ten adapters. Guarded by phase 0, step 5. |
+| 5.2 | One Node tooling root (fold the root `package.json` and `tests/js` into `web/` or a `frontend/` folder). | medium-high | The `Dockerfile` copies the root `node_modules`; the page-script test skips quietly when they are missing. | Only after phase 0, step 4. Alternative with no risk: explain in `development.md` why there are two. |
+| 5.3 | Move the shared page scripts out of `scribe/entrypoints/static/js` into a neutral folder that both editions read. | high | The server serves them as static files, the web build swaps one of them, and both e2e suites depend on the paths. | Only if the two editions' pages start to diverge. Phase 1.1 documents the coupling in the meantime. |
+| 5.4 | `design.md` → `design/server.md`. | low-medium | Many inbound links. | Guarded by the link test. Low value; optional. |
+| 5.5 | Runner scripts into `scripts/`, with thin root wrappers. | medium | CI, the docs and habits call `./t.sh` and `./e2e.sh`. | Skip unless the root becomes a problem. |
+| 5.6 | Compose overlays into `compose/`. | high | Every documented `-f` command changes, including in the GPU, Vulkan and Metal guides that nobody can test here. | Rejected for now: the cost falls on operators, the gain is a tidier root. |
 
 ## Order and rules
 
 1. Phase 0 completely, as its own branch (`fix/test-safety-net`).
-2. Phase 1, then Phase 2, then Phase 3; phase 4 only on need.
+2. Phase 1, then phase 2, then phase 3 (browser journeys), then phase 4 (shared cases); phase 5 only on need.
 3. One logical change per commit. Each commit records the before and after
    counts of all five suites in its message or in this plan's verification.
 4. A step that needs a test changed to pass is not a refactor. Stop and treat
