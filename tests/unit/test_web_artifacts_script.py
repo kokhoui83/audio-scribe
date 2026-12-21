@@ -1,4 +1,4 @@
-"""The web profile's artifact download script (review finding 9).
+"""The web profile's artifact download script (FR-81; review finding 9).
 
 A download that arrives complete but corrupt fails its SHA-256 check. The
 script must delete it and try again a bounded number of times instead of
@@ -11,6 +11,10 @@ import hashlib
 import os
 import subprocess
 from pathlib import Path
+
+from tests.verifies import requirement_marks
+
+pytestmark = requirement_marks("FR-81")
 
 SCRIPT = Path(__file__).parents[2] / "docker" / "init-web-artifacts.sh"
 GOOD = b"the real artifact"

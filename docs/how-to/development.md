@@ -46,7 +46,16 @@ Without Docker: `pip install -r requirements/base.txt -r requirements/dev.txt`
 and `pytest`; the PostgreSQL contract tests are skipped unless
 `TEST_DATABASE_URL` is set, the ffmpeg tests unless ffmpeg is installed, the
 web page's script tests unless Node 22.22 or newer is installed and `npm ci`
-has been run (`npm test` runs them alone).
+has been run (`npm test` runs them alone). In Docker nothing may skip:
+`compose.test.yaml` sets `REQUIRE_ALL_TESTS=1`, which turns a skip into a
+failure, because there a skip can only mean that something broke.
+
+**Requirements and tests.** `tests/unit/test_requirements_traced.py` fails
+while a requirement in `docs/requirements.md` is named by no scenario and no
+test. Tag scenarios with `@FR-nn`; mark a pytest test with
+`@verifies("FR-nn")` from `tests/verifies.py`, which also makes
+`./t.sh -m FR-nn` find it. `tests/unit/test_docs_links.py` checks every
+relative link in the documentation, headings included.
 
 **The web edition** (`web/`) has its own tests, which `./t.sh` does not run:
 

@@ -93,7 +93,7 @@ Feature: A robust queue
     Then the job for "call.mp3" is cancelled
     And the output folder is empty
 
-  @FR-38 @FR-42
+  @FR-38 @FR-42 @QR-08
   Scenario: A worker that cannot load its models takes no jobs and says why
     Given a queued recording "call.mp3"
     And the speech models cannot be loaded because "HF_TOKEN is not set"

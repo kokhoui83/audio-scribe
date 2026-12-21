@@ -1,4 +1,4 @@
-"""The dependency rule: code may only depend on layers further in.
+"""The dependency rule: code may only depend on layers further in (QR-05).
 
 entrypoints -> bootstrap -> adapters -> application -> domain
 """
@@ -7,6 +7,10 @@ import ast
 from pathlib import Path
 
 import pytest
+
+from tests.verifies import requirement_marks
+
+pytestmark = requirement_marks("QR-05")
 
 ROOT = Path(__file__).parents[2] / "scribe"
 FORBIDDEN = {

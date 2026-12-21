@@ -34,7 +34,9 @@ def _status(row):
 
 
 def _upload(ui, name: str, content: str) -> None:
-    ui.page.locator("#file").set_input_files(files=[{"name": name, "mimeType": "audio/mpeg", "buffer": content.encode()}])
+    ui.page.locator("#file").set_input_files(
+        files=[{"name": name, "mimeType": "audio/mpeg", "buffer": content.encode()}]
+    )
 
 
 def _speech(*lines: tuple[str, str]) -> str:
@@ -177,3 +179,38 @@ def test_a_job_is_cancelled_retried_archived_restored_and_deleted(ui):
     delete_button.click()
     question.get_by_role("button", name="Delete permanently", exact=True).click()
     expect(row).to_have_count(0, timeout=20_000)
+
+
+def test_the_compute_mode_is_shown(ui):
+    # QR-11: the page says which backend the engine computes on, from the
+    # engine's own state, not from how fast it is. The fake engine reports the
+    # CPU; the real one reports the backend it loaded (WebGPU or CPU), checked
+    # with the real models (web/verify).
+    expect(ui.page.locator("#workers")).to_contain_text("cpu · fake")
+
+
+def test_nothing_leaves_the_device_while_a_file_is_transcribed(ui, site):
+    # QR-12: the audio, the text and the results stay in the browser. The page
+    # may fetch its own files from where it is served, and nothing else: no
+    # request to another origin, and no request that sends anything (only
+    # GET). The real models' one-time download from the model hub is the one
+    # exception (CSP connect-src, tests/unit/test_web_nginx.py); the fake
+    # engine downloads nothing.
+    requests = []
+    ui.page.context.on("request", lambda request: requests.append((request.method, request.url)))
+    _upload(ui, "private.mp3", _speech(("anna", "This stays on my machine.")))
+    expect(_status(_row(ui, "private.mp3"))).to_have_text("done", timeout=20_000)
+    _button(ui, "View", "private.mp3").click()
+    expect(ui.page.locator("#viewer-text")).to_contain_text("This stays on my machine.")
+    # A control: the listener sees what the page sends, so an empty list below
+    # means nothing was sent, not that nothing was watched.
+    ui.page.evaluate("fetch('control-probe', {method: 'POST', body: 'x'}).catch(() => {})")
+    ui.page.wait_for_timeout(500)
+    probe = ("POST", f"{site}control-probe")
+    assert probe in requests, "the request listener saw nothing; the check below would prove nothing"
+    sent = [
+        (method, url)
+        for method, url in requests
+        if (method, url) != probe and (method != "GET" or not url.startswith((site, "blob:", "data:")))
+    ]
+    assert sent == [], f"the page sent requests while it worked: {sent}"

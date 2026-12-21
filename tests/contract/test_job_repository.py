@@ -14,6 +14,7 @@ from scribe.domain.draft import Draft
 from scribe.domain.job import RECORDING, InvalidTransition, Job, JobOptions, JobStatus, RetryPolicy
 from scribe.domain.transcript import SpeakerTurn, Word, build_transcript
 from scribe.domain.worker import READY, WorkerState
+from tests.verifies import verifies
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
 POLICY = RetryPolicy()
@@ -198,6 +199,7 @@ class TestClaiming:
     def test_nothing_to_claim(self, jobs):
         assert jobs.claim_next("w1", T0) is None
 
+    @verifies("FR-31")
     def test_a_job_is_claimed_only_once(self, jobs):
         jobs.add(make_job(1))
         assert jobs.claim_next("w1", T0 + timedelta(minutes=1)) is not None
@@ -211,6 +213,7 @@ class TestClaiming:
         assert jobs.claim_next("w1", now + timedelta(seconds=29)) is None
         assert jobs.claim_next("w1", now + timedelta(seconds=30)).attempts == 2
 
+    @verifies("FR-31")
     def test_concurrent_workers_never_get_the_same_job(self, jobs):
         for n in range(1, 21):
             jobs.add(make_job(n))
@@ -374,3 +377,45 @@ class TestWorkerRegistry:
         workers.report(WorkerState("w1", READY, T0))
         workers.remove("w1")
         assert workers.list() == []
+
+
+@verifies("FR-30")
+@pytest.mark.postgres
+class TestDurability:
+    """Only PostgreSQL is durable: the in-memory store is for tests and forgets everything by design."""
+
+    def test_queued_and_finished_jobs_survive_a_restart(self):
+        from scribe.adapters.postgres import Database, PostgresJobRepository
+
+        jobs, _, database = _postgres()
+        jobs.add(make_job(1))
+        jobs.add(make_job(2))
+        finished = jobs.claim_next("w1", T0 + timedelta(minutes=1))  # f1, the older one
+        jobs.update(
+            finished.id,
+            lambda j: j.complete(
+                "w1",
+                T0 + timedelta(minutes=2),
+                outputs=["output/f1.md"],
+                stored_path="archive/f1.mp3",
+                duration_s=2.0,
+                language="en",
+                num_speakers=2,
+                transcript=transcript(),
+            ),
+        )
+        before = {job_id: jobs.get(job_id, with_transcript=True) for job_id in jobs.ids()}
+        database.close()
+
+        # A restart: a new connection pool, and the migration that every start runs.
+        restarted = Database(os.environ["TEST_DATABASE_URL"])
+        try:
+            restarted.migrate()
+            again = PostgresJobRepository(restarted)
+            after = {job_id: again.get(job_id, with_transcript=True) for job_id in again.ids()}
+        finally:
+            restarted.close()
+        assert after == before
+        statuses = sorted(job.status for job in after.values())
+        assert statuses == sorted([JobStatus.DONE, JobStatus.QUEUED])
+        assert after[finished.id].transcript == transcript()
