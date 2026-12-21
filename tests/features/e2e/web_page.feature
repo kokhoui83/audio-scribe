@@ -243,3 +243,46 @@ Feature: The web page in a browser
     Then the option to also record the microphone is shown unticked
     And the source controls have kept their height
 
+  @FR-54
+  Scenario: The text so far is shown while the recording goes on
+    Given the microphone talks on after saying "Hello from the microphone."
+    When the user starts recording with the microphone
+    And the server has received a piece of the recording
+    And the worker processes the queue
+    Then the text so far says "Hello from the microphone."
+    When the user stops recording
+    Then a recording is listed as "queued"
+
+  @FR-58
+  Scenario: A recording that is cancelled stops and accepts no more audio
+    When the user starts recording with the microphone
+    And the server has received a piece of the recording
+    And the user cancels the recording in the list
+    Then the recording stops by itself
+    And a recording is listed as "cancelled"
+    And the recording on the server no longer grows
+
+  @FR-59 @FR-60
+  Scenario: A meeting is recorded with the shared tab's audio and the microphone
+    Given the browser shares tabs with their audio
+    When the user chooses to record a meeting
+    And the user starts recording with the microphone
+    Then the "Shared audio" input hears sound
+    And the "Microphone" input hears sound
+    When the user stops recording
+    And the worker processes the queue
+    Then a recording is listed as "done"
+
+  @QR-10
+  Scenario: A file is uploaded, read and downloaded with the keyboard only
+    When the user chooses "memo.mp3" with the keyboard
+    Then "memo.mp3" is listed as "queued"
+    When the worker processes the queue
+    Then "memo.mp3" is listed as "done"
+    When the user tabs to "View memo.mp3" and presses Enter
+    Then the transcript says "Hello there."
+    When the user tabs to ".md" and presses Enter
+    Then the saved file is named "memo.md"
+    When the user presses Escape
+    Then the transcript is closed
+    And the keyboard focus is on "View" for "memo.mp3"

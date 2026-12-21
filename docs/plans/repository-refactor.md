@@ -1,8 +1,7 @@
 # Plan: refactor the repository layout, guarded by tests
 
 Status: **phases 0 to 2 done**, except 1.3, which waits for the web
-edition's step 19. Phase 3 (the browser journeys): 3.1 to 3.5 done, 3.6
-open. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
+edition's step 19. Phase 3 (the browser journeys) is done. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
 
 ## Why
 
@@ -112,15 +111,15 @@ checked otherwise. Update it whenever a browser test is added or removed.
 | Download a transcript | ✓ Markdown, saved and checked (3.3) | ✓ (all 5 formats; the first and last are saved and checked) | Server: the other formats in the API tests |
 | Name the speakers | ✓ | ✓, also after a reload (3.4) | |
 | Record the microphone | ✓ | ✓ | |
-| Read the text so far while recording | ✗ | ✗ | Both: acceptance tests |
-| Record a meeting (tab audio plus microphone) | ✗ (only "no audio in the share" and the option's lock) | ✗ | Nothing records a share with audio |
-| Cancel a recording | ✗ | ✗ | Acceptance tests |
+| Read the text so far while recording | ✓ (3.6) | ✗ | Web: Node. The web fake microphone says one short sentence, which never settles (FR-52); changing it would need another engine option. |
+| Record a meeting (tab audio plus microphone) | ✓ with a stubbed share that plays a tone (3.6) | ✗ (the page is shared) | Chromium's real tab capture: by hand |
+| Cancel a recording | ✓ (3.6) | ✓ (3.6) | |
 | Level meters; test the input without recording | ✓ | ✗ | |
 | Period tabs, the state filter, place in the queue, tape details | ✓ | ✗ (tabs only in passing) | |
 | Problem banner; server unreachable | ✓ | ✗ (the web edition has no server) | |
 | Worker or engine cannot load its models | ✓ (3.5) | ✓ (3.5) | |
 | Refresh keeps the focus (FR-43) | ✗ | ✗ | Static and jsdom checks only |
-| Keyboard and screen reader (QR-10) | ✗ | ✗ | Static checks only |
+| Keyboard and screen reader (QR-10) | ✓ keyboard only: upload, view, download, close (3.6) | ✗ (the page is shared) | Screen reader: static checks only |
 | Web only: precision, works offline, nothing leaves the device, compute mode, console | n/a | ✓ (the download progress line only with made-up events) | |
 | Web only: a reload while a job runs | n/a | ✗ | Node |
 
@@ -406,7 +405,59 @@ for that model name.
 **Counts after:** `./t.sh` 534; `./e2e.sh` 25; `npm test` 268;
 `./web/e2e.sh` 13; typecheck clean.
 
-Left in phase 3: **3.6**, the next tier.
+**Phase 3, step 3.6, done on 2026-12-21.** Test code only.
+
+**Server**, four scenarios:
+
+- **The text so far is shown while recording** (FR-54). A pass keeps only
+  words that end at least 5 seconds before the newest audio (FR-52). So the
+  scenario makes the fake microphone talk on after its sentence;
+  `MicrophoneDecoder.says` in `tests/e2e/conftest.py` lets it.
+- **A cancelled recording** (FR-58): it stops by itself, and the server's
+  file no longer grows.
+- **A meeting** recorded with the shared tab's audio and the microphone
+  (FR-59, FR-60). `getDisplayMedia` is stubbed with a share that plays a
+  tone, as the "share without audio" scenario already did; Chromium's real
+  tab capture is not used.
+- **A keyboard-only journey** (QR-10): reach the upload slot, View, the
+  `.md` link and Escape with Tab and keys alone. Focus returns to View.
+
+**Web edition**, one test: a cancelled recording stops by itself (FR-58).
+The other three are not repeated there:
+
+- **Keyboard and meeting:** they exercise only the page, which is shared.
+- **The text so far:** the web fake microphone says one sentence that never
+  settles. It stays with the Node tests rather than gaining another engine
+  option.
+
+**Red, against deliberate breaks:**
+
+- the text-so-far box left empty;
+- a refused piece no longer stopping the recorder;
+- the shared audio dropped;
+- the upload slot ignoring Enter and Space.
+
+All five new tests failed.
+
+**Counts after:** `./t.sh` 534; `./e2e.sh` 29 (was 25); `./web/e2e.sh` 14
+(was 13); typecheck clean. `npm test` was not rerun: no web source changed.
+
+**Phase 3 is done.**
+
+**Open question found by phase 3** (behaviour, so not changed here):
+
+- **What the page says when the user cancels their own recording.** Both
+  editions tell the user to save the recording and "upload it below to
+  transcribe it", which they just chose not to do.
+  - The server's note: "The server no longer accepts this recording (cannot
+    add audio to a job that is cancelled)."
+  - The web edition's note: "The server cannot be reached." The engine's
+    refusal reaches the page without a status, so `recorder.js` retries the
+    piece four more times, 2 seconds apart, before giving up; the web
+    edition has no server.
+
+  The tests assert only that the recording stops and the job is cancelled,
+  not the wording.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

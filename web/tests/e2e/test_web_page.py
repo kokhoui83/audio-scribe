@@ -93,6 +93,22 @@ def test_a_recording_is_made_and_transcribed(ui):
     expect(ui.page.locator("#viewer-text")).to_contain_text("Hello from the microphone.")
 
 
+def test_a_cancelled_recording_stops_and_accepts_no_more_audio(ui):
+    # FR-58 (as on the server): the engine refuses the next piece of a
+    # cancelled recording, and the page stops recording by itself.
+    record = ui.page.locator("#record")
+    record.click()
+    expect(record).to_have_text("Stop")
+    row = ui.page.locator("tr[data-job-id]", has_text="Recording ")
+    expect(row).to_be_visible()
+    ui.page.wait_for_timeout(6_000)  # let one piece arrive
+    row.get_by_role("button", name=re.compile(r"^Cancel ")).click()
+    expect(_status(row)).to_have_text("cancelled", timeout=20_000)
+    # A piece is sent every 5 seconds; the refusal of the next one stops it.
+    expect(record).to_have_text("Record", timeout=20_000)
+    expect(_status(row)).to_have_text("cancelled")
+
+
 def test_the_precision_choice_is_remembered(ui):
     # FR-72: the precision is the user's choice, remembered per device.
     select = ui.page.locator("#precision")

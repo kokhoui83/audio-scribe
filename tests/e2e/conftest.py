@@ -27,13 +27,16 @@ WAIT_MS = 10_000  # the page refreshes every 2 seconds; a state is awaited for a
 
 
 class MicrophoneDecoder(FakeDecoder):
-    """The fake microphone makes real audio, which is not text: whatever is recorded 'says' one sentence."""
+    """The fake microphone makes real audio, which is not text: whatever is recorded 'says' one sentence,
+    or what a scenario sets in `says`."""
+
+    says = recording(("anna", MICROPHONE_SAYS))
 
     def _whole(self, path):
         try:
             content = path.read_text(encoding="utf-8")
         except UnicodeDecodeError:
-            content = recording(("anna", MICROPHONE_SAYS))
+            content = self.says
         return self.parse(content, path.name)
 
 
