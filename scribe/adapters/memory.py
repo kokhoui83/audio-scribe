@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime
 
 from scribe.domain.job import Job, JobStatus
-from scribe.domain.worker import WorkerState
+from scribe.domain.worker_state import WorkerState
 
 
 class InMemoryJobRepository:

@@ -11,7 +11,7 @@ from typing import BinaryIO
 from scribe.domain.draft import Draft
 from scribe.domain.job import RECORDING, Job, JobOptions, JobStatus
 from scribe.domain.rendering import render
-from scribe.domain.worker import WorkerState
+from scribe.domain.worker_state import WorkerState
 
 from .ports import Clock, FileStore, JobRepository, WorkerRegistry
 

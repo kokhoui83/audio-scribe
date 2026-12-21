@@ -13,7 +13,7 @@ from typing import BinaryIO, Protocol
 
 from scribe.domain.job import Job, JobOptions, JobStatus
 from scribe.domain.transcript import SpeakerTurn, Word
-from scribe.domain.worker import WorkerState
+from scribe.domain.worker_state import WorkerState
 
 # Called with a fraction 0..1. May raise to abort the running step.
 Progress = Callable[[float], None]

@@ -194,7 +194,7 @@ def test_nothing_leaves_the_device_while_a_file_is_transcribed(ui, site):
     # may fetch its own files from where it is served, and nothing else: no
     # request to another origin, and no request that sends anything (only
     # GET). The real models' one-time download from the model hub is the one
-    # exception (CSP connect-src, tests/unit/test_web_nginx.py); the fake
+    # exception (CSP connect-src, tests/tooling/test_web_nginx.py); the fake
     # engine downloads nothing.
     requests = []
     ui.page.context.on("request", lambda request: requests.append((request.method, request.url)))

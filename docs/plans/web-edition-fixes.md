@@ -107,27 +107,27 @@ removed)
 - **2** (HIGH) `viewer.js` awaits `transcriptUrl`: the upload journey in
   `web/tests/e2e` asserts the download links are `blob:` URLs, five of them.
 - **3** `transcript.ts`: the divergence cases `0.1235`, `2.6755`, `-0.1235`.
-- **4** `test-diarizer.test.ts`: the package's progress objects arrive as
+- **4** `diarizer.test.ts`: the package's progress objects arrive as
   fractions, never NaN.
-- **5** `tests/unit/test_ci_workflow.py`: the `web-tests` job runs `npm ci`,
+- **5** `tests/tooling/test_ci_workflow.py`: the `web-tests` job runs `npm ci`,
   typecheck, `npm test` and `./web/e2e.sh`. (That the job runs on GitHub is
   not verified.)
-- **6** `test-transport-local.test.ts`: a worker error rejects the waiting
+- **6** `transport-local.test.ts`: a worker error rejects the waiting
   call; a call is given up on after its time limit.
-- **7** `test-engine.test.ts`: a failing tick reaches the page as an error
+- **7** `engine.test.ts`: a failing tick reaches the page as an error
   `state` event.
-- **9** `tests/unit/test_web_artifacts_script.py`: a corrupt download is
+- **9** `tests/tooling/test_web_artifacts_script.py`: a corrupt download is
   fetched again and accepted; one that stays corrupt fails and leaves no file.
-- **10** `test_rendering.test.ts`: 62.5 ms and 187.5 ms round to the even
+- **10** `rendering.test.ts`: 62.5 ms and 187.5 ms round to the even
   millisecond, as Python does.
-- **11** `test-engine.test.ts`: `created` has second precision and `+00:00`.
-- **13** `test_processor_renewal.test.ts`: a lost owner surfaces before the
+- **11** `engine.test.ts`: `created` has second precision and `+00:00`.
+- **13** `processor-renewal.test.ts`: a lost owner surfaces before the
   result is used.
-- **14, 18** `test-transport-local.test.ts`: the list asks for 500; upload and
+- **14, 18** `transport-local.test.ts`: the list asks for 500; upload and
   piece move their buffers to the worker.
-- **15, and the eviction half of 8** `test-service-worker.test.ts`: an error
+- **15, and the eviction half of 8** `service-worker.test.ts`: an error
   response is not cached; activating deletes caches of older builds.
-- **16** `test-transport-local.test.ts`: the engine never makes or revokes a
+- **16** `transport-local.test.ts`: the engine never makes or revokes a
   download URL. The first fix revoked every earlier URL whenever a new one was
   requested, which killed four of the viewer's five links ("file not found" in a
   new tab); found by use. A second fault, also found by use: a browser's
@@ -137,7 +137,7 @@ removed)
   `download` name. Checked by hand: downloads work in Brave (where the faults
   were seen), Chrome and Edge; the upload journey downloads the first and last
   link in Chromium.
-- **17** `tests/unit/test_web_nginx.py`: the security headers and a CSP that
+- **17** `tests/tooling/test_web_nginx.py`: the security headers and a CSP that
   allows only its own scripts and no framing.
 - **20** `models.ts`: `sizes_from_files` adds the two files the hub lists.
 

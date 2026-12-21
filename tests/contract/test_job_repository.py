@@ -13,7 +13,7 @@ import pytest
 from scribe.domain.draft import Draft
 from scribe.domain.job import RECORDING, InvalidTransition, Job, JobOptions, JobStatus, RetryPolicy
 from scribe.domain.transcript import SpeakerTurn, Word, build_transcript
-from scribe.domain.worker import READY, WorkerState
+from scribe.domain.worker_state import READY, WorkerState
 from tests.verifies import verifies
 
 T0 = datetime(2026, 1, 1, 12, 0, tzinfo=UTC)
