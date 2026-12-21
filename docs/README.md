@@ -32,7 +32,7 @@
 | Plan | Status |
 | --- | --- |
 | [Logging to files, the console and the browser console](plans/logging.md) | done |
-| [Repository refactor, guarded by tests](plans/repository-refactor.md) | phases 0 and 1 done (1.3 waits for the web edition's step 19); phases 2–4 open |
+| [Repository refactor, guarded by tests](plans/repository-refactor.md) | phases 0 to 2 done (1.3 waits for the web edition's step 19); phases 3 and 4 open |
 | [The web edition](plans/web-edition.md) | in implementation; step 19 (real-model verification) open |
 | [The web edition's review fixes](plans/web-edition-fixes.md) | done |
 | [Archive and delete](plans/archive.md) | done |

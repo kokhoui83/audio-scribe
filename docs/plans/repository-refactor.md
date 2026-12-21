@@ -241,6 +241,24 @@ missing database in the image. Each failed with a message naming the cause.
 (was 492); `./e2e.sh` 18; `npm run typecheck` clean; `npm test` 262;
 `./web/e2e.sh` 8.
 
+**Phase 2, done on 2026-12-21.**
+
+- 2.1: `scribe/domain/worker.py` is now `worker_state.py`; seven imports
+  changed, no behaviour.
+- 2.2: the web unit tests are named after what they test, in the source's
+  kebab case: `job.test.ts`, `engine.test.ts`, `job-repository.test.ts`.
+  The three that were `snake_case` (`job_repository`, `processor_renewal`,
+  `service_lock`) cover behaviour across modules, not one module.
+- 2.3: `test_ci_workflow.py`, `test_web_nginx.py` and
+  `test_web_artifacts_script.py` are in `tests/tooling/`.
+  `development.md` now says which folder a test belongs in.
+  `tests/integration/test_mac_script.py` stays where it is: it checks a
+  product command (QR-09), not the tooling.
+
+No test was changed to make a step pass. Counts before and after were equal:
+`./t.sh` 534, `./e2e.sh` 20, `npm run typecheck` clean, `npm test` 267,
+`./web/e2e.sh` 9.
+
 **Open questions found by phase 0** (behaviour, so not changed here):
 
 - **QR-07 said "standard output"; the watcher and the worker logged to

@@ -57,6 +57,18 @@ test. Tag scenarios with `@FR-nn`; mark a pytest test with
 `./t.sh -m FR-nn` find it. `tests/unit/test_docs_links.py` checks every
 relative link in the documentation, headings included.
 
+**Where a test goes.**
+
+| Folder | What it tests |
+| --- | --- |
+| `tests/unit` | The domain, the adapters, the entrypoints and the repository's own rules (layers, links, traceability), each in isolation. |
+| `tests/contract` | What every `JobRepository` must do, run against each implementation. |
+| `tests/integration` | The API over HTTP, the file store, and the programs the server drives (ffmpeg, whisper.cpp, `scripts/mac.sh`), real or stand-ins. It also starts the `tests/js` run. |
+| `tests/acceptance` | The steps for the scenarios in `tests/features`. |
+| `tests/e2e` | The steps for the browser journeys in `tests/features/e2e`, run by `./e2e.sh`. |
+| `tests/js` | The page's scripts under jsdom. |
+| `tests/tooling` | The files around the code: the CI workflow, the web profile's nginx config and its artifact download script. |
+
 **The web edition** (`web/`) has its own tests, which `./t.sh` does not run:
 
 ```sh
