@@ -130,6 +130,10 @@ export const MICROPHONE_SAYS = "Hello from the microphone.";
 // no speech model is ever loaded (QR-06). The decoder reads the job's file
 // from the store; a "recording" text file is parsed as such, and real audio
 // (a microphone tone) stands in for one known sentence.
+// What the fake engine's failing mode (model "fake-unloadable") reports: the
+// e2e's way to show the page a model that cannot be loaded (FR-79).
+export const FAKE_LOAD_FAILURE = "the fake speech models cannot be loaded (the failing mode of the tests)";
+
 export function fake_engines(files: FileStore): Engines {
   return {
     decoder: new FakeDecoder(async (name) => {

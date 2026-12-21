@@ -17,7 +17,7 @@ import { load_silero_vad } from "../adapters/silero-vad.ts";
 import { load_diarizer } from "../adapters/diarizer.ts";
 import { JobService } from "../application/service.ts";
 import { LOADING, Worker } from "../application/worker.ts";
-import { fake_engines } from "../application/fakes.ts";
+import { FAKE_LOAD_FAILURE, fake_engines } from "../application/fakes.ts";
 import type { Engines } from "../application/processing.ts";
 import { Job, JobOptions, JobStatus, RecordingPolicy, RetryPolicy } from "../domain/job.ts";
 import { FORMATS } from "../domain/rendering.ts";
@@ -207,6 +207,8 @@ export class Engine {
     if (this.#options.engines) return this.#options.engines();
     // The fake mode (the e2e's): no speech model is loaded (QR-06).
     if (this.#options.model === "fake") return fake_engines(this.#files);
+    // Its failing mode: the e2e's models that cannot be loaded (FR-79).
+    if (this.#options.model === "fake-unloadable") throw new Error(FAKE_LOAD_FAILURE);
     // The VAD pre-pass loads first: silence must never reach the recogniser
     // (FR-14), and the recogniser is built around the detector.
     const vad = this.#options.vad

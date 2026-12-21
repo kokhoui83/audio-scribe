@@ -6,12 +6,13 @@ them (so the names the page gives its buttons are tested too). What the speech m
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from tests.fakes import recording
+from tests.fakes import NOT_AUDIO, recording
 
 scenarios("e2e/web_page.feature")
 
@@ -55,6 +56,14 @@ def _(ui, server):
     expect(ui.page.locator("#workers .chip")).to_be_visible()
 
 
+@given(parsers.parse('a second worker cannot load its models because "{reason}"'))
+def _(world, notes, reason):
+    # The first worker has loaded its models already (Background); a new one fails to.
+    world.engines_error = reason
+    notes["unloadable"] = world.make_worker("worker-2", world.recognizer)
+    notes["unloadable"].tick()
+
+
 @given(parsers.parse('"{name}" has been uploaded'))
 def _(ui, world, name):
     world.clock.advance(
@@ -83,6 +92,29 @@ def _(ui, name, datatable):
 @when(parsers.parse('the user uploads an empty file "{name}"'))
 def _(ui, name):
     _upload(ui, name, "")
+
+
+@when(parsers.parse('the user uploads "{name}" that is not audio'))
+def _(ui, name):
+    _upload(ui, name, NOT_AUDIO)
+    expect(_row(ui, name)).to_be_visible()
+
+
+@when(parsers.parse('the user sets the language to "{language}"'))
+def _(ui, language):
+    ui.page.get_by_label("Language").fill(language)
+
+
+@when("the user turns speaker identification off")
+def _(ui):
+    ui.page.get_by_label("Identify speakers").uncheck()
+
+
+@when(parsers.parse('the user downloads the "{key}" transcript'))
+def _(ui, notes, key):
+    with ui.page.expect_download() as download:
+        ui.page.locator("#downloads a", has_text=key).click()
+    notes["download"] = download.value
 
 
 @when(parsers.parse('the user views "{name}"'))
@@ -177,6 +209,11 @@ def _(world):
     world.work()
 
 
+@when("the worker that cannot load its models tries to take a job")
+def _(notes):
+    assert notes["unloadable"].tick() is False, "a worker without models took a job"
+
+
 @when("the server cannot be reached")
 def _(ui):
     ui.page.route("**/api/**", lambda route: route.abort())
@@ -226,6 +263,27 @@ def _(ui, speaker, words):
     expect(turns).to_have_count(1)
 
 
+@then(parsers.parse('the transcript says "{words}"'))
+def _(ui, words):
+    expect(ui.page.locator("dialog[open] .turn").filter(has_text=words)).to_have_count(1)
+
+
+@then("the transcript names no speaker")
+def _(ui):
+    expect(ui.page.locator("dialog[open] .turn").first).to_be_visible()
+    expect(ui.page.locator("dialog[open] .turn .who")).to_have_count(0)
+
+
+@then(parsers.parse('the saved file is named "{name}"'))
+def _(notes, name):
+    assert notes["download"].suggested_filename == name
+
+
+@then(parsers.parse('the saved file says "{text}"'))
+def _(notes, text):
+    assert text in Path(notes["download"].path()).read_text(encoding="utf-8")
+
+
 @then(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
 def _(ui, label, name):
     expect(_button(ui, label, name)).to_be_focused()
@@ -249,6 +307,11 @@ def _(ui):
 @then("the page says that it cannot reach the server")
 def _(ui):
     expect(ui.page.locator("#banners .banner")).to_contain_text("cannot reach the server")
+
+
+@then(parsers.parse('the page warns "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("#banners .banner").filter(has_text=text)).to_have_count(1)
 
 
 @then("the page says that nothing is wrong")

@@ -125,4 +125,7 @@ every domain change.
   loaded in any automated test.
 - The browser journeys (`./web/e2e.sh`) run the built page in Chromium,
   with the fake speech engine (QR-06), in the same pytest-and-Playwright
-  stack as the server's e2e — one browser-test stack serves both.
+  stack as the server's e2e — one browser-test stack serves both. The page
+  asks for the fake engine with `window.__SCRIBE_ENGINE_OPTIONS__ = { model:
+  'fake' }`; `model: 'fake-unloadable'` is its failing mode, which cannot
+  load and says so (FR-79). Neither loads a speech model.
