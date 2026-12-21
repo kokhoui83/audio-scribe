@@ -528,6 +528,13 @@ def _(ui, text):
     expect(ui.page.locator("#record-note")).to_contain_text(text)
 
 
+@then("the note next to the keys offers nothing to save")
+def _(ui):
+    note = ui.page.locator("#record-note")
+    expect(note.get_by_role("link")).to_have_count(0)
+    expect(note.locator(".error")).to_have_count(0)
+
+
 @when("the user starts testing the input")
 def _(ui):
     ui.page.locator("#test").click()

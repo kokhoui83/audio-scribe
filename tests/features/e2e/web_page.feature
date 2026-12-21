@@ -253,12 +253,14 @@ Feature: The web page in a browser
     When the user stops recording
     Then a recording is listed as "queued"
 
-  @FR-58
+  @FR-58 @FR-82
   Scenario: A recording that is cancelled stops and accepts no more audio
     When the user starts recording with the microphone
     And the server has received a piece of the recording
     And the user cancels the recording in the list
     Then the recording stops by itself
+    And the note next to the keys says "was cancelled"
+    And the note next to the keys offers nothing to save
     And a recording is listed as "cancelled"
     And the recording on the server no longer grows
 

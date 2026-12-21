@@ -226,7 +226,11 @@ an empty draft, so there is one pipeline, not two.
 If no audio arrives for `RECORDING_IDLE_SECONDS`, the next pass ends the
 recording itself. The web page keeps the recording in memory until the server
 has confirmed all of it, and offers it as a download if the server refuses a
-piece (job cancelled or deleted) or stays unreachable.
+piece (job deleted or ended) or stays unreachable. When a piece fails, the page
+first asks for the job: if the user cancelled it, the page stops recording and
+says so, without a failure or a copy to save (FR-82). It asks the job rather
+than reading the refusal because the web edition's engine refuses in its own
+words, without an HTTP status.
 
 ### What a failure leaves behind
 
@@ -236,7 +240,8 @@ piece (job cancelled or deleted) or stays unreachable.
 | Worker stopped during a pass | Job released; nothing lost but that pass. |
 | No worker, or a long queue | Audio keeps being stored. The recording is transcribed later, in fewer and larger passes. |
 | Browser closed, connection lost | Recording ended after the idle time and transcribed. |
-| Job cancelled or deleted while recording | Further pieces are refused; the page offers its copy as a download. |
+| Job cancelled while recording | Further pieces are refused; the page stops recording and says the recording was cancelled. |
+| Job deleted while recording | Further pieces are refused; the page offers its copy as a download. |
 
 ## The web page
 
