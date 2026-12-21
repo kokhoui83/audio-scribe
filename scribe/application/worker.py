@@ -8,7 +8,7 @@ from collections.abc import Callable
 from datetime import timedelta
 
 from scribe.domain.job import RecordingPolicy, RetryPolicy
-from scribe.domain.worker import ERROR, READY, WorkerState
+from scribe.domain.worker_state import ERROR, READY, WorkerState
 
 from .ports import Clock, FileStore, JobRepository, WorkerRegistry
 from .processing import Engines, JobProcessor

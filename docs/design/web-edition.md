@@ -19,7 +19,7 @@ every domain change.
 | `draft.py` | `draft.ts` | `tests/unit/test_draft.py` | `web/tests/unit/test_draft.test.ts` |
 | `transcript.py` | `transcript.ts` | `tests/unit/test_transcript.py` | `web/tests/unit/test_transcript.test.ts` |
 | `rendering.py` | `rendering.ts` | `tests/unit/test_rendering.py` | `web/tests/unit/test_rendering.test.ts` |
-| `worker.py` | `application/worker.ts` (minus the worker registry: the engine's state is the worker state, QR-13) | — | `web/tests/unit/test-engine.test.ts` |
+| `worker_state.py` | `application/worker.ts` (minus the worker registry: the engine's state is the worker state, QR-13) | — | `web/tests/unit/test-engine.test.ts` |
 | `application/ports.py` | `application/ports.ts` (step 6) | — | — |
 | `tests/fakes.py` | `application/fakes.ts` (step 6) | — | — |
 

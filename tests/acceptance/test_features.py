@@ -10,7 +10,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from scribe.application.management import EmptyUpload, OriginalMissing, TranscriptNotReady
 from scribe.application.ports import OutOfSequence
 from scribe.domain.job import InvalidTransition, JobOptions
-from scribe.domain.worker import ERROR, READY
+from scribe.domain.worker_state import ERROR, READY
 from scribe.entrypoints.api import job_view
 from tests.fakes import NOT_AUDIO, recording
 

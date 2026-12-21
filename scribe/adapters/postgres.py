@@ -25,7 +25,7 @@ from psycopg_pool import ConnectionPool
 from scribe.domain.draft import Draft
 from scribe.domain.job import Job, JobOptions, JobStatus
 from scribe.domain.transcript import Transcript
-from scribe.domain.worker import WorkerState
+from scribe.domain.worker_state import WorkerState
 
 log = logging.getLogger(__name__)
 
