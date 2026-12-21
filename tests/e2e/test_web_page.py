@@ -64,6 +64,13 @@ def _(world, notes, reason):
     notes["unloadable"].tick()
 
 
+@given(parsers.parse('the microphone talks on after saying "{text}"'))
+def _(world, text):
+    # A pass keeps only words that end well before the newest audio (FR-52): twenty more words put the
+    # sentence about ten seconds back.
+    world.decoder.says = recording(("anna", text), ("anna", " ".join(["on"] * 20)))
+
+
 @given(parsers.parse('"{name}" has been uploaded'))
 def _(ui, world, name):
     world.clock.advance(
@@ -204,6 +211,63 @@ def _(ui, seconds):
 # ------------------------------------------------------------ the system
 
 
+def _recording_job(world):
+    jobs = [job for job in world.jobs.list() if job.is_recording]
+    assert jobs, "no recording on the server"
+    return jobs[0]
+
+
+@when("the server has received a piece of the recording")
+def _(ui, world):
+    for _ in range(150):
+        if _recording_job(world).size_bytes > 0:
+            return
+        ui.page.wait_for_timeout(100)
+    raise AssertionError("no piece of the recording reached the server")
+
+
+@when("the user cancels the recording in the list")
+def _(ui):
+    row = ui.page.locator("tr[data-job-id]", has_text="Recording ")
+    row.get_by_role("button", name=re.compile(r"^Cancel ")).click()
+
+
+def _tab_to(ui, target) -> None:
+    """Moves the keyboard focus with Tab only, as someone without a mouse does, until it reaches `target`."""
+    for _ in range(120):
+        if target.evaluate("element => element === document.activeElement"):
+            return
+        ui.page.keyboard.press("Tab")
+    raise AssertionError(f"Tab never reached {target}")
+
+
+@when(parsers.parse('the user chooses "{name}" with the keyboard'))
+def _(ui, name):
+    _tab_to(ui, ui.page.locator("#drop"))
+    with ui.page.expect_file_chooser() as chooser:
+        ui.page.keyboard.press("Enter")
+    chooser.value.set_files(
+        files=[{"name": name, "mimeType": "audio/mpeg", "buffer": DEFAULT_SPEECH.encode()}]
+    )
+
+
+@when(parsers.parse('the user tabs to "{label}" and presses Enter'))
+def _(ui, notes, label):
+    target = (
+        ui.page.get_by_role("button", name=label, exact=True)
+        .or_(ui.page.get_by_role("link", name=label, exact=True))
+        .first
+    )
+    _tab_to(ui, target)
+    ui.page.once("download", lambda download: notes.__setitem__("download", download))
+    ui.page.keyboard.press("Enter")
+
+
+@when("the user presses Escape")
+def _(ui):
+    ui.page.keyboard.press("Escape")
+
+
 @when("the worker processes the queue")
 def _(world):
     world.work()
@@ -274,14 +338,46 @@ def _(ui):
     expect(ui.page.locator("dialog[open] .turn .who")).to_have_count(0)
 
 
+def _saved(ui, notes):
+    """The download the last step started; one started by a key press may arrive a moment later."""
+    for _ in range(50):
+        if "download" in notes:
+            return notes["download"]
+        ui.page.wait_for_timeout(100)
+    raise AssertionError("no file was saved")
+
+
 @then(parsers.parse('the saved file is named "{name}"'))
-def _(notes, name):
-    assert notes["download"].suggested_filename == name
+def _(ui, notes, name):
+    assert _saved(ui, notes).suggested_filename == name
 
 
 @then(parsers.parse('the saved file says "{text}"'))
-def _(notes, text):
-    assert text in Path(notes["download"].path()).read_text(encoding="utf-8")
+def _(ui, notes, text):
+    assert text in Path(_saved(ui, notes).path()).read_text(encoding="utf-8")
+
+
+@then(parsers.parse('the text so far says "{text}"'))
+def _(ui, text):
+    expect(ui.page.locator("#so-far")).to_contain_text(text)
+
+
+@then("the recording stops by itself")
+def _(ui):
+    # The next piece the page sends is refused; a piece is sent every 5 seconds.
+    expect(ui.page.locator("#record")).to_have_text("Record", timeout=15_000)
+
+
+@then("the recording on the server no longer grows")
+def _(ui, world):
+    size = _recording_job(world).size_bytes
+    ui.page.wait_for_timeout(6_000)  # longer than the page takes to send a piece
+    assert _recording_job(world).size_bytes == size
+
+
+@then("the transcript is closed")
+def _(ui):
+    expect(ui.page.locator("dialog#viewer[open]")).to_have_count(0)
 
 
 @then(parsers.parse('the keyboard focus is on "{label}" for "{name}"'))
@@ -390,6 +486,29 @@ navigator.mediaDevices.getDisplayMedia = async () => {
   return canvas.captureStream();
 };
 """
+
+
+SHARE_WITH_AUDIO = """
+navigator.mediaDevices.getDisplayMedia = async () => {
+  const context = new AudioContext();
+  const tone = context.createOscillator();
+  const level = context.createGain();
+  level.gain.value = 0.3;
+  const out = context.createMediaStreamDestination();
+  tone.connect(level).connect(out);
+  tone.start();
+  const stream = document.createElement("canvas").captureStream();
+  out.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
+  return stream;
+};
+"""
+
+
+@given("the browser shares tabs with their audio")
+def _(ui, server):
+    ui.page.add_init_script(SHARE_WITH_AUDIO)
+    ui.page.goto(server)
+    expect(ui.page.locator("#workers .chip")).to_be_visible()
 
 
 @given("the browser shares tabs without their audio")
