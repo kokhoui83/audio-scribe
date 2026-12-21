@@ -7,7 +7,7 @@
 
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { Worker } from "../../src/application/worker.ts";
+import { ERROR, LOADING, READY, Worker } from "../../src/application/worker.ts";
 import { InMemoryFileStore, InMemoryJobRepository } from "../../src/adapters/memory.ts";
 import { FakeClock, fake_engines } from "../../src/application/fakes.ts";
 import { RetryPolicy } from "../../src/domain/job.ts";
@@ -52,5 +52,35 @@ describe("the worker's model load", () => {
     assert.equal(await worker.tick(), false); // the first load fails; the queue is left alone
     assert.equal(await worker.tick(), false); // the retry loads the models; the queue is empty
     assert.equal(loads, 2);
+  });
+});
+
+describe("the worker's state", () => {
+  // QR-11, QR-13: the page shows the engine's state as the worker's. It is
+  // "ready" only once the models are loaded and the device is known; before
+  // that it is "loading", as the server's worker says (a first run's download
+  // takes minutes).
+  test("is loading until the models are there, then ready on its device", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const files = new InMemoryFileStore();
+    const worker = make_worker(async () => {
+      await gate;
+      return fake_engines(files);
+    });
+    assert.equal(worker.state.status, LOADING);
+    const tick = worker.tick();
+    assert.equal(worker.state.status, LOADING);
+    release();
+    await tick;
+    assert.deepEqual([worker.state.status, worker.state.device], [READY, "cpu"]);
+  });
+
+  test("is an error, with the reason, when the models cannot be loaded", async () => {
+    const worker = make_worker(async () => {
+      throw new Error("the network is down");
+    });
+    await worker.tick();
+    assert.deepEqual([worker.state.status, worker.state.message], [ERROR, "the network is down"]);
   });
 });
