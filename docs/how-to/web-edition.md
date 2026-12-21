@@ -102,6 +102,11 @@ transformers.js itself — the worker does not cache them twice.
   startup and the model download in WebKit (Safari); the full journey in
   WebKit and everything in Firefox are not verified (the plan says so, rather
   than leaving it out).
+- **What happened.** There are no log files: the page and its engine write
+  errors, warnings and the main events to the browser's console (F12, then
+  Console; filter by `scribe:`). The engine's lines say which model it
+  loads, on which device it is ready, and the cause of a failure, stack
+  included. They never include transcript text.
 - **Your library is the browser's.** Jobs, transcripts, drafts and speaker
   names live in IndexedDB, audio in OPFS; clearing the site's data clears
   the library. There is no server-side copy to fall back on.

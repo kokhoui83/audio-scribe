@@ -254,5 +254,8 @@ def create_app(service: JobService) -> FastAPI:
 def build() -> FastAPI:
     """Factory for uvicorn: ``uvicorn --factory scribe.entrypoints.api:build``."""
     from scribe import bootstrap
+    from scribe.entrypoints import logs
 
+    logs.configure()
+    logs.write_to(bootstrap.settings().data_dir / "logs" / "api.log")
     return create_app(bootstrap.job_service())

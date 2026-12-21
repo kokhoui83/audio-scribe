@@ -11,6 +11,34 @@ curl -s localhost:8090/api/health | jq
 The web page shows the same: worker state at the top, a red banner when
 something needs attention.
 
+### Log files
+
+Every component also writes its log to the data folder, where it outlives
+the containers and can be sent to whoever helps:
+
+| File | Written by |
+| --- | --- |
+| `data/logs/api.log` | the API, including uvicorn's start-up and request lines |
+| `data/logs/watcher.log` | the inbox watcher and the housekeeping |
+| `data/logs/worker-<id>.log` | each worker; `<id>` is the name on its chip at the top of the page |
+
+A file is rotated at 10 MB, and the 5 before it are kept (`api.log.1` …
+`api.log.5`), so one component uses at most about 60 MB. The same lines go
+to standard output, which is what `docker compose logs` shows.
+
+A recreated worker container gets a new id, so the files of earlier workers
+stay behind. Delete `worker-*.log*` files whose worker no longer exists. If
+the data folder cannot be written, a component says so in
+`docker compose logs` and goes on logging to the console only.
+
+### The browser console
+
+The page writes errors, warnings and the main events (a file submitted, a
+recording started and stopped, a job done or failed, a worker ready, the
+connection lost and back) to the browser's console. Open the developer tools
+(F12, or Cmd-Option-J on a Mac), choose Console, and filter by `scribe:`. Its
+lines never include transcript text.
+
 ## Common situations
 
 **"Worker cannot start: HF_TOKEN is not set"** — follow

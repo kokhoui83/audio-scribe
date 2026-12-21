@@ -345,6 +345,33 @@ layout, and it reports a page as hidden unless it is told to pretend otherwise.
 **Caching.** The page and its files are sent with `Cache-Control: no-cache`, so
 an upgraded system is not hidden behind a cached script.
 
+## Logging
+
+Each server process (API, watcher, worker) logs to standard output and to its
+own file in `data/logs/` (QR-07). The process first sets up the console, so
+that a configuration error is logged, then adds its file once the settings
+say where the data folder is (`scribe/entrypoints/logs.py`). uvicorn
+configures its own loggers before it calls the API's factory, writing to
+standard error; the API takes them over, so its start-up and request lines go
+to the console and to `api.log` like every other line.
+
+One file per process, because Python's rotating file handler is not safe
+across processes: when one rotates the file, the others go on writing into
+the renamed one. Workers can run several at a time, so each writes
+`worker-<worker id>.log`. A file that cannot be opened leaves the process
+logging to the console: the work matters more than the record of it.
+
+The page writes to the browser console through `static/js/log.js` (QR-14):
+`showProblem` logs every problem it shows as an error, `status.js` logs a
+banner that appears as a warning and one that goes as resolved, and a worker
+that becomes ready. `library.js` logs a job that finishes or fails while the
+page is open; it remembers the last status of every job, archived ones
+included, so that the jobs already there, a tab opened later and a job put
+back from the archive are not logged as news. The web edition's engine runs
+in a Web Worker, whose console lines appear in the same console; it logs its
+load, its device, a load that fails and an attempt that fails, with the
+cause.
+
 ## Testing strategy
 
 | Level | Where | What it proves | Needs |

@@ -113,7 +113,8 @@ is unrelated to "Speaker 1" in another).
 | QR-04 | **Security:** the web page and API are reachable from the local machine only, unless the operator opts in to exposing them. |
 | QR-05 | **Maintainability:** business rules do not depend on frameworks, the database or the speech models; these sit behind interfaces and can be replaced. |
 | QR-06 | **Testability:** all behaviour above is covered by automated tests that run without downloading any model. The main journeys through the web page are also run in a real browser against the real API (`./e2e.sh`). |
-| QR-07 | **Observability:** every component logs to standard output; failures are visible in the web page and on disk. |
+| QR-07 | **Observability:** the API, the watcher and every worker log to standard output and to their own file in the data folder's `logs/` (`api.log`, `watcher.log`, `worker-<worker id>.log`), rotated at 10 MB with 5 old files kept; a log file that cannot be written does not stop the component. Failures are visible in the web page and on disk. |
+| QR-14 | **Browser console:** the page, in both editions, writes to the browser console every error (a failed call, a microphone, recorder or engine failure), a warning when the connection is lost and a line when it is back, and one line per key event: a file submitted, a recording started and stopped, a job finished or failed, the worker or engine ready or failing. Each line starts with `scribe:`. It writes nothing else: no line for the regular refresh, no transcript text. |
 | QR-10 | **Accessibility:** the web page can be used with a keyboard and a screen reader. Banners and the recording state are announced when they change; every button and column says what it is for, including which file a button in the job list acts on; text, buttons and speaker names have a contrast of at least 4.5:1 in the light and the dark theme. |
 
 ## 4. Constraints

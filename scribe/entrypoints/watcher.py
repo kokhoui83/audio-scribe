@@ -21,6 +21,7 @@ RETRY_SECONDS = 5
 def main() -> None:
     logs.configure()
     settings = bootstrap.settings()
+    logs.write_to(settings.data_dir / "logs" / "watcher.log")
     watcher, housekeeper = bootstrap.inbox_watcher(), bootstrap.housekeeper()
     stop = threading.Event()
     for signum in (signal.SIGTERM, signal.SIGINT):

@@ -3,6 +3,7 @@
 // as a download if something goes wrong.
 
 import { $, clock, el, pad } from "./dom.js";
+import { logError, logInfo } from "./log.js";
 import { showProblem } from "./problems.js";
 import { refresh } from "./refresh.js";
 import { createInputTest } from "./inputtest.js";
@@ -100,6 +101,7 @@ function begin(source, release, job, mime) {
   showRecordButton(true);
   $("so-far").textContent = "";
   recordNote(`Recording "${job.filename}".`);
+  logInfo(`recording started: ${job.filename}`);
   refresh();
 }
 
@@ -134,6 +136,7 @@ function copyLink(current) {
 }
 
 async function finishRecording(current) {
+  logInfo(`recording stopped: ${current.job.filename}`);
   current.stopMeters();
   current.releaseSource();
   recording = null;
@@ -149,6 +152,7 @@ async function finishRecording(current) {
   $("record").disabled = false;
   $("so-far").hidden = true;
   if (current.problem) {
+    logError(current.problem);  // shown in the recording's note, not as a problem, so logged here
     recordNote(el("span", { className: "error" }, `${current.problem} `), copyLink(current), " and upload it below to transcribe it.");
   } else {
     recordNote(`"${current.job.filename}" is recorded. The rest is being transcribed and speakers identified; see the list below.`);

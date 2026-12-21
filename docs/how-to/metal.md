@@ -44,7 +44,7 @@ cached in `./models`. You can close the terminal; the worker keeps running.
 | `./scripts/mac.sh up` | Starts whatever is not running. Safe to repeat. |
 | `./scripts/mac.sh down` | Stops the worker and the containers. A running job goes back to the queue; data and models are kept. |
 | `./scripts/mac.sh status` | Says whether the worker runs and lists the containers. |
-| `./scripts/mac.sh logs` | Follows the worker's log, `.host-worker/worker.log`. The log of the previous run is kept as `worker.log.1`. |
+| `./scripts/mac.sh logs` | Follows the worker's log, `.host-worker/worker.log`. The log of the previous run is kept as `worker.log.1`. The worker also writes `data/logs/worker-<this Mac's name>.log`, rotated like the containers' logs (see [operations](operations.md#log-files)). |
 
 After changing `.env`, run `down` and then `up`. After an update that needs
 a newer Python, `up` builds `.venv-worker` again by itself.

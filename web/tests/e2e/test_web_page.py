@@ -214,3 +214,31 @@ def test_nothing_leaves_the_device_while_a_file_is_transcribed(ui, site):
         if (method, url) != probe and (method != "GET" or not url.startswith((site, "blob:", "data:")))
     ]
     assert sent == [], f"the page sent requests while it worked: {sent}"
+
+
+def test_what_happens_is_written_to_the_browser_console(ui):
+    # QR-14: the page's lines and the engine worker's, each starting with
+    # "scribe:". The engine says what it loads and on which device it is
+    # ready; the page says what was submitted and when it is done.
+    _upload(ui, "memo.mp3", _speech(("anna", "Hello there.")))
+    expect(_status(_row(ui, "memo.mp3"))).to_have_text("done", timeout=20_000)
+    wanted = [
+        ("info", "scribe: engine loading fake"),
+        ("info", "scribe: engine ready on cpu: fake"),
+        ("info", "scribe: worker engine ready: cpu · fake"),
+        ("info", "scribe: submitted: memo.mp3"),
+        ("info", "scribe: done: memo.mp3"),
+    ]
+
+    def missing():
+        return [(level, start) for level, start in wanted if not _logged(ui, level, start)]
+
+    for _ in range(50):
+        if not missing():
+            break
+        ui.page.wait_for_timeout(100)
+    assert missing() == [], f"not in the browser console: {missing()}; it has {ui.console}"
+
+
+def _logged(ui, level: str, start: str) -> bool:
+    return any(kind == level and text.startswith(start) for kind, text in ui.console)

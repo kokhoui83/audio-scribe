@@ -142,6 +142,8 @@ data/
               made in the page is named "Recording <date> <time>"
   archive/    originals that were transcribed, recordings included
   failed/     originals that could not be, each with <name>.error.txt
+  logs/       api.log, watcher.log, worker-<id>.log, each rotated at
+              10 MB with 5 old files kept
   .work/      internal: <job id>/<file> while queued or processing;
               a recording grows here, piece by piece, until it has ended
 ```

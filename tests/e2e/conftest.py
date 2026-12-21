@@ -42,6 +42,7 @@ class Ui:
     page: object
     opened: list[str] = field(default_factory=list)  # the pop-ups the page opened, as "type: message"
     errors: list[str] = field(default_factory=list)  # script errors the page raised
+    console: list[tuple[str, str]] = field(default_factory=list)  # (type, text) of each browser console line
 
 
 @pytest.hookimpl(wrapper=True)
@@ -112,6 +113,7 @@ def ui(browser, server, request) -> Ui:
 
     page.on("dialog", on_dialog)
     page.on("pageerror", lambda error: ui.errors.append(str(error)))
+    page.on("console", lambda message: ui.console.append((message.type, message.text)))
     yield ui
     call = getattr(request.node, "report_call", None)
     if call is None or call.failed or ui.errors:

@@ -190,6 +190,21 @@ def _(ui):
 # ------------------------------------------------------------ what is seen
 
 
+@then(parsers.parse('the browser console has the {level} "{text}"'))
+def _(ui, level, text):
+    # QR-14: the page's lines start with "scribe:"; Playwright calls console.warn's type "warning".
+    wanted = (level, f"scribe: {text}")
+
+    def logged():
+        return any(line[0] == wanted[0] and line[1].startswith(wanted[1]) for line in ui.console)
+
+    for _ in range(50):
+        if logged():
+            return
+        ui.page.wait_for_timeout(100)
+    raise AssertionError(f"the browser console has no {level} starting {wanted[1]!r}: {ui.console}")
+
+
 @then(parsers.parse('"{name}" is listed as "{status}"'))
 def _(ui, name, status):
     expect(_status(_row(ui, name))).to_have_text(status)
