@@ -490,13 +490,16 @@ The hand-written rendering tests stay.
 
 **Counts after:** `./t.sh` 570 (534 + 36); `npm test` 304 (268 + 36).
 
-**Open question found by phase 4:**
+**Question found by phase 4, since answered:**
 
-- **The JSON transcript writes whole numbers differently.** Python writes
-  `"start": 1.0`, TypeScript `"start": 1`. They are the same JSON number,
-  so any JSON reader gets the same data, but a downloaded `.json` file
-  differs byte for byte between the editions. The cases compare the json
-  format by value until this is decided.
+- **The JSON transcript wrote whole numbers differently.** Python wrote
+  `"start": 1.0`, TypeScript `"start": 1`: the same JSON number, but a
+  downloaded `.json` file differed byte for byte between the editions.
+  Fixed spec-first as FR-83 (branch `fix/json-transcript-numbers`): Python
+  now writes `1`, as JavaScript and canonical JSON do, and the shared cases
+  compare the json format exactly. Python still writes very small numbers
+  with an exponent sooner than JavaScript (`1e-05` against `0.00001`);
+  word timings in seconds do not reach that range.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

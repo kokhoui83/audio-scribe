@@ -43,9 +43,6 @@ for (const c of CASES) {
     const transcript = transcript_of(c.transcript);
     if (c.error !== undefined) {
       assert.throws(() => render(transcript, c.format, c.speaker_names), (error: Error) => error.message.includes(c.error!));
-    } else if (c.format === "json") {
-      // By value: the two languages write a whole float differently (1.0 and 1).
-      assert.deepEqual(JSON.parse(render(transcript, "json", c.speaker_names)), JSON.parse(c.expected!));
     } else {
       assert.equal(render(transcript, c.format, c.speaker_names), c.expected);
     }

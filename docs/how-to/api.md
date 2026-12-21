@@ -46,15 +46,15 @@ curl -OJ "http://localhost:8090/api/jobs/<id>/transcript?format=srt&download=1"
 Formats: `md`, `txt`, `json`, `srt`, `vtt` — all available for every finished
 job, whatever `OUTPUT_FORMATS` says.
 
-JSON shape:
+JSON shape (a whole number of seconds is written without a fraction, `20` not `20.0`):
 
 ```json
 {
-  "file": "meeting.mp3", "language": "en", "duration": 20.0,
+  "file": "meeting.mp3", "language": "en", "duration": 20,
   "speakers": ["Speaker 1", "Speaker 2"],
   "segments": [
-    {"start": 0.0, "end": 5.8, "speaker": "Speaker 1", "text": "Good morning. …",
-     "words": [{"start": 0.0, "end": 0.4, "word": " Good", "probability": 0.98}]}
+    {"start": 0, "end": 5.8, "speaker": "Speaker 1", "text": "Good morning. …",
+     "words": [{"start": 0, "end": 0.4, "word": " Good", "probability": 0.98}]}
   ]
 }
 ```
