@@ -1,7 +1,9 @@
 # Plan: refactor the repository layout, guarded by tests
 
 Status: **phases 0 to 2 done**, except 1.3, which waits for the web
-edition's step 19. Phase 3 (the browser journeys) is done. Phases 4 and 5 are not started. No behaviour has changed. See Progress at the end.
+edition's step 19. Phase 3 (the browser journeys) is done. Phase 4 has started: rendering
+runs from shared cases (4.1); transcript and job are next. Phase 5 is not
+started. No behaviour has changed by the refactor itself. See Progress at the end.
 
 ## Why
 
@@ -240,6 +242,12 @@ side changes.
 - Start with rendering (pure functions, many formats), then transcript, then
   job.
 
+| Step | What | Status |
+| --- | --- | --- |
+| 4.1 | `tests/cases/rendering.json`: every format, cue splitting, rounding, escaping, speaker names, an unknown format. | done |
+| 4.2 | Transcript building: words to segments, speaker attribution, labels. | |
+| 4.3 | The job's state rules: each transition, allowed or refused. | |
+
 Risk: the cases will find real differences. Each one is a behaviour question
 for `requirements.md`, decided and fixed spec-first in its own change. The
 refactor does not silently "fix" either side.
@@ -453,6 +461,42 @@ All five new tests failed.
   as FR-82 (branch `fix/cancelled-recording-note`): on a failed piece the
   page asks for the job, and a cancelled one ends with "… was cancelled", no
   error and no link. Both editions' cancel tests check the note.
+
+### Phase 4, step 4.1: rendering
+
+`tests/cases/rendering.json` holds 36 cases: nine transcripts (built with
+`build_transcript` from words and turns) rendered into one or more formats,
+and an unknown format that is refused. `tests/unit/test_rendering_cases.py`
+and `web/tests/unit/rendering-cases.test.ts` run every case. The expected
+outputs were produced by the Python domain once and checked by hand; from
+now on the file is the specification, edited by hand, not regenerated.
+
+Cases cover what the hand-written tests did not pin down exactly:
+
+- a cue split by length;
+- a cue split by time;
+- a cue split by a pause;
+- a word without length getting the 0.5 s minimum;
+- timestamps that sit on half a millisecond;
+- a speaker name with markup, escaped in VTT's voice tag;
+- a transcript without a file name or language.
+
+The hand-written rendering tests stay.
+
+**Red, against deliberate breaks:**
+
+- TypeScript `CUE_MAX_SECONDS` 7 → 8: one case failed;
+- Python VTT text unescaped: three cases failed.
+
+**Counts after:** `./t.sh` 570 (534 + 36); `npm test` 304 (268 + 36).
+
+**Open question found by phase 4:**
+
+- **The JSON transcript writes whole numbers differently.** Python writes
+  `"start": 1.0`, TypeScript `"start": 1`. They are the same JSON number,
+  so any JSON reader gets the same data, but a downloaded `.json` file
+  differs byte for byte between the editions. The cases compare the json
+  format by value until this is decided.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 
