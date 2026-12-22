@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from html import escape
+from typing import Any
 
 from .transcript import Transcript
 
@@ -67,7 +68,18 @@ def _plain_text(t: Transcript) -> str:
 
 
 def _json(t: Transcript) -> str:
-    return json.dumps(t.to_dict(), ensure_ascii=False, indent=2) + "\n"
+    return json.dumps(_whole_numbers(t.to_dict()), ensure_ascii=False, indent=2) + "\n"
+
+
+def _whole_numbers(value: Any) -> Any:
+    """Writes 1.0 as 1, as JavaScript does, so the web edition writes the same file (FR-83)."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, list):
+        return [_whole_numbers(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _whole_numbers(item) for key, item in value.items()}
+    return value
 
 
 @dataclass

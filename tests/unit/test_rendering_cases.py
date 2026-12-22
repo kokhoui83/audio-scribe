@@ -36,10 +36,5 @@ def test_a_shared_rendering_case_gives_the_expected_output(case: dict[str, Any])
     if "error" in case:
         with pytest.raises(ValueError, match=case["error"]):
             render(transcript, case["format"], case.get("speaker_names"))
-    elif case["format"] == "json":
-        # By value: the two languages write a whole float differently (1.0 and 1).
-        assert json.loads(render(transcript, "json", case.get("speaker_names"))) == json.loads(
-            case["expected"]
-        )
     else:
         assert render(transcript, case["format"], case.get("speaker_names")) == case["expected"]

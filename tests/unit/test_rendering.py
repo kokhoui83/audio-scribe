@@ -6,6 +6,7 @@ import pytest
 
 from scribe.domain.rendering import FORMATS, render
 from scribe.domain.transcript import SpeakerTurn, Transcript, Word, build_transcript
+from tests.verifies import verifies
 
 
 def conversation() -> Transcript:
@@ -76,6 +77,12 @@ class TestJson:
         data = json.loads(render(conversation(), "json"))
         assert data["file"] == "meeting.mp3" and data["speakers"] == ["Speaker 1", "Speaker 2"]
         assert data["segments"][0]["words"][0] == {"start": 1.0, "end": 1.5, "word": " Hello"}
+
+    @verifies("FR-83")
+    def test_whole_seconds_are_written_without_a_fraction(self):
+        text = render(conversation(), "json")
+        assert '"duration": 3800,' in text and '"start": 1,' in text and '"end": 2.25,' in text
+        assert ".0," not in text and ".0\n" not in text
 
     def test_non_ascii_text_is_kept_readable(self):
         t = build_transcript([Word(0, 1, "你好")], None, file="a", language="zh", duration=1)
