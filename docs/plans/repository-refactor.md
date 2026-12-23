@@ -503,7 +503,7 @@ The hand-written rendering tests stay.
 
 ### Phase 4, step 4.2: transcript building
 
-`tests/cases/transcript.json` holds 16 cases. Each gives the arguments of
+`tests/cases/transcript.json` held 16 cases (17 after the FR-84 fix below). Each gives the arguments of
 `build_transcript`, and optionally speaker names applied afterwards. The
 expected value is the result's `to_dict()`, compared by value. Both
 `tests/unit/test_transcript_cases.py` and
@@ -539,18 +539,21 @@ The first run of the last break passed: with one word, either turn became
 "Speaker 1". The case gained a word in the first turn.
 
 **Counts after:** `./t.sh` 587 (571 + 16); `npm test` 320 (304 + 16).
+With the FR-84 fix below: `./t.sh` 590, `npm test` 322.
 
-**Open question found by phase 4, step 4.2:**
+**Question found by phase 4, step 4.2, since answered:**
 
-- **A paragraph's length counts differently.** Python counts characters,
-  TypeScript counts UTF-16 code units, so a character outside the Basic
-  Multilingual Plane counts 1 on the server and 2 in the web edition. Such
-  characters include 𝄞, most emoji and rare CJK characters. A paragraph
-  made of them reaches the 500-character limit sooner in the web edition,
-  which then starts a new paragraph where the server does not. The same
-  applies to the 84-character subtitle cue limit in rendering. The case
-  that shows it was held back from `tests/cases/transcript.json` until this
-  is decided.
+- **A paragraph's length counted differently.** Python counted characters,
+  TypeScript UTF-16 code units, so a character outside the Basic
+  Multilingual Plane (𝄞, most emoji, rare CJK characters) counted 1 on the
+  server and 2 in the web edition. A paragraph of them reached the
+  500-character limit sooner in the web edition, and so did a subtitle cue
+  its 84-character limit. Fixed spec-first as FR-84, on this same branch:
+  the web edition counts characters (`characters()` in
+  `web/src/domain/transcript.ts`). The held case is back in
+  `tests/cases/transcript.json` (17 cases), and
+  `tests/cases/rendering.json` gained a cue case (37). Both failed in
+  TypeScript before the fix.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 

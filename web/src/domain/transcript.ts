@@ -207,7 +207,15 @@ export function build_transcript(
 function paragraph_break(paragraph: readonly Word[], nxt: Word): boolean {
   const last = paragraph[paragraph.length - 1];
   if (nxt.segment === last.segment) return false;
-  return nxt.start - last.end > PARAGRAPH_GAP_SECONDS || paragraph.map((w) => w.text.length).reduce((a, b) => a + b, 0) > PARAGRAPH_MAX_CHARS;
+  return nxt.start - last.end > PARAGRAPH_GAP_SECONDS || paragraph.map((w) => characters(w.text)).reduce((a, b) => a + b, 0) > PARAGRAPH_MAX_CHARS;
+}
+
+// The length in characters, as Python's len() counts it: .length counts UTF-16
+// code units, so an emoji would count twice (FR-84).
+export function characters(text: string): number {
+  let count = 0;
+  for (const _ of text) count += 1;
+  return count;
 }
 
 // For each word, the speaker whose turns overlap it the most; a word that

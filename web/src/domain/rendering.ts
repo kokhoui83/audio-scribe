@@ -2,7 +2,7 @@
 // Names mirror the Python module so the two stay diffable (see the mapping table
 // in docs/design/web-edition.md).
 
-import { Transcript } from "./transcript.ts";
+import { Transcript, characters } from "./transcript.ts";
 
 // format -> media type
 export const FORMATS: Record<string, string> = {
@@ -109,7 +109,7 @@ function cues(t: Transcript): Cue[] {
     for (const w of segment.words) {
       if (
         cue &&
-        ((cue.text + w.text).trim().length > CUE_MAX_CHARS ||
+        (characters((cue.text + w.text).trim()) > CUE_MAX_CHARS ||
           w.end - cue.start > CUE_MAX_SECONDS ||
           w.start - cue.end > CUE_GAP_SECONDS)
       ) {

@@ -1,7 +1,8 @@
 // The shared transcript cases (tests/cases/transcript.json), run against the
 // TypeScript domain. The server runs the same file against the Python domain
 // (tests/unit/test_transcript_cases.py), so a difference between the two
-// domains fails one of the two suites.
+// domains fails one of the two suites. Among them: text lengths count
+// characters, not UTF-16 code units (FR-84).
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

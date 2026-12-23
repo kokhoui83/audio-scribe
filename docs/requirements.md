@@ -74,6 +74,7 @@ is unrelated to "Speaker 1" in another).
 | FR-20 | For every finished file a transcript is written to the output folder, mirroring the sub-folder the file was dropped in. |
 | FR-21 | Supported formats are Markdown, plain text, JSON (with word timings), SRT and WebVTT. Markdown is the default; the set of formats written is configurable. |
 | FR-83 | The JSON transcript writes a whole number without a fraction (`1`, not `1.0`), as JavaScript and canonical JSON do, so both editions write the same file for the same transcript. |
+| FR-84 | The length limits of a paragraph (500 characters) and of a subtitle cue (84 characters) count characters, the same in both editions: an emoji or another character outside the Basic Multilingual Plane counts as one. |
 | FR-22 | Any supported format can be fetched for any finished job through the API, regardless of which formats were written to disk. |
 | FR-23 | A transcript never overwrites the transcript of a different file with the same name. |
 | FR-24 | After success the original file is moved to an archive folder (or deleted, if so configured). |

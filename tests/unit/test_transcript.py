@@ -1,6 +1,7 @@
 """Building a speaker-attributed transcript from words and diarization turns."""
 
 from scribe.domain.transcript import SpeakerTurn, Transcript, Word, build_transcript
+from tests.verifies import verifies
 
 
 def words(*specs) -> list[Word]:
@@ -74,6 +75,12 @@ class TestParagraphs:
         long_sentence = [(i * 0.1, i * 0.1 + 0.1, " word", 0) for i in range(120)]
         t = build(words(*long_sentence, (12.0, 12.1, " Next.", 1), (12.1, 12.2, " More.", 1)))
         assert len(t.segments) == 2 and t.segments[1].text == "Next. More."
+
+    @verifies("FR-84")
+    def test_a_paragraphs_length_counts_an_emoji_as_one_character(self):
+        # 200 words of 2 characters: 400, under the limit; 600 if counted in UTF-16 code units.
+        emoji = [(i * 0.1, i * 0.1 + 0.05, " \U0001f600", i // 10) for i in range(200)]
+        assert len(build(words(*emoji, (20.1, 20.2, " end", 99))).segments) == 1
 
     def test_languages_without_spaces_are_joined_as_given(self):
         assert build(words((0, 1, "你"), (1, 2, "好"))).segments[0].text == "你好"
