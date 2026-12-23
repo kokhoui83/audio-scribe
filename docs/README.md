@@ -32,7 +32,7 @@
 | Plan | Status |
 | --- | --- |
 | [Logging to files, the console and the browser console](plans/logging.md) | done |
-| [Repository refactor, guarded by tests](plans/repository-refactor.md) | phases 0 to 2 done (1.3 waits for the web edition's step 19); phase 3 (browser journeys) done; phase 4 (shared domain cases) started with rendering; phase 5 open |
+| [Repository refactor, guarded by tests](plans/repository-refactor.md) | phases 0 to 2 done (1.3 waits for the web edition's step 19); phase 3 (browser journeys) done; phase 4 (shared domain cases): rendering and transcript building done, job next; phase 5 open |
 | [The web edition](plans/web-edition.md) | in implementation; step 19 (real-model verification) open |
 | [The web edition's review fixes](plans/web-edition-fixes.md) | done |
 | [Archive and delete](plans/archive.md) | done |

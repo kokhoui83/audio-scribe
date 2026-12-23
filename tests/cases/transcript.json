@@ -1,0 +1,1789 @@
+{
+  "about": "Transcript cases run by both domains: tests/unit/test_transcript_cases.py and web/tests/unit/transcript-cases.test.ts. transcript holds the arguments of build_transcript (words as [start, end, text, recogniser segment, probability or null]; turns as [start, end, speaker], null when speakers were not identified); speaker_names, when given, is applied afterwards with with_speaker_names; expected is the result's to_dict(), compared by value.",
+  "cases": [
+    {
+      "name": "each word goes to the speaker whose turns overlap it most",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " One",
+            0,
+            null
+          ],
+          [
+            1,
+            2,
+            " two",
+            0,
+            null
+          ],
+          [
+            2.4,
+            3.4,
+            " three",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            1.2,
+            "B"
+          ],
+          [
+            1.2,
+            2.5,
+            "A"
+          ],
+          [
+            2.5,
+            5,
+            "B"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": "Speaker 1",
+            "text": "One",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " One"
+              }
+            ]
+          },
+          {
+            "start": 1,
+            "end": 2,
+            "speaker": "Speaker 2",
+            "text": "two",
+            "words": [
+              {
+                "start": 1,
+                "end": 2,
+                "word": " two"
+              }
+            ]
+          },
+          {
+            "start": 2.4,
+            "end": 3.4,
+            "speaker": "Speaker 1",
+            "text": "three",
+            "words": [
+              {
+                "start": 2.4,
+                "end": 3.4,
+                "word": " three"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "the overlaps of one speaker's turns are added up",
+      "transcript": {
+        "words": [
+          [
+            0,
+            3,
+            " Long",
+            0,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            0.8,
+            "A"
+          ],
+          [
+            0.8,
+            1.9,
+            "B"
+          ],
+          [
+            1.9,
+            2.7,
+            "A"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1"
+        ],
+        "segments": [
+          {
+            "start": 0,
+            "end": 3,
+            "speaker": "Speaker 1",
+            "text": "Long",
+            "words": [
+              {
+                "start": 0,
+                "end": 3,
+                "word": " Long"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a word in a gap between turns takes the nearest turn",
+      "transcript": {
+        "words": [
+          [
+            2.0,
+            2.2,
+            " Gap",
+            0,
+            null
+          ],
+          [
+            5.6,
+            5.8,
+            " late",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            1,
+            "A"
+          ],
+          [
+            2.5,
+            4,
+            "B"
+          ],
+          [
+            6,
+            7,
+            "A"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 2.0,
+            "end": 2.2,
+            "speaker": "Speaker 1",
+            "text": "Gap",
+            "words": [
+              {
+                "start": 2.0,
+                "end": 2.2,
+                "word": " Gap"
+              }
+            ]
+          },
+          {
+            "start": 5.6,
+            "end": 5.8,
+            "speaker": "Speaker 2",
+            "text": "late",
+            "words": [
+              {
+                "start": 5.6,
+                "end": 5.8,
+                "word": " late"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "on equal overlap the speaker heard first in the word wins",
+      "transcript": {
+        "words": [
+          [
+            0,
+            2,
+            " Tie",
+            0,
+            null
+          ],
+          [
+            3,
+            4,
+            " next",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            3,
+            4,
+            "B"
+          ],
+          [
+            0,
+            1,
+            "A"
+          ],
+          [
+            1,
+            2,
+            "B"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 0,
+            "end": 2,
+            "speaker": "Speaker 1",
+            "text": "Tie",
+            "words": [
+              {
+                "start": 0,
+                "end": 2,
+                "word": " Tie"
+              }
+            ]
+          },
+          {
+            "start": 3,
+            "end": 4,
+            "speaker": "Speaker 2",
+            "text": "next",
+            "words": [
+              {
+                "start": 3,
+                "end": 4,
+                "word": " next"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a word as far from two turns takes the earlier one",
+      "transcript": {
+        "words": [
+          [
+            0.5,
+            0.8,
+            " Start",
+            0,
+            null
+          ],
+          [
+            2.0,
+            2.0,
+            " mid",
+            1,
+            null
+          ],
+          [
+            3.2,
+            3.5,
+            " end",
+            2,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            1,
+            "A"
+          ],
+          [
+            3,
+            4,
+            "B"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 0.5,
+            "end": 2.0,
+            "speaker": "Speaker 1",
+            "text": "Start mid",
+            "words": [
+              {
+                "start": 0.5,
+                "end": 0.8,
+                "word": " Start"
+              },
+              {
+                "start": 2.0,
+                "end": 2.0,
+                "word": " mid"
+              }
+            ]
+          },
+          {
+            "start": 3.2,
+            "end": 3.5,
+            "speaker": "Speaker 2",
+            "text": "end",
+            "words": [
+              {
+                "start": 3.2,
+                "end": 3.5,
+                "word": " end"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "speakers are numbered by their first word and unheard turns are not listed",
+      "transcript": {
+        "words": [
+          [
+            5,
+            6,
+            " First",
+            0,
+            null
+          ],
+          [
+            7,
+            8,
+            " second",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            1,
+            "Z"
+          ],
+          [
+            5,
+            6,
+            "Y"
+          ],
+          [
+            7,
+            8,
+            "X"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 5,
+            "end": 6,
+            "speaker": "Speaker 1",
+            "text": "First",
+            "words": [
+              {
+                "start": 5,
+                "end": 6,
+                "word": " First"
+              }
+            ]
+          },
+          {
+            "start": 7,
+            "end": 8,
+            "speaker": "Speaker 2",
+            "text": "second",
+            "words": [
+              {
+                "start": 7,
+                "end": 8,
+                "word": " second"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "without speaker identification no speaker is named",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Just",
+            0,
+            null
+          ],
+          [
+            1,
+            2,
+            " me.",
+            0,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0,
+            "end": 2,
+            "speaker": null,
+            "text": "Just me.",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Just"
+              },
+              {
+                "start": 1,
+                "end": 2,
+                "word": " me."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "speaker identification that found no one names no speaker",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Just",
+            0,
+            null
+          ]
+        ],
+        "turns": [],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": null,
+            "text": "Just",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Just"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a recogniser segment is never split into paragraphs",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Same",
+            0,
+            null
+          ],
+          [
+            5,
+            6,
+            " sentence.",
+            0,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0,
+            "end": 6,
+            "speaker": null,
+            "text": "Same sentence.",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Same"
+              },
+              {
+                "start": 5,
+                "end": 6,
+                "word": " sentence."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a new segment after a long silence starts a paragraph",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " First.",
+            0,
+            null
+          ],
+          [
+            2.6,
+            3,
+            " Second.",
+            1,
+            null
+          ],
+          [
+            4.5,
+            5,
+            " Third.",
+            2,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": null,
+            "text": "First.",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " First."
+              }
+            ]
+          },
+          {
+            "start": 2.6,
+            "end": 5,
+            "speaker": null,
+            "text": "Second. Third.",
+            "words": [
+              {
+                "start": 2.6,
+                "end": 3,
+                "word": " Second."
+              },
+              {
+                "start": 4.5,
+                "end": 5,
+                "word": " Third."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a paragraph past 500 characters ends at the next segment",
+      "transcript": {
+        "words": [
+          [
+            0.0,
+            0.05,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.1,
+            0.15000000000000002,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.2,
+            0.25,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.30000000000000004,
+            0.35000000000000003,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.4,
+            0.45,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.5,
+            0.55,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.6000000000000001,
+            0.6500000000000001,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.7000000000000001,
+            0.7500000000000001,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.8,
+            0.8500000000000001,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            0.9,
+            0.9500000000000001,
+            " xxxxxxxxxx",
+            0,
+            null
+          ],
+          [
+            1.0,
+            1.05,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.1,
+            1.1500000000000001,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.2000000000000002,
+            1.2500000000000002,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.3,
+            1.35,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.4000000000000001,
+            1.4500000000000002,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.5,
+            1.55,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.6,
+            1.6500000000000001,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.7000000000000002,
+            1.7500000000000002,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.8,
+            1.85,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            1.9000000000000001,
+            1.9500000000000002,
+            " xxxxxxxxxx",
+            1,
+            null
+          ],
+          [
+            2.0,
+            2.05,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.1,
+            2.15,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.2,
+            2.25,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.3000000000000003,
+            2.35,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.4000000000000004,
+            2.45,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.5,
+            2.55,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.6,
+            2.65,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.7,
+            2.75,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.8000000000000003,
+            2.85,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            2.9000000000000004,
+            2.95,
+            " xxxxxxxxxx",
+            2,
+            null
+          ],
+          [
+            3.0,
+            3.05,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.1,
+            3.15,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.2,
+            3.25,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.3000000000000003,
+            3.35,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.4000000000000004,
+            3.45,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.5,
+            3.55,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.6,
+            3.65,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.7,
+            3.75,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.8000000000000003,
+            3.85,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            3.9000000000000004,
+            3.95,
+            " xxxxxxxxxx",
+            3,
+            null
+          ],
+          [
+            4.0,
+            4.05,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.1000000000000005,
+            4.15,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.2,
+            4.25,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.3,
+            4.35,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.4,
+            4.45,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.5,
+            4.55,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.6000000000000005,
+            4.65,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.7,
+            4.75,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.800000000000001,
+            4.8500000000000005,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            4.9,
+            4.95,
+            " xxxxxxxxxx",
+            4,
+            null
+          ],
+          [
+            5.0,
+            5.05,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.1000000000000005,
+            5.15,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.2,
+            5.25,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.300000000000001,
+            5.3500000000000005,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.4,
+            5.45,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.5,
+            5.55,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.6000000000000005,
+            5.65,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.7,
+            5.75,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.800000000000001,
+            5.8500000000000005,
+            " xxxxxxxxxx",
+            5,
+            null
+          ],
+          [
+            5.9,
+            5.95,
+            " xxxxxxxxxx",
+            5,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 7,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 7,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0.0,
+            "end": 4.95,
+            "speaker": null,
+            "text": "xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx",
+            "words": [
+              {
+                "start": 0.0,
+                "end": 0.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.1,
+                "end": 0.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.2,
+                "end": 0.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.3,
+                "end": 0.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.4,
+                "end": 0.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.5,
+                "end": 0.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.6,
+                "end": 0.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.7,
+                "end": 0.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.8,
+                "end": 0.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 0.9,
+                "end": 0.95,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.0,
+                "end": 1.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.1,
+                "end": 1.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.2,
+                "end": 1.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.3,
+                "end": 1.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.4,
+                "end": 1.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.5,
+                "end": 1.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.6,
+                "end": 1.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.7,
+                "end": 1.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.8,
+                "end": 1.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 1.9,
+                "end": 1.95,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.0,
+                "end": 2.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.1,
+                "end": 2.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.2,
+                "end": 2.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.3,
+                "end": 2.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.4,
+                "end": 2.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.5,
+                "end": 2.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.6,
+                "end": 2.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.7,
+                "end": 2.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.8,
+                "end": 2.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 2.9,
+                "end": 2.95,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.0,
+                "end": 3.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.1,
+                "end": 3.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.2,
+                "end": 3.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.3,
+                "end": 3.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.4,
+                "end": 3.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.5,
+                "end": 3.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.6,
+                "end": 3.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.7,
+                "end": 3.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.8,
+                "end": 3.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 3.9,
+                "end": 3.95,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.0,
+                "end": 4.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.1,
+                "end": 4.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.2,
+                "end": 4.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.3,
+                "end": 4.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.4,
+                "end": 4.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.5,
+                "end": 4.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.6,
+                "end": 4.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.7,
+                "end": 4.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.8,
+                "end": 4.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 4.9,
+                "end": 4.95,
+                "word": " xxxxxxxxxx"
+              }
+            ]
+          },
+          {
+            "start": 5.0,
+            "end": 5.95,
+            "speaker": null,
+            "text": "xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxxxxxxx",
+            "words": [
+              {
+                "start": 5.0,
+                "end": 5.05,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.1,
+                "end": 5.15,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.2,
+                "end": 5.25,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.3,
+                "end": 5.35,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.4,
+                "end": 5.45,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.5,
+                "end": 5.55,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.6,
+                "end": 5.65,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.7,
+                "end": 5.75,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.8,
+                "end": 5.85,
+                "word": " xxxxxxxxxx"
+              },
+              {
+                "start": 5.9,
+                "end": 5.95,
+                "word": " xxxxxxxxxx"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "words are put in time order and a word never ends before it starts",
+      "transcript": {
+        "words": [
+          [
+            3,
+            4,
+            " later.",
+            0,
+            null
+          ],
+          [
+            1,
+            0.5,
+            " Earlier",
+            0,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 1,
+            "end": 4,
+            "speaker": null,
+            "text": "Earlier later.",
+            "words": [
+              {
+                "start": 1,
+                "end": 1,
+                "word": " Earlier"
+              },
+              {
+                "start": 3,
+                "end": 4,
+                "word": " later."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "times, duration and probability are rounded to the millisecond",
+      "transcript": {
+        "words": [
+          [
+            1.0005,
+            2.6745,
+            " Round",
+            0,
+            0.98765
+          ],
+          [
+            2.6755,
+            3.0004999,
+            " off.",
+            0,
+            0.5
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 12.3456,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 12.346,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 1.0,
+            "end": 3.0,
+            "speaker": null,
+            "text": "Round off.",
+            "words": [
+              {
+                "start": 1.0,
+                "end": 2.675,
+                "word": " Round",
+                "probability": 0.988
+              },
+              {
+                "start": 2.675,
+                "end": 3.0,
+                "word": " off.",
+                "probability": 0.5
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a paragraph of only spaces is dropped",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Hi.",
+            0,
+            null
+          ],
+          [
+            5,
+            6,
+            " ",
+            1,
+            null
+          ],
+          [
+            6,
+            7,
+            "  ",
+            1,
+            null
+          ]
+        ],
+        "turns": null,
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": null,
+            "text": "Hi.",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Hi."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "names given by the user replace the numbered speakers",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Hello",
+            0,
+            null
+          ],
+          [
+            5,
+            6,
+            " hi",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            2,
+            "A"
+          ],
+          [
+            4,
+            7,
+            "B"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "speaker_names": {
+        "Speaker 1": "  Anna ",
+        "Speaker 2": "Ben"
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Anna",
+          "Ben"
+        ],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": "Anna",
+            "text": "Hello",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Hello"
+              }
+            ]
+          },
+          {
+            "start": 5,
+            "end": 6,
+            "speaker": "Ben",
+            "text": "hi",
+            "words": [
+              {
+                "start": 5,
+                "end": 6,
+                "word": " hi"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a blank name keeps the numbered speaker and an unknown one is ignored",
+      "transcript": {
+        "words": [
+          [
+            0,
+            1,
+            " Hello",
+            0,
+            null
+          ],
+          [
+            5,
+            6,
+            " hi",
+            1,
+            null
+          ]
+        ],
+        "turns": [
+          [
+            0,
+            2,
+            "A"
+          ],
+          [
+            4,
+            7,
+            "B"
+          ]
+        ],
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null
+      },
+      "speaker_names": {
+        "Speaker 1": "   ",
+        "Speaker 7": "Nobody"
+      },
+      "expected": {
+        "file": "a.wav",
+        "language": "en",
+        "duration": 10,
+        "created": null,
+        "speakers": [
+          "Speaker 1",
+          "Speaker 2"
+        ],
+        "segments": [
+          {
+            "start": 0,
+            "end": 1,
+            "speaker": "Speaker 1",
+            "text": "Hello",
+            "words": [
+              {
+                "start": 0,
+                "end": 1,
+                "word": " Hello"
+              }
+            ]
+          },
+          {
+            "start": 5,
+            "end": 6,
+            "speaker": "Speaker 2",
+            "text": "hi",
+            "words": [
+              {
+                "start": 5,
+                "end": 6,
+                "word": " hi"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

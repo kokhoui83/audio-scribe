@@ -2,7 +2,7 @@
 
 Status: **phases 0 to 2 done**, except 1.3, which waits for the web
 edition's step 19. Phase 3 (the browser journeys) is done. Phase 4 has started: rendering
-runs from shared cases (4.1); transcript and job are next. Phase 5 is not
+and transcript building run from shared cases (4.1, 4.2); job is next. Phase 5 is not
 started. No behaviour has changed by the refactor itself. See Progress at the end.
 
 ## Why
@@ -245,7 +245,7 @@ side changes.
 | Step | What | Status |
 | --- | --- | --- |
 | 4.1 | `tests/cases/rendering.json`: every format, cue splitting, rounding, escaping, speaker names, an unknown format. | done |
-| 4.2 | Transcript building: words to segments, speaker attribution, labels. | |
+| 4.2 | Transcript building: words to segments, speaker attribution, labels. | done |
 | 4.3 | The job's state rules: each transition, allowed or refused. | |
 
 Risk: the cases will find real differences. Each one is a behaviour question
@@ -500,6 +500,57 @@ The hand-written rendering tests stay.
   compare the json format exactly. Python still writes very small numbers
   with an exponent sooner than JavaScript (`1e-05` against `0.00001`);
   word timings in seconds do not reach that range.
+
+### Phase 4, step 4.2: transcript building
+
+`tests/cases/transcript.json` holds 16 cases. Each gives the arguments of
+`build_transcript`, and optionally speaker names applied afterwards. The
+expected value is the result's `to_dict()`, compared by value. Both
+`tests/unit/test_transcript_cases.py` and
+`web/tests/unit/transcript-cases.test.ts` run every case.
+
+The cases cover:
+
+- speaker attribution by the largest overlap, summed over one speaker's
+  turns;
+- the nearest turn for a word in a gap;
+- both tie rules: the speaker heard first wins an equal overlap, and the
+  earlier turn wins an equal distance;
+- speakers numbered by their first word, and turns without words not
+  listed;
+- no speaker identification, and identification that found no one;
+- paragraphs never split inside a recogniser segment, split after 1.5 s of
+  silence or past 500 characters;
+- words sorted into time order, and a word that ends before it starts;
+- rounding to the millisecond;
+- a paragraph of only spaces dropped;
+- names given by the user: stripped, blank ones and unknown speakers
+  ignored.
+
+The hand-written transcript tests stay.
+
+**Red, against deliberate breaks:**
+
+- Python's paragraph gap 1.5 → 2.0 s: one case failed;
+- TypeScript's later speaker winning an equal overlap: one case failed;
+- TypeScript's later turn winning an equal distance: one case failed.
+
+The first run of the last break passed: with one word, either turn became
+"Speaker 1". The case gained a word in the first turn.
+
+**Counts after:** `./t.sh` 587 (571 + 16); `npm test` 320 (304 + 16).
+
+**Open question found by phase 4, step 4.2:**
+
+- **A paragraph's length counts differently.** Python counts characters,
+  TypeScript counts UTF-16 code units, so a character outside the Basic
+  Multilingual Plane counts 1 on the server and 2 in the web edition. Such
+  characters include 𝄞, most emoji and rare CJK characters. A paragraph
+  made of them reaches the 500-character limit sooner in the web edition,
+  which then starts a new paragraph where the server does not. The same
+  applies to the 84-character subtitle cue limit in rendering. The case
+  that shows it was held back from `tests/cases/transcript.json` until this
+  is decided.
 
 **Open questions found by phase 0** (behaviour, so not changed here):
 
